@@ -1,11 +1,11 @@
 <?php
 /**
- * Turns the posted product / category / group pickers of the "Create codes" form into the rule values. Pure.
+ * Turns the posted "Restrict to" picker of the "Create codes" form into the rule values. Pure.
  *
- * New form: `ids_products[]`, `ids_categories[]`, `group_name[i]` + `group_products[i][]` (searchable selects).
- * Older form / scripted posts: a comma separated `ids` text and a `groups` textarea ("vip: 1, 2"). Both are still
- * accepted and merged, and the stored rules keep the same structure (ids list, groups name => product ids), so codes
- * created before are untouched.
+ * The form uses the shared product picker with the prefix `ids` (see PickerInput): `ids_categories[]`,
+ * `ids_products[]` + `ids_var[pid][]` (variation boxes), and group blocks `ids_gname[i]`, `ids_gcategories[i][]`,
+ * `ids_gproducts[i][]`, `ids_gvar[i][pid][]`. Older posts are still read and merged: the previous group blocks
+ * (`group_name[i]` + `group_products[i][]`), a comma separated `ids` text and a `groups` textarea ("vip: 1, 2").
  *
  * @package DrWallet
  */
@@ -13,45 +13,45 @@
 namespace DrWallet\Admin;
 
 use DrWallet\Codes\CodeRules;
+use DrWallet\ProductScope;
 
 final class CodeScopeInput {
 
-	const MAX_GROUPS = 10;
+	const MAX_GROUPS = PickerInput::MAX_GROUPS;
+
+	const PREFIX = 'ids';
 
 	/** @return int[] Positive unique ids from an array of values or a "1, 2; 3" string. */
 	public static function ints( $raw ): array {
-		if ( is_string( $raw ) ) {
-			$raw = preg_split( '/[\s,;]+/', $raw, -1, PREG_SPLIT_NO_EMPTY );
-		}
-		$out = array();
-		foreach ( is_array( $raw ) ? $raw : array() as $x ) {
-			if ( is_scalar( $x ) && ctype_digit( trim( (string) $x ) ) && (int) $x > 0 ) {
-				$out[ (int) $x ] = (int) $x;
-			}
-		}
-		return array_values( $out );
+		return PickerInput::ints( $raw );
 	}
 
 	/**
-	 * Groups as name => product ids. Picker blocks first, then the legacy textarea; the same name merges.
+	 * Groups as name => canonical scope. Picker blocks first, then the older blocks and the legacy textarea (the same
+	 * name there merges, as it did). A repeated name among the picker blocks is refused by groupErrors().
 	 *
 	 * @param array $raw Posted input.
-	 * @return array<string,int[]>
+	 * @return array<string,array>
 	 */
 	public static function groups( array $raw ): array {
-		$out   = array();
+		$out = PickerInput::groups( $raw, self::PREFIX )['groups'];
+		$add = static function ( string $name, array $ids ) use ( &$out ) {
+			$name = ProductScope::name( $name );
+			if ( '' === $name || empty( $ids ) ) {
+				return;
+			}
+			$had          = isset( $out[ $name ] ) ? $out[ $name ] : ProductScope::none();
+			$had['products'] = array_values( array_unique( array_merge( $had['products'], $ids ) ) );
+			$out[ $name ] = ProductScope::groupDefs( array( $name => $had ) )[ $name ];
+		};
 		$names = isset( $raw['group_name'] ) && is_array( $raw['group_name'] ) ? $raw['group_name'] : array();
 		$prods = isset( $raw['group_products'] ) && is_array( $raw['group_products'] ) ? $raw['group_products'] : array();
 		foreach ( array_slice( $names, 0, self::MAX_GROUPS, true ) as $i => $name ) {
-			$name = self::name( $name );
-			$ids  = self::ints( isset( $prods[ $i ] ) ? $prods[ $i ] : array() );
-			if ( '' !== $name && ! empty( $ids ) ) {
-				$out[ $name ] = self::merge( isset( $out[ $name ] ) ? $out[ $name ] : array(), $ids );
-			}
+			$add( is_scalar( $name ) ? (string) $name : '', self::ints( isset( $prods[ $i ] ) ? $prods[ $i ] : array() ) );
 		}
 		if ( isset( $raw['groups'] ) && is_string( $raw['groups'] ) ) {
 			foreach ( CodeRules::parseGroups( $raw['groups'] ) as $name => $ids ) {
-				$out[ $name ] = self::merge( isset( $out[ $name ] ) ? $out[ $name ] : array(), $ids );
+				$add( (string) $name, $ids );
 			}
 		}
 		return $out;
@@ -60,15 +60,17 @@ final class CodeScopeInput {
 	/**
 	 * The `ids` rule for the chosen restriction. Only the list that matches $applyTo is read.
 	 *
-	 * @return array<int,int|string> Ids, or group names for `groups`; empty for `all`.
+	 * @return array<int,int|string> Ids (for `products`: products and variable products with ticked variations, see
+	 *                               variations()), or group names for `groups`; empty for `all`.
 	 */
 	public static function ids( string $applyTo, array $raw ): array {
 		$legacy = isset( $raw['ids'] ) && is_string( $raw['ids'] ) ? $raw['ids'] : '';
+		$scope  = PickerInput::scope( $raw, self::PREFIX );
 		switch ( $applyTo ) {
 			case 'products':
-				return self::merge( self::ints( isset( $raw['ids_products'] ) ? $raw['ids_products'] : array() ), self::ints( $legacy ) );
+				return self::merge( array_merge( $scope['products'], array_keys( $scope['variations'] ) ), self::ints( $legacy ) );
 			case 'categories':
-				return self::merge( self::ints( isset( $raw['ids_categories'] ) ? $raw['ids_categories'] : array() ), self::ints( $legacy ) );
+				return self::merge( $scope['categories'], self::ints( $legacy ) );
 			case 'groups':
 				$names = array_map( 'strval', array_keys( self::groups( $raw ) ) );
 				return array_values( array_unique( array_merge( $names, CodeRules::parseList( $legacy ) ) ) );
@@ -77,26 +79,46 @@ final class CodeScopeInput {
 	}
 
 	/**
-	 * A picker group that has products but no name. It cannot be stored (groups are keyed by name), and dropping it
-	 * silently would widen an "exclude" code, so the form refuses it.
+	 * Ticked variations for `products` (parent id => variation ids). A product with no tick is the whole product.
+	 *
+	 * @return array<int,int[]>
+	 */
+	public static function variations( string $applyTo, array $raw ): array {
+		return 'products' === $applyTo ? PickerInput::scope( $raw, self::PREFIX )['variations'] : array();
+	}
+
+	/**
+	 * Problems of the group blocks (English literals): a group with members but no name, or a name used twice. Dropping
+	 * or merging such a group silently could widen an "exclude" code, so the form refuses it.
+	 *
+	 * @param array $raw Posted input.
+	 * @return string[]
+	 */
+	public static function groupErrors( array $raw ): array {
+		$e = PickerInput::groups( $raw, self::PREFIX )['errors'];
+		if ( self::hasUnnamedGroup( $raw ) ) {
+			$e[] = 'Give each product group a name.';
+		}
+		return array_values( array_unique( $e ) );
+	}
+
+	/**
+	 * A group (older blocks or picker blocks) that has members but no name.
 	 *
 	 * @param array $raw Posted input.
 	 */
 	public static function hasUnnamedGroup( array $raw ): bool {
+		if ( in_array( 'Give each product group a name.', PickerInput::groups( $raw, self::PREFIX )['errors'], true ) ) {
+			return true;
+		}
 		$names = isset( $raw['group_name'] ) && is_array( $raw['group_name'] ) ? $raw['group_name'] : array();
 		$prods = isset( $raw['group_products'] ) && is_array( $raw['group_products'] ) ? $raw['group_products'] : array();
 		foreach ( array_slice( $prods, 0, self::MAX_GROUPS, true ) as $i => $ids ) {
-			if ( ! empty( self::ints( $ids ) ) && '' === self::name( isset( $names[ $i ] ) ? $names[ $i ] : '' ) ) {
+			if ( ! empty( self::ints( $ids ) ) && '' === ProductScope::name( isset( $names[ $i ] ) ? $names[ $i ] : '' ) ) {
 				return true;
 			}
 		}
 		return false;
-	}
-
-	/** Group name: control characters removed, trimmed, at most 60 characters (multibyte safe). */
-	private static function name( $name ): string {
-		$name = is_scalar( $name ) ? trim( (string) preg_replace( '/[\x00-\x1F\x7F]+/', ' ', (string) $name ) ) : '';
-		return function_exists( 'mb_substr' ) ? trim( mb_substr( $name, 0, 60, 'UTF-8' ) ) : trim( substr( $name, 0, 60 ) );
 	}
 
 	/** @return int[] */

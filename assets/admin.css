@@ -63,3 +63,28 @@
 .drw-group { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--drw-border); border-radius: 6px; background: #f6f7f7; }
 .drw-warn { color: #8a4b00; }
 .drw-row.drw-hidden, .drw-form .button.drw-hidden, .drw-box.drw-hidden, .drw-group.drw-hidden, .drw-form .description.drw-hidden { display: none; }
+
+/* Shared product picker (rules, codes, balance scope): same box look as .drw-box / .drw-group, logical properties. */
+.drw-picker { display: block; }
+.drw-prodpick { display: flex; flex-direction: column; gap: 8px; }
+.drw-varboxes { display: flex; flex-direction: column; gap: 8px; }
+.drw-varboxes:empty { display: none; }
+.drw-varbox { padding-block: 8px; padding-inline: 10px; border: 1px solid var(--drw-border); border-inline-start: 3px solid var(--drw-accent); border-radius: 6px; background: #f6f7f7; }
+.drw-varbox-title { margin-block: 0 2px; }
+.drw-varbox .description { margin-block: 0 6px; }
+.drw-varbox-list { display: flex; flex-direction: column; gap: 4px; max-block-size: 240px; overflow-y: auto; padding-inline-end: 4px; }
+.drw-varbox-list label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
+.drw-varbox-list input[type="checkbox"] { margin: 0; }
+.drw-varbox-sku { color: var(--drw-muted); font-size: 12px; }
+.drw-varbox-oos { color: #b32d2e; font-size: 12px; border: 1px solid #f0c4c4; border-radius: 999px; padding-block: 0; padding-inline: 6px; background: #fcf0f1; }
+.drw-varbox-loading { margin: 0; }
+.drw-group .drw-sub { font-weight: 500; font-size: 12px; color: var(--drw-muted); }
+.drw-group input[type="text"], .drw-group select { inline-size: 100%; max-inline-size: 520px; box-sizing: border-box; margin: 0; }
+.drw-group .select2-container { inline-size: 100% !important; max-inline-size: 520px; }
+.drw-prows { display: flex; flex-direction: column; gap: 8px; }
+.drw-prow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.drw-prow > select { flex: 1 1 260px; min-inline-size: 0; }
+.drw-form .drw-row .drw-prow .select2-container { flex: 1 1 260px; inline-size: auto !important; min-inline-size: 0; }
+.drw-form .drw-row .drw-prow input[type="text"] { flex: 0 0 7em; inline-size: 7em; }
+.drw-repeat-item.drw-hidden, .drw-groups > .button.drw-hidden, .drw-prows > .button.drw-hidden { display: none; }
+.drw-groups > .button, .drw-prows > .button { align-self: flex-start; }

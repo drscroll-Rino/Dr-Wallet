@@ -42,6 +42,7 @@ class Admin {
 		}
 		$this->codes()->register();
 		$this->rules()->register();
+		ProductPicker::register();
 		$this->apiKeys()->register();
 	}
 
@@ -95,10 +96,13 @@ class Admin {
 			return;
 		}
 		wp_enqueue_style( 'dr-wallet-admin', plugins_url( 'assets/admin.css', DR_WALLET_FILE ), array(), DR_WALLET_VERSION );
+		$deps = array( 'jquery' );
 		if ( wp_script_is( 'wc-enhanced-select', 'registered' ) ) {
 			wp_enqueue_script( 'wc-enhanced-select' );
 			wp_enqueue_style( 'woocommerce_admin_styles' );
+			$deps[] = 'wc-enhanced-select';
 		}
+		wp_enqueue_script( 'dr-wallet-picker', plugins_url( 'assets/picker.js', DR_WALLET_FILE ), $deps, DR_WALLET_VERSION, true );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -212,7 +216,9 @@ class Admin {
 			'A feature switch must be 0 or 1.'                       => __( 'A feature switch must be 0 or 1.', 'dr-wallet' ),
 			'The amount must be 0 or more.'                          => __( 'The amount must be 0 or more.', 'dr-wallet' ),
 			'An enabled action needs an amount greater than 0.'      => __( 'An enabled action needs an amount greater than 0.', 'dr-wallet' ),
-			'Enter valid product or category IDs, or leave the scope empty.' => __( 'Enter valid product or category IDs, or leave the scope empty.', 'dr-wallet' ),
+			'Enter valid product or category IDs, or leave the scope empty.' => __( 'Choose valid categories or products, or set the scope to any product.', 'dr-wallet' ),
+			'Choose at least one category or product, or set the scope to any product.' => __( 'Choose at least one category or product, or set the scope to any product.', 'dr-wallet' ),
+			'Choose what the balance can pay for.' => __( 'Choose what the balance can pay for.', 'dr-wallet' ),
 		);
 		if ( isset( $map[ $msg ] ) ) {
 			return $map[ $msg ];
@@ -500,8 +506,12 @@ class Admin {
 			if ( null === $s ) {
 				continue;
 			}
-			foreach ( $s['products'] as $id ) {
-				$labels[ 'p:' . $id ] = get_the_title( $id ) ?: '#' . $id;
+			$ids = $s['products'];
+			foreach ( isset( $s['variations'] ) ? $s['variations'] : array() as $pid => $vids ) {
+				$ids = array_merge( $ids, array( (int) $pid ), $vids );
+			}
+			foreach ( $ids as $id ) {
+				$labels[ 'p:' . $id ] = ProductPicker::productLabel( (int) $id );
 			}
 			foreach ( $s['categories'] as $id ) {
 				$t                    = get_term( $id, 'product_cat' );
@@ -521,10 +531,6 @@ class Admin {
 		$e   = function ( $k ) use ( $err ) {
 			return isset( $err[ $k ] ) ? '<span class="drw-err">' . esc_html( $this->tr( $err[ $k ] ) ) . '</span>' : '';
 		};
-		$cats = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) );
-		$cats = is_wp_error( $cats ) ? array() : $cats;
-		$selCats = isset( $old['scope_categories'] ) && is_array( $old['scope_categories'] ) ? array_map( 'absint', $old['scope_categories'] ) : array();
-
 		echo '<div class="drw-card"><h2>' . esc_html__( 'Add or deduct balance', 'dr-wallet' ) . '</h2>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-form">';
 		wp_nonce_field( 'dr_wallet_adjust' );
@@ -545,19 +551,27 @@ class Admin {
 		echo '<label><input type="radio" name="expiry_mode" value="date"' . checked( $v( 'expiry_mode' ), 'date', false ) . ' /> ' . esc_html__( 'Expires at', 'dr-wallet' ) . '</label> ';
 		echo '<input type="datetime-local" name="expires_at" value="' . esc_attr( $v( 'expires_at' ) ) . '" />' . $e( 'expiry_mode' ) . $e( 'expires_at' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 
-		echo '<div class="drw-row"><label>' . esc_html__( 'Scope (optional)', 'dr-wallet' ) . '</label><div class="drw-scope">';
-		echo '<p class="description">' . esc_html__( 'Add: the balance can only pay for these products/categories. Deduct: only batches whose scope is fully inside this selection are debited; leave empty to debit any batch.', 'dr-wallet' ) . '</p>';
-		echo '<select class="wc-product-search" multiple="multiple" name="scope_products[]" data-placeholder="' . esc_attr__( 'Search products or variations…', 'dr-wallet' ) . '" data-action="woocommerce_json_search_products_and_variations">';
-		foreach ( CodeScopeInput::ints( isset( $old['scope_products'] ) ? $old['scope_products'] : array() ) as $pid ) {
-			$p = wc_get_product( $pid );
-			printf( '<option value="%d" selected="selected">%s</option>', (int) $pid, esc_html( $p ? rawurldecode( wp_strip_all_tags( $p->get_formatted_name() ) ) : '#' . $pid ) );
+		$state  = PickerInput::state( $old, 'scope' );
+		$target = $v( 'scope_target' );
+		if ( '' === $target ) { // Older refill without a type: show the list that holds something.
+			$target = ! empty( $state['scope']['products'] ) || ! empty( $state['scope']['variations'] ) ? 'product' : ( ! empty( $state['scope']['categories'] ) ? 'category' : 'all' );
 		}
-		echo '</select>';
-		echo '<select name="scope_categories[]" multiple="multiple" class="wc-enhanced-select" data-placeholder="' . esc_attr__( 'Search categories…', 'dr-wallet' ) . '">';
-		foreach ( $cats as $t ) {
-			printf( '<option value="%d"%s>%s</option>', (int) $t->term_id, selected( in_array( (int) $t->term_id, $selCats, true ), true, false ), esc_html( $t->name ) );
-		}
-		echo '</select>' . $e( 'scope' ) . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in closure.
+		echo '<div class="drw-box"><h3>' . esc_html__( 'Scope (optional)', 'dr-wallet' ) . '</h3>';
+		echo ProductPicker::render( // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
+			'scope',
+			$target,
+			$state,
+			array(
+				'label'   => __( 'Can pay for', 'dr-wallet' ),
+				'help'    => __( 'Add: the balance can only pay for these categories / products / variations. Deduct: only batches whose scope is fully inside this selection are debited; "Any product" debits any batch.', 'dr-wallet' ),
+				'targets' => array(
+					'all'      => array( __( 'Any product (no scope)', 'dr-wallet' ), '' ),
+					'category' => array( __( 'A category (or categories)', 'dr-wallet' ), 'category' ),
+					'product'  => array( __( 'Products and variations', 'dr-wallet' ), 'product' ),
+				),
+			)
+		);
+		echo $e( 'scope' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in closure.
 
 		echo '<div class="drw-row"><label>&nbsp;</label><label><input type="checkbox" name="notify" value="1"' . checked( $v( 'notify' ), '1', false ) . ' /> ' . esc_html__( 'Notify the customer by email', 'dr-wallet' ) . '</label></div>';
 		echo '<p><button class="button button-primary">' . esc_html__( 'Apply', 'dr-wallet' ) . '</button></p></form></div>';

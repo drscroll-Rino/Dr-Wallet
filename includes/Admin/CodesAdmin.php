@@ -140,7 +140,8 @@ class CodesAdmin {
 			'This product type cannot be used for a gift card.'           => __( 'This product type cannot be used for a gift card.', 'dr-wallet' ),
 			'Choose product groups and define them.'                      => __( 'Choose product groups and define them.', 'dr-wallet' ),
 			'Give each product group a name.'                             => __( 'Give each product group a name.', 'dr-wallet' ),
-			'List at least one ID for the chosen restriction.'            => __( 'List at least one ID for the chosen restriction.', 'dr-wallet' ),
+			'Each product group needs a different name.'                  => __( 'Each product group needs a different name.', 'dr-wallet' ),
+			'List at least one ID for the chosen restriction.'            => __( 'Choose at least one category, product or group.', 'dr-wallet' ),
 			'Enter the order number (1 or more).'                         => __( 'Enter the order number (1 or more).', 'dr-wallet' ),
 			'Enter at least one order number.'                            => __( 'Enter at least one order number.', 'dr-wallet' ),
 			'The minimum amount cannot exceed the maximum.'               => __( 'The minimum amount cannot exceed the maximum.', 'dr-wallet' ),
@@ -203,7 +204,8 @@ class CodesAdmin {
 				'apply_to'             => $val,
 				'mode'                 => $this->s( $raw, 'mode' ),
 				'ids'                  => CodeScopeInput::ids( $val, $raw ),
-				'groups'               => CodeScopeInput::groups( $raw ),
+				'variations'           => CodeScopeInput::variations( $val, $raw ),
+				'groups'               => 'groups' === $val ? CodeScopeInput::groups( $raw ) : array(),
 				'min_amount'           => $this->s( $raw, 'min_amount', '0' ),
 				'max_amount'           => $this->s( $raw, 'max_amount', '0' ),
 				'min_items'            => $this->s( $raw, 'min_items', '0' ),
@@ -216,9 +218,11 @@ class CodesAdmin {
 			),
 		);
 		$errors = array();
-		if ( 'cart_discount' === $in['type'] && 'groups' === $val && CodeScopeInput::hasUnnamedGroup( $raw ) ) {
-			self::$fieldErrors['group_name'] = $this->tr( 'Give each product group a name.' );
-			$errors[]                        = 'Give each product group a name.';
+		if ( 'cart_discount' === $in['type'] && 'groups' === $val ) {
+			foreach ( CodeScopeInput::groupErrors( $raw ) as $ge ) {
+				self::$fieldErrors['apply_to'] = $this->tr( $ge );
+				$errors[]                      = $ge;
+			}
 		}
 		if ( 'gift_card_game' === $in['type'] ) {
 			$chosen = GiftProduct::parsePicker( isset( $raw['product_id'] ) ? $raw['product_id'] : '' );
@@ -530,12 +534,6 @@ class CodesAdmin {
 		return GiftProduct::describe( $p, $parent ? $parent : null );
 	}
 
-	/** Same text WooCommerce shows in its product search (name, variation attributes and SKU when there is one). */
-	private function productLabel( int $id ): string {
-		$p = function_exists( 'wc_get_product' ) ? wc_get_product( $id ) : false;
-		return $p ? rawurldecode( wp_strip_all_tags( $p->get_formatted_name() ) ) : '#' . $id;
-	}
-
 	/** AJAX: is the picked product out of stock? (capability, then nonce, then input). */
 	public function ajax_gift_product(): void {
 		if ( ! current_user_can( self::CAP ) ) {
@@ -579,7 +577,7 @@ class CodesAdmin {
 		};
 		/**
 		 * One form row. $field is the form field name (its types come from CodeFormFields). $help is a string, or an
-		 * array type => text so each type shows only its own help. $attrs: extra data-* (kinds, apply).
+		 * array type => text so each type shows only its own help. $attrs: extra data-* (kinds).
 		 */
 		$row = function ( string $field, string $label, callable $fn, $help = '', array $attrs = array() ) {
 			$extra = '';
@@ -613,23 +611,9 @@ class CodesAdmin {
 			$body();
 			echo '</div>';
 		};
-		$products = function ( string $name, array $ids, bool $multiple ) {
-			echo '<select class="wc-product-search" ' . ( $multiple ? 'multiple="multiple" name="' . esc_attr( $name ) . '[]"' : 'name="' . esc_attr( $name ) . '" data-allow_clear="true"' ) . ' data-placeholder="' . esc_attr__( 'Search products or variations…', 'dr-wallet' ) . '" data-action="woocommerce_json_search_products_and_variations">'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inline.
-			if ( ! $multiple ) {
-				echo '<option value=""></option>';
-			}
-			foreach ( $ids as $id ) {
-				printf( '<option value="%d" selected="selected">%s</option>', (int) $id, esc_html( $this->productLabel( (int) $id ) ) );
-			}
-			echo '</select>';
-		};
-
 		$chosenGift = GiftProduct::parsePicker( isset( $old['product_id'] ) ? $old['product_id'] : '' );
 		$giftOos    = $chosenGift > 0 && GiftProduct::outOfStock( $this->giftInfo( $chosenGift ) );
-		$cats       = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) );
-		$cats       = is_wp_error( $cats ) ? array() : $cats;
-		$selCats    = CodeScopeInput::ints( isset( $old['ids_categories'] ) ? $old['ids_categories'] : array() );
-		$groups     = array_slice( array_merge( array_map( null, array_keys( CodeScopeInput::groups( $old ) ), array_values( CodeScopeInput::groups( $old ) ) ), array_fill( 0, CodeScopeInput::MAX_GROUPS, array( '', array() ) ) ), 0, CodeScopeInput::MAX_GROUPS );
+		$pickState  = PickerInput::state( $old, CodeScopeInput::PREFIX );
 
 		echo '<div class="drw-card"><h2>' . esc_html__( 'Create codes', 'dr-wallet' ) . '</h2>';
 		echo '<form method="post" action="' . esc_url( $this->url( array( 'view' => 'new' ) ) ) . '" class="drw-form" id="drw-code-form">';
@@ -658,9 +642,9 @@ class CodesAdmin {
 			'wallet_credit' => __( 'The wallet batch is created in THIS currency (no conversion).', 'dr-wallet' ),
 			'cart_discount' => __( 'Fixed discount: converted to the cart currency at use. Percent discount: used only for the min/max amount rules; leave "-" to use the cart currency.', 'dr-wallet' ),
 		) );
-		$row( 'product_id', __( 'Game product', 'dr-wallet' ), function () use ( $products, $chosenGift, $giftOos ) {
-			echo '<div data-drw-picker data-ajax="' . esc_url( admin_url( 'admin-ajax.php' ) ) . '" data-nonce="' . esc_attr( wp_create_nonce( 'dr_wallet_gift_product' ) ) . '">';
-			$products( 'product_id', $chosenGift > 0 ? array( $chosenGift ) : array(), false );
+		$row( 'product_id', __( 'Game product', 'dr-wallet' ), function () use ( $chosenGift, $giftOos ) {
+			echo '<div data-drw-gift data-ajax="' . esc_url( admin_url( 'admin-ajax.php' ) ) . '" data-nonce="' . esc_attr( wp_create_nonce( 'dr_wallet_gift_product' ) ) . '">';
+			echo ProductPicker::productsSelect( 'product_id', $chosenGift > 0 ? array( $chosenGift ) : array(), false ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
 			echo '</div><p class="description drw-warn' . ( $giftOos ? '' : ' drw-hidden' ) . '" data-drw-stock>' . esc_html__( 'This product is out of stock. The gift order is still created (the total is 0) and stock is not checked when the code is redeemed.', 'dr-wallet' ) . '</p>';
 		}, __( 'Search by name or SKU, or pick a variation. The order uses the product\'s own price; the code is a voucher for it.', 'dr-wallet' ) );
 		$row( 'max_uses', __( 'Max uses (0 = unlimited)', 'dr-wallet' ), $text( 'max_uses', '1' ) );
@@ -674,35 +658,34 @@ class CodesAdmin {
 		}, __( 'Visible to admins only. Do not write the code here.', 'dr-wallet' ) );
 		echo '</div>';
 
-		$box( __( 'Order discount rules', 'dr-wallet' ), 'cart_discount', function () use ( $row, $sel, $v, $text, $products, $old, $cats, $selCats, $groups ) {
+		$box( __( 'Order discount rules', 'dr-wallet' ), 'cart_discount', function () use ( $row, $sel, $v, $text, $pickState ) {
 			$row( 'target', __( 'Target', 'dr-wallet' ), function () use ( $sel, $v ) {
 				$sel( 'target', array( 'cart' => __( 'Whole cart', 'dr-wallet' ), 'product' => __( 'Matching products only', 'dr-wallet' ) ), $v( 'target', 'cart' ) );
 			} );
-			$row( 'apply_to', __( 'Restrict to', 'dr-wallet' ), function () use ( $sel, $v ) {
-				echo '<div class="drw-pair">';
-				$sel( 'apply_to', array( 'all' => __( 'All products', 'dr-wallet' ), 'categories' => __( 'Categories', 'dr-wallet' ), 'products' => __( 'Products', 'dr-wallet' ), 'groups' => __( 'Product groups', 'dr-wallet' ) ), $v( 'apply_to', 'all' ) );
-				$sel( 'mode', array( 'include' => __( 'Include', 'dr-wallet' ), 'exclude' => __( 'Exclude', 'dr-wallet' ) ), $v( 'mode', 'include' ) );
-				echo '</div>';
-			} );
-			$row( 'ids_products', __( 'Products', 'dr-wallet' ), function () use ( $products, $old ) {
-				$products( 'ids_products', CodeScopeInput::ints( isset( $old['ids_products'] ) ? $old['ids_products'] : array() ), true );
-			}, __( 'Search by name or SKU. Variations and out-of-stock products are included.', 'dr-wallet' ), array( 'apply' => 'products' ) );
-			$row( 'ids_categories', __( 'Categories', 'dr-wallet' ), function () use ( $cats, $selCats ) {
-				echo '<select class="wc-enhanced-select" multiple="multiple" name="ids_categories[]" data-placeholder="' . esc_attr__( 'Search categories…', 'dr-wallet' ) . '">';
-				foreach ( $cats as $t ) {
-					printf( '<option value="%d"%s>%s</option>', (int) $t->term_id, selected( in_array( (int) $t->term_id, $selCats, true ), true, false ), esc_html( $t->name ) );
-				}
-				echo '</select>';
-			}, '', array( 'apply' => 'categories' ) );
-			$row( 'group_name', __( 'Product groups', 'dr-wallet' ), function () use ( $products, $groups ) {
-				echo '<div class="drw-groups">';
-				foreach ( $groups as $i => $g ) {
-					echo '<div class="drw-group" data-drw-group><input type="text" name="group_name[' . (int) $i . ']" value="' . esc_attr( (string) $g[0] ) . '" placeholder="' . esc_attr__( 'Group name', 'dr-wallet' ) . '" maxlength="60" />';
-					$products( 'group_products[' . (int) $i . ']', $g[1], true );
-					echo '</div>';
-				}
-				echo '<button type="button" class="button drw-hidden" data-drw-add-group>' . esc_html__( 'Add another group', 'dr-wallet' ) . '</button></div>';
-			}, __( 'Each group has a name and the products in it. The code is limited to (or excludes) the products of all the groups listed.', 'dr-wallet' ), array( 'apply' => 'groups' ) );
+			ob_start();
+			$sel( 'mode', array( 'include' => __( 'Include', 'dr-wallet' ), 'exclude' => __( 'Exclude', 'dr-wallet' ) ), $v( 'mode', 'include' ) );
+			$mode = (string) ob_get_clean();
+			echo ProductPicker::render( // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside; $mode is built by $sel (escaped).
+				CodeScopeInput::PREFIX,
+				$v( 'apply_to', 'all' ),
+				$pickState,
+				array(
+					'label'        => __( 'Restrict to', 'dr-wallet' ),
+					'target_name'  => 'apply_to',
+					'after_target' => $mode,
+					'help'         => __( 'Include: only these count. Exclude: everything except these.', 'dr-wallet' ),
+					'groups'       => true,
+					'targets'      => array(
+						'all'        => array( __( 'Whole cart (all products)', 'dr-wallet' ), '' ),
+						'categories' => array( __( 'A category (or categories)', 'dr-wallet' ), 'category' ),
+						'products'   => array( __( 'Products and variations', 'dr-wallet' ), 'product' ),
+						'groups'     => array( __( 'A named group of products', 'dr-wallet' ), 'group' ),
+					),
+				)
+			);
+			if ( isset( self::$fieldErrors['apply_to'] ) ) {
+				echo '<span class="drw-err">' . esc_html( self::$fieldErrors['apply_to'] ) . '</span>';
+			}
 			$row( 'min_amount', __( 'Minimum eligible subtotal (code currency)', 'dr-wallet' ), $text( 'min_amount', '0' ) );
 			$row( 'max_amount', __( 'Maximum eligible subtotal (0 = none)', 'dr-wallet' ), $text( 'max_amount', '0' ) );
 			$row( 'min_items', __( 'Minimum items (0 = none)', 'dr-wallet' ), $text( 'min_items', '0' ) );
@@ -719,49 +702,32 @@ class CodesAdmin {
 	}
 
 	/**
-	 * Shows only the fields of the chosen type (rows carry data-types, optionally data-kinds / data-apply), and checks the
-	 * stock of the picked game product. Without JavaScript every field stays visible; the server ignores the rest.
+	 * Shows only the fields of the chosen type (rows carry data-types, optionally data-kinds), and checks the stock of the
+	 * picked game product. The "Restrict to" picker has its own script (assets/picker.js). Without JavaScript every
+	 * field stays visible; the server ignores the rest.
 	 */
 	private function form_script(): void {
 		echo '<script>' . <<<'JS'
 (function () {
 	var f = document.getElementById('drw-code-form');
 	if (!f || !f.querySelectorAll) { return; }
-	var type = f.elements.type, kind = f.elements.discount_kind, apply = f.elements.apply_to;
+	var type = f.elements.type, kind = f.elements.discount_kind;
 	var els = [].slice.call(f.querySelectorAll('[data-types]'));
 	function has(list, v) { return (' ' + list + ' ').indexOf(' ' + v + ' ') > -1; }
 	function refresh() {
-		var t = type.value, k = kind ? kind.value : '', a = apply ? apply.value : '';
+		var t = type.value, k = kind ? kind.value : '';
 		els.forEach(function (el) {
 			var ok = has(el.getAttribute('data-types'), t);
-			var ks = el.getAttribute('data-kinds'), as = el.getAttribute('data-apply');
+			var ks = el.getAttribute('data-kinds');
 			if (ok && ks && t === 'cart_discount') { ok = has(ks, k); }
-			if (ok && as) { ok = has(as, a); }
 			el.classList.toggle('drw-hidden', !ok);
 			[].forEach.call(el.querySelectorAll('input,select,textarea'), function (i) { i.disabled = !ok; });
 		});
 	}
-	[type, kind, apply].forEach(function (c) { if (c) { c.addEventListener('change', refresh); } });
+	[type, kind].forEach(function (c) { if (c) { c.addEventListener('change', refresh); } });
 	refresh();
 
-	var groups = [].slice.call(f.querySelectorAll('[data-drw-group]')), add = f.querySelector('[data-drw-add-group]');
-	function filled(g) { return g.querySelector('input').value !== '' || g.querySelectorAll('option:checked').length > 0; }
-	groups.forEach(function (g, i) { if (i > 0 && !filled(g)) { g.classList.add('drw-hidden'); } });
-	function more() {
-		var next = groups.filter(function (g) { return g.classList.contains('drw-hidden'); })[0];
-		if (!add) { return; }
-		add.classList.toggle('drw-hidden', !next);
-	}
-	if (add) {
-		add.addEventListener('click', function () {
-			var next = groups.filter(function (g) { return g.classList.contains('drw-hidden'); })[0];
-			if (next) { next.classList.remove('drw-hidden'); }
-			more();
-		});
-		more();
-	}
-
-	var pick = f.querySelector('[data-drw-picker] select'), note = f.querySelector('[data-drw-stock]');
+	var pick = f.querySelector('[data-drw-gift] select'), note = f.querySelector('[data-drw-stock]');
 	if (pick && note && window.jQuery) {
 		var box = pick.parentNode;
 		window.jQuery(pick).on('change', function () {

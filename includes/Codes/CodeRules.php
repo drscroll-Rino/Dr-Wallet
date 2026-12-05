@@ -3,8 +3,10 @@
  * Normalisation and validation of the per-code `rules` JSON. Pure.
  *
  * Keys (all optional): batch_expiry_days, usage_limit_per_user, target (cart|product),
- * apply_to (all|categories|products|groups), mode (include|exclude), ids (int[] ; group names for `groups`),
- * groups (name => product ids), min_amount, max_amount, min_items, max_items,
+ * apply_to (all|categories|products|groups), mode (include|exclude), ids (int[] ; group names for `groups`; for
+ * `products` the whole products), variations (parent id => variation ids, `products` only: the product restricted to
+ * those variations), groups (name => canonical ProductScope {categories, products, variations}; codes made before
+ * stored name => product ids, read as {"products":[ids]}), min_amount, max_amount, min_items, max_items,
  * order_rule (any|nth_order|specific_orders), nth, ordinals, product_id + variation_id (gift cards; variation_id 0 = plain
  * product, and codes made before it existed have none).
  *
@@ -15,6 +17,7 @@ namespace DrWallet\Codes;
 
 use DrWallet\Converter;
 use DrWallet\Money;
+use DrWallet\ProductScope;
 
 final class CodeRules {
 
@@ -37,16 +40,17 @@ final class CodeRules {
 		};
 
 		$applyTo = (string) $get( 'apply_to', 'all' );
-		$groups  = array();
-		foreach ( (array) $get( 'groups', array() ) as $name => $ids ) {
-			$name = trim( (string) $name );
-			if ( '' !== $name ) {
-				$groups[ $name ] = self::ints( $ids );
-			}
+		$groups  = ProductScope::groupDefs( $get( 'groups', array() ) );
+		$vars    = array();
+		if ( 'groups' === $applyTo ) {
+			$ids = ProductScope::parse( array( 'groups' => (array) $get( 'ids', array() ) ) )['groups'];
+		} elseif ( 'products' === $applyTo ) {
+			$s    = ProductScope::parse( array( 'products' => self::ints( $get( 'ids', array() ) ), 'variations' => $get( 'variations', array() ) ) );
+			$ids  = $s['products'];
+			$vars = $s['variations'];
+		} else {
+			$ids = self::ints( $get( 'ids', array() ) );
 		}
-		$ids = 'groups' === $applyTo
-			? array_values( array_filter( array_map( 'strval', (array) $get( 'ids', array() ) ), 'strlen' ) )
-			: self::ints( $get( 'ids', array() ) );
 
 		return array(
 			'batch_expiry_days'    => max( 0, (int) $get( 'batch_expiry_days', 0 ) ),
@@ -55,6 +59,7 @@ final class CodeRules {
 			'apply_to'             => in_array( $applyTo, self::APPLY_TO, true ) ? $applyTo : 'all',
 			'mode'                 => in_array( $get( 'mode' ), self::MODES, true ) ? $get( 'mode' ) : 'include',
 			'ids'                  => $ids,
+			'variations'           => $vars,
 			'groups'               => $groups,
 			'min_amount'           => self::amount( $get( 'min_amount', '0' ) ),
 			'max_amount'           => self::amount( $get( 'max_amount', '0' ) ),
@@ -90,7 +95,7 @@ final class CodeRules {
 						break;
 					}
 				}
-			} elseif ( 'all' !== $rules['apply_to'] && empty( $rules['ids'] ) ) {
+			} elseif ( 'all' !== $rules['apply_to'] && empty( $rules['ids'] ) && empty( $rules['variations'] ) ) {
 				$e[] = 'List at least one ID for the chosen restriction.';
 			}
 			if ( 'nth_order' === $rules['order_rule'] && $rules['nth'] < 1 ) {
@@ -111,11 +116,38 @@ final class CodeRules {
 		return array_values( array_unique( $e ) );
 	}
 
-	/** Groups a product belongs to, by name. @return string[] */
-	public static function groupsForProduct( array $rules, int $productId, int $variationId = 0 ): array {
+	/**
+	 * The code's restriction as a canonical ProductScope (null for `all`).
+	 *
+	 * @param array $rules Normalised rules.
+	 */
+	public static function scope( array $rules ): ?array {
+		$s = ProductScope::none();
+		switch ( $rules['apply_to'] ) {
+			case 'categories':
+				$s['categories'] = $rules['ids'];
+				return $s;
+			case 'products':
+				$s['products']   = $rules['ids'];
+				$s['variations'] = isset( $rules['variations'] ) ? $rules['variations'] : array();
+				return $s;
+			case 'groups':
+				$s['groups'] = array_map( 'strval', $rules['ids'] );
+				return $s;
+		}
+		return null;
+	}
+
+	/**
+	 * Groups a line belongs to, by name (same matching as everywhere: variation, parent listed whole, or category).
+	 *
+	 * @param int[] $categoryIds The product's categories.
+	 * @return string[]
+	 */
+	public static function groupsForProduct( array $rules, int $productId, int $variationId = 0, array $categoryIds = array() ): array {
 		$out = array();
-		foreach ( $rules['groups'] as $name => $ids ) {
-			if ( in_array( $productId, $ids, true ) || ( $variationId > 0 && in_array( $variationId, $ids, true ) ) ) {
+		foreach ( ProductScope::groupDefs( $rules['groups'] ) as $name => $def ) {
+			if ( ProductScope::matches( $def, $productId, $variationId, $categoryIds ) ) {
 				$out[] = (string) $name;
 			}
 		}

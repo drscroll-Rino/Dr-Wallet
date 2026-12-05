@@ -2323,3 +2323,87 @@ msgstr "اختر اختلافًا محددًا لهذا المنتج."
 
 msgid "This product type cannot be used for a gift card."
 msgstr "نوع المنتج هذا لا يصلح لبطاقة هدية."
+
+msgid "No variation ticked = the whole product (all its variations)."
+msgstr "بدون تحديد أي اختلاف = المنتج كله (كل اختلافاته)."
+
+msgid "SKU:"
+msgstr "رمز المنتج (SKU):"
+
+msgid "Out of stock"
+msgstr "غير متوفر"
+
+msgid "Loading variations…"
+msgstr "جارٍ تحميل الاختلافات…"
+
+msgid "All categories are listed, also those without products. A category covers the products in it."
+msgstr "كل التصنيفات معروضة، حتى التي ليس بها منتجات. التصنيف يشمل المنتجات التي بداخله."
+
+msgid "Search by name or SKU; variations and out-of-stock products are included. A variable product opens a box with its variations: tick some to limit it to them."
+msgstr "ابحث بالاسم أو برمز المنتج (SKU)؛ الاختلافات والمنتجات غير المتوفرة ضمن النتائج. المنتج المتغير يفتح مربعًا باختلافاته: حدد بعضها لتقصر الاختيار عليها."
+
+msgid "Each group has a unique name and its categories, products and variations. Every group listed here applies."
+msgstr "لكل مجموعة اسم لا يتكرر، وتصنيفاتها ومنتجاتها واختلافاتها. كل المجموعات المذكورة هنا تنطبق."
+
+msgid "Group name (unique)"
+msgstr "اسم المجموعة (لا يتكرر)"
+
+msgid "Products and variations"
+msgstr "المنتجات والاختلافات"
+
+msgid "Choose valid categories or products, or set the scope to any product."
+msgstr "اختر تصنيفات أو منتجات صحيحة، أو اجعل النطاق أي منتج."
+
+msgid "Choose at least one category or product, or set the scope to any product."
+msgstr "اختر تصنيفًا أو منتجًا واحدًا على الأقل، أو اجعل النطاق أي منتج."
+
+msgid "Choose what the balance can pay for."
+msgstr "اختر ما يمكن للرصيد أن يدفع ثمنه."
+
+msgid "Can pay for"
+msgstr "يمكن أن يدفع ثمن"
+
+msgid "Add: the balance can only pay for these categories / products / variations. Deduct: only batches whose scope is fully inside this selection are debited; \"Any product\" debits any batch."
+msgstr "الإضافة: الرصيد يدفع فقط ثمن هذه التصنيفات / المنتجات / الاختلافات. الخصم: يُخصم فقط من الدفعات التي يقع نطاقها بالكامل داخل هذا الاختيار؛ \"أي منتج\" يخصم من أي دفعة."
+
+msgid "Any product (no scope)"
+msgstr "أي منتج (بدون نطاق)"
+
+msgid "Each product group needs a different name."
+msgstr "كل مجموعة منتجات تحتاج اسمًا مختلفًا."
+
+msgid "Choose at least one category, product or group."
+msgstr "اختر تصنيفًا أو منتجًا أو مجموعة واحدة على الأقل."
+
+msgid "Include: only these count. Exclude: everything except these."
+msgstr "تضمين: هذه فقط تُحتسب. استبعاد: كل شيء ما عدا هذه."
+
+msgid "Whole cart (all products)"
+msgstr "السلة كلها (كل المنتجات)"
+
+msgid "Each bundle product needs a product and a quantity of 1 or more."
+msgstr "كل منتج في الحزمة يحتاج منتجًا وكمية 1 أو أكثر."
+
+msgid "Each sample line needs a product, a quantity and a unit price."
+msgstr "كل سطر تجريبي يحتاج منتجًا وكمية وسعر وحدة."
+
+msgid "Lower number runs first: the first non-stackable rule that applies (free shipping included) blocks later non-stackable ones, and each later rule only discounts what is left of a line."
+msgstr "الرقم الأصغر يُنفَّذ أولًا: أول قاعدة غير قابلة للدمج تنطبق (ومنها الشحن المجاني) تمنع القواعد غير القابلة للدمج التي بعدها، وكل قاعدة لاحقة تخصم فقط من المتبقي من سعر السطر."
+
+msgid "Times are in the site time zone."
+msgstr "الأوقات بتوقيت الموقع."
+
+msgid "Add another product"
+msgstr "أضف منتجًا آخر"
+
+msgid "Products mode only. Pick each product (or one variation) and how many of it one bundle needs. A variable product counts any of its variations."
+msgstr "لنمط المنتجات فقط. اختر كل منتج (أو اختلافًا واحدًا) وكم قطعة منه تحتاجها الحزمة الواحدة. المنتج المتغير يُحتسب بأي اختلاف منه."
+
+msgid "Unit price"
+msgstr "سعر الوحدة"
+
+msgid "Add another line"
+msgstr "أضف سطرًا آخر"
+
+msgid "Pick a product or a variation, its quantity and unit price. Categories are read from the real product."
+msgstr "اختر منتجًا أو اختلافًا وكميته وسعر الوحدة. التصنيفات تُقرأ من المنتج الحقيقي."

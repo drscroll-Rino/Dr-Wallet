@@ -19,7 +19,8 @@ final class CodeFormFields {
 
 	const DISCOUNT = array(
 		'discount_kind', 'value', 'currency', 'usage_limit_per_user', 'target', 'apply_to', 'mode',
-		'ids', 'ids_products', 'ids_categories', 'groups', 'group_name', 'group_products',
+		'ids', 'ids_products', 'ids_categories', 'ids_var', 'ids_gname', 'ids_gcategories', 'ids_gproducts', 'ids_gvar',
+		'groups', 'group_name', 'group_products',
 		'min_amount', 'max_amount', 'min_items', 'max_items', 'order_rule', 'nth', 'ordinals',
 	);
 

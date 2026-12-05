@@ -180,7 +180,7 @@ class RulesAdmin {
 			'Tier minimums must be amounts greater than 0.'  => __( 'Tier minimums must be amounts greater than 0.', 'dr-wallet' ),
 			'Tier minimums must be strictly increasing.'     => __( 'Tier minimums must be strictly increasing.', 'dr-wallet' ),
 			'Add at least one tier.'                         => __( 'Add at least one tier.', 'dr-wallet' ),
-			'Each bundle product needs a product ID and a quantity of 1 or more.' => __( 'Each bundle product needs a product ID and a quantity of 1 or more.', 'dr-wallet' ),
+			'Each bundle product needs a product ID and a quantity of 1 or more.' => __( 'Each bundle product needs a product and a quantity of 1 or more.', 'dr-wallet' ),
 			'Add at least one bundle product.'               => __( 'Add at least one bundle product.', 'dr-wallet' ),
 			'Choose the discount kind.'                      => __( 'Choose the discount kind.', 'dr-wallet' ),
 			'A percentage must be between 0 and 100.'        => __( 'A percentage must be between 0 and 100.', 'dr-wallet' ),
@@ -190,9 +190,11 @@ class RulesAdmin {
 			'Enter a whole number, 0 or more.'               => __( 'Enter a whole number, 0 or more.', 'dr-wallet' ),
 			'Choose what the rule applies to.'               => __( 'Choose what the rule applies to.', 'dr-wallet' ),
 			'Choose product groups and define them.'         => __( 'Choose product groups and define them.', 'dr-wallet' ),
-			'List at least one valid ID for the chosen target.' => __( 'List at least one valid ID for the chosen target.', 'dr-wallet' ),
+			'List at least one valid ID for the chosen target.' => __( 'Choose at least one category, product or group.', 'dr-wallet' ),
 			'IDs must be positive whole numbers separated by commas.' => __( 'IDs must be positive whole numbers separated by commas.', 'dr-wallet' ),
-			'Each sample line must be "product id, quantity, price".' => __( 'Each sample line must be "product id, quantity, price".', 'dr-wallet' ),
+			'Give each product group a name.'                => __( 'Give each product group a name.', 'dr-wallet' ),
+			'Each product group needs a different name.'     => __( 'Each product group needs a different name.', 'dr-wallet' ),
+			'Each sample line must be "product id, quantity, price".' => __( 'Each sample line needs a product, a quantity and a unit price.', 'dr-wallet' ),
 			'Enter at least one sample line.'                => __( 'Enter at least one sample line.', 'dr-wallet' ),
 			'At most 50 sample lines.'                       => __( 'At most 50 sample lines.', 'dr-wallet' ),
 			'Choose an existing customer.'                   => __( 'Choose an existing customer.', 'dr-wallet' ),
@@ -345,7 +347,7 @@ class RulesAdmin {
 		$this->requireCap();
 		check_admin_referer( 'dr_wallet_rule_test' );
 		$raw   = $this->postData();
-		$lines = RuleForm::testLines( isset( $raw['test_lines'] ) ? (string) $raw['test_lines'] : '' );
+		$lines = isset( $raw['test_pid'] ) && is_array( $raw['test_pid'] ) ? RuleForm::testRows( $raw ) : RuleForm::testLines( isset( $raw['test_lines'] ) ? (string) $raw['test_lines'] : '' );
 		$errs  = $lines['errors'];
 		$uid   = isset( $raw['test_user'] ) && ctype_digit( (string) $raw['test_user'] ) ? (int) $raw['test_user'] : 0;
 		if ( $uid > 0 && ! get_userdata( $uid ) ) {
@@ -512,7 +514,7 @@ class RulesAdmin {
 		}
 		echo '</tbody></table>';
 		if ( ! empty( $rows ) ) {
-			echo '<p><button class="button" form="drw-prio">' . esc_html__( 'Save priorities', 'dr-wallet' ) . '</button> <span class="description">' . esc_html__( 'Lower numbers run first. Times are in the site time zone.', 'dr-wallet' ) . '</span></p>';
+			echo '<p><button class="button" form="drw-prio">' . esc_html__( 'Save priorities', 'dr-wallet' ) . '</button> <span class="description">' . esc_html__( 'Lower number runs first: the first non-stackable rule that applies (free shipping included) blocks later non-stackable ones, and each later rule only discounts what is left of a line.', 'dr-wallet' ) . ' ' . esc_html__( 'Times are in the site time zone.', 'dr-wallet' ) . '</span></p>';
 		}
 		echo '</div>';
 
@@ -566,18 +568,45 @@ class RulesAdmin {
 	}
 
 	private function selector( array $v, string $p, bool $allowAll ): void {
-		$opts = array();
+		$targets = array();
 		if ( $allowAll ) {
-			$opts['all'] = __( 'Whole store (all products)', 'dr-wallet' );
+			$targets['all'] = array( __( 'Whole cart (all products)', 'dr-wallet' ), '' );
 		}
-		$opts += array(
-			'category' => __( 'A category (or categories)', 'dr-wallet' ),
-			'product'  => __( 'A product (or several)', 'dr-wallet' ),
-			'group'    => __( 'A named group of products', 'dr-wallet' ),
+		$targets += array(
+			'category' => array( __( 'A category (or categories)', 'dr-wallet' ), 'category' ),
+			'product'  => array( __( 'Products and variations', 'dr-wallet' ), 'product' ),
+			'group'    => array( __( 'A named group of products', 'dr-wallet' ), 'group' ),
 		);
-		$this->field( __( 'Applies to', 'dr-wallet' ), $this->select( $v, $p . '_target', $opts ) );
-		$this->field( __( 'IDs or group names', 'dr-wallet' ), $this->text( $v, $p . '_ids' ), __( 'Category or product IDs, comma separated; for a group: the group names.', 'dr-wallet' ) );
-		$this->field( __( 'Group definitions', 'dr-wallet' ), $this->area( $v, $p . '_groups' ), __( 'One per line, e.g. "summer: 12, 15, 18". Only used for groups.', 'dr-wallet' ) );
+		$target = isset( $v[ $p . '_target' ] ) && is_scalar( $v[ $p . '_target' ] ) ? (string) $v[ $p . '_target' ] : '';
+		if ( ! isset( $targets[ $target ] ) ) {
+			$target = (string) key( $targets );
+		}
+		echo ProductPicker::render( $p, $target, PickerInput::state( $v, $p ), array( 'targets' => $targets, 'groups' => true ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
+	}
+
+	/**
+	 * Repeated rows of single product pickers with number fields (bundle products, sample cart).
+	 *
+	 * @param array<string,array{0:string,1:string}> $nums Field name => [placeholder, default].
+	 */
+	private function productRows( array $v, string $pidName, array $nums, string $addLabel, int $max ): string {
+		$pids   = isset( $v[ $pidName ] ) && is_array( $v[ $pidName ] ) ? array_values( $v[ $pidName ] ) : array();
+		$items  = array();
+		$filled = array();
+		for ( $i = 0; $i < $max; $i++ ) {
+			$pid  = isset( $pids[ $i ] ) ? absint( $pids[ $i ] ) : 0;
+			$html = '<div class="drw-prow">' . ProductPicker::productsSelect( $pidName . '[' . $i . ']', $pid > 0 ? array( $pid ) : array(), false );
+			$any  = $pid > 0;
+			foreach ( $nums as $name => $def ) {
+				$vals = isset( $v[ $name ] ) && is_array( $v[ $name ] ) ? array_values( $v[ $name ] ) : array();
+				$val  = isset( $vals[ $i ] ) && is_scalar( $vals[ $i ] ) ? (string) $vals[ $i ] : $def[1];
+				$any  = $any || ( '' !== $val && $val !== $def[1] );
+				$html .= '<input type="text" inputmode="decimal" name="' . esc_attr( $name . '[' . $i . ']' ) . '" value="' . esc_attr( $val ) . '" placeholder="' . esc_attr( $def[0] ) . '" aria-label="' . esc_attr( $def[0] ) . '" />';
+			}
+			$items[ $i ]  = $html . '</div>';
+			$filled[ $i ] = $any;
+		}
+		return ProductPicker::repeat( $items, $filled, $addLabel, 'drw-prows' );
 	}
 
 	private function screen_form( string $view ): void {
@@ -623,7 +652,7 @@ class RulesAdmin {
 
 		$this->field( __( 'Name', 'dr-wallet' ), $this->text( $v, 'name', 'text', 'maxlength="120"' ), __( 'Shown on the cart line "Discount: name" and in the order record.', 'dr-wallet' ) );
 		$this->field( __( 'Enabled', 'dr-wallet' ), $this->check( $v, 'enabled', __( 'Active', 'dr-wallet' ) ) );
-		$this->field( __( 'Priority', 'dr-wallet' ), $this->text( $v, 'priority', 'number', 'min="0" max="9999" step="1"' ), __( 'Lower numbers are applied first.', 'dr-wallet' ) );
+		$this->field( __( 'Priority', 'dr-wallet' ), $this->text( $v, 'priority', 'number', 'min="0" max="9999" step="1"' ), __( 'Lower number runs first: the first non-stackable rule that applies (free shipping included) blocks later non-stackable ones, and each later rule only discounts what is left of a line.', 'dr-wallet' ) );
 		$this->field( __( 'Stacking', 'dr-wallet' ), $this->check( $v, 'stackable', __( 'Stackable: can combine with other rules', 'dr-wallet' ) ), __( 'Once a non-stackable rule applied, later non-stackable rules are skipped.', 'dr-wallet' ) );
 		$this->field( __( 'Discount codes', 'dr-wallet' ), $this->check( $v, 'combine_with_codes', __( 'Combine with a discount code', 'dr-wallet' ) ), __( 'Off: the rule is skipped while a discount code is applied.', 'dr-wallet' ) );
 
@@ -663,7 +692,13 @@ class RulesAdmin {
 				$this->field( __( 'Bundle made of', 'dr-wallet' ), $this->select( $v, 'mode', array( 'set' => __( 'N units of a set of products', 'dr-wallet' ), 'products' => __( 'Specific products in one order', 'dr-wallet' ) ) ) );
 				$this->selector( $v, 'set', true );
 				$this->field( __( 'Units per bundle (N)', 'dr-wallet' ), $this->text( $v, 'count', 'number', 'min="1" step="1"' ), __( 'Set mode only.', 'dr-wallet' ) );
-				$this->field( __( 'Products', 'dr-wallet' ), $this->area( $v, 'products', 4 ), __( 'Products mode only. One per line: "product id:quantity", e.g. "12:2".', 'dr-wallet' ) );
+				if ( ! isset( $v['bundle_pid'] ) && ! empty( $v['products'] ) && is_scalar( $v['products'] ) ) { // Refill of an older post.
+					foreach ( RuleForm::products( (string) $v['products'] ) as $bp ) {
+						$v['bundle_pid'][] = $bp['product_id'];
+						$v['bundle_qty'][] = $bp['qty'];
+					}
+				}
+				$this->field( __( 'Products', 'dr-wallet' ), $this->productRows( $v, 'bundle_pid', array( 'bundle_qty' => array( __( 'Quantity', 'dr-wallet' ), '1' ) ), __( 'Add another product', 'dr-wallet' ), 10 ), __( 'Products mode only. Pick each product (or one variation) and how many of it one bundle needs. A variable product counts any of its variations.', 'dr-wallet' ) );
 				$this->field( __( 'Bundle price', 'dr-wallet' ), $this->text( $v, 'price' ), __( 'Price of one bundle in the store currency. Applied as many times as the cart allows; leftovers are not discounted.', 'dr-wallet' ) );
 				break;
 			case 'free_shipping':
@@ -728,7 +763,7 @@ class RulesAdmin {
 		echo '<form method="post" class="drw-form" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'dr_wallet_rule_test' );
 		echo '<input type="hidden" name="action" value="dr_wallet_rule_test" />';
-		$this->field( __( 'Cart lines', 'dr-wallet' ), $this->area( $v, 'test_lines', 5 ), __( 'One per line: "product id, quantity, unit price". Categories are read from the real product.', 'dr-wallet' ) );
+		$this->field( __( 'Cart lines', 'dr-wallet' ), $this->productRows( $v, 'test_pid', array( 'test_qty' => array( __( 'Quantity', 'dr-wallet' ), '1' ), 'test_price' => array( __( 'Unit price', 'dr-wallet' ), '' ) ), __( 'Add another line', 'dr-wallet' ), 20 ), __( 'Pick a product or a variation, its quantity and unit price. Categories are read from the real product.', 'dr-wallet' ) );
 		$this->field( __( 'Customer ID', 'dr-wallet' ), $this->text( $v, 'test_user', 'number', 'min="0" step="1"' ), __( '0 or empty = guest.', 'dr-wallet' ) );
 		$gw = array( '' => __( '(none chosen yet)', 'dr-wallet' ) );
 		foreach ( WC()->payment_gateways()->payment_gateways() as $gid => $g ) {

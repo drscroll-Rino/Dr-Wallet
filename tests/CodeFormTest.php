@@ -150,11 +150,15 @@ class CodeFormTest extends TestCase {
 			'group_name'     => array( 0 => 'vip', 1 => '', 2 => 'empty', 3 => 'vip' ),
 			'group_products' => array( 0 => array( '12', '15' ), 1 => array( '1' ), 2 => array(), 3 => array( '20', '12' ) ),
 		);
-		$this->assertSame( array( 'vip' => array( 12, 15, 20 ) ), CodeScopeInput::groups( $raw ) );
+		// Groups are now canonical scopes; the older blocks still merge a repeated name, as they did.
+		$g = static function ( array $products ): array {
+			return array( 'categories' => array(), 'products' => $products, 'variations' => array(), 'groups' => array() );
+		};
+		$this->assertSame( array( 'vip' => $g( array( 12, 15, 20 ) ) ), CodeScopeInput::groups( $raw ) );
 		$this->assertSame( array( 'vip' ), CodeScopeInput::ids( 'groups', $raw ) );
 		// Legacy textarea and names list (older form / scripted posts) still convert to the same structure.
 		$legacy = array( 'groups' => "vip: 12, 15\nsale: 3", 'ids' => 'vip, sale' );
-		$this->assertSame( array( 'vip' => array( 12, 15 ), 'sale' => array( 3 ) ), CodeScopeInput::groups( $legacy ) );
+		$this->assertSame( array( 'vip' => $g( array( 12, 15 ) ), 'sale' => $g( array( 3 ) ) ), CodeScopeInput::groups( $legacy ) );
 		$this->assertSame( array( 'vip', 'sale' ), CodeScopeInput::ids( 'groups', $legacy ) );
 		$rules = CodeRules::normalize( array( 'apply_to' => 'groups', 'ids' => CodeScopeInput::ids( 'groups', $raw ), 'groups' => CodeScopeInput::groups( $raw ) ) );
 		$this->assertSame( array(), CodeRules::validate( 'cart_discount', $rules ) );
