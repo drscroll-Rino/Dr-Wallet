@@ -1,0 +1,955 @@
+<?php
+/**
+ * The ledger: every write to wallet balances goes through here.
+ *
+ * Each public write is atomic (one DB transaction) and idempotent (key stored in
+ * dr_wallet_operations inside the same transaction). User rows are locked in
+ * ascending user_id order. All persistence is delegated to a BatchStore.
+ *
+ * Dependencies can be injected through $deps for tests:
+ *   now(): string UTC datetime, features(string): bool, can(int,string): bool,
+ *   option(string,mixed): mixed, legacy_currency(): string.
+ *
+ * @package DrWallet
+ */
+
+namespace DrWallet;
+
+class Ledger {
+
+	/** Allowed batch sources. */
+	const SOURCES = array( 'legacy_migration', 'topup', 'admin', 'refund', 'cashback', 'transfer_in', 'gift_card', 'coupon', 'withdrawal_refund' );
+
+	/** @var BatchStore */
+	private $store;
+	/** @var callable */
+	private $nowFn;
+	/** @var callable */
+	private $featuresFn;
+	/** @var callable */
+	private $canFn;
+	/** @var callable */
+	private $optionFn;
+	/** @var callable */
+	private $legacyFn;
+	/** @var bool */
+	private $inTx = false;
+
+	public function __construct( BatchStore $store, array $deps = array() ) {
+		$this->store      = $store;
+		$this->nowFn      = isset( $deps['now'] ) ? $deps['now'] : static function () {
+			return gmdate( 'Y-m-d H:i:s' );
+		};
+		$this->featuresFn = isset( $deps['features'] ) ? $deps['features'] : static function ( $f ) {
+			return Features::enabled( $f );
+		};
+		$this->canFn      = isset( $deps['can'] ) ? $deps['can'] : static function ( $uid, $cap ) {
+			return user_can( $uid, $cap );
+		};
+		$this->optionFn   = isset( $deps['option'] ) ? $deps['option'] : static function ( $name, $default = null ) {
+			return get_option( $name, $default );
+		};
+		$this->legacyFn   = isset( $deps['legacy_currency'] ) ? $deps['legacy_currency'] : static function () {
+			return Settings::legacy_currency();
+		};
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Reads                                                              */
+	/* ------------------------------------------------------------------ */
+
+	public function now(): string {
+		return (string) call_user_func( $this->nowFn );
+	}
+
+	public function legacyCurrency(): string {
+		return (string) call_user_func( $this->legacyFn );
+	}
+
+	/** Spendable balance: active, non-expired batches in one currency. */
+	public function balance( int $userId, string $currency, ?string $now = null ): Money {
+		$currency = Currency::normalize( $currency );
+		$sum      = Money::zero();
+		foreach ( $this->store->activeBatches( $userId, $currency, null === $now ? $this->now() : $now ) as $b ) {
+			$sum = $sum->add( Money::fromDecimalString( (string) $b['remaining'] ) );
+		}
+		return $sum;
+	}
+
+	/** @return array<string,Money> */
+	public function balances( int $userId ): array {
+		$out = array();
+		foreach ( Currency::all() as $c ) {
+			$out[ $c ] = $this->balance( $userId, $c );
+		}
+		return $out;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Writes                                                             */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * Create a new batch.
+	 *
+	 * @param int                 $userId   Target user.
+	 * @param string              $currency USD|EGP.
+	 * @param Money|string|int    $amount   Positive amount.
+	 * @param string              $source   One of self::SOURCES.
+	 * @param array               $opts     idempotency_key (required), expires_at, scope, reason,
+	 *                                      notify_customer, actor_id, details, order_id, skip_transaction.
+	 * @return array batch_id, transaction_id, user_id, currency, amount, source.
+	 */
+	public function credit( int $userId, string $currency, $amount, string $source, array $opts = array() ): array {
+		$currency = Currency::normalize( $currency );
+		$amount   = $this->positive( $amount );
+		$this->assertUser( $userId );
+		if ( ! in_array( $source, self::SOURCES, true ) ) {
+			throw new \InvalidArgumentException( 'Unknown batch source: ' . $source );
+		}
+		$actor = isset( $opts['actor_id'] ) ? (int) $opts['actor_id'] : 0;
+		if ( 'admin' === $source ) {
+			$this->requireCap( $actor );
+		}
+		$key = $this->requireKey( $opts );
+		$now = $this->now();
+		$p   = $this->creditParams( $userId, $currency, $amount, $source, $opts, $now );
+		return $this->atomic(
+			$key,
+			'credit',
+			array( $userId ),
+			$now,
+			function () use ( $p ) {
+				return $this->doCredit( $p );
+			}
+		);
+	}
+
+	/**
+	 * Administrative debit (consumes batches in spending order, scope ignored).
+	 *
+	 * @param array $opts idempotency_key (required), actor_id (required, capability checked), reason, details.
+	 * @return array transaction_id, user_id, currency, amount, batches[].
+	 * @throws InsufficientBalance When the balance is too low (nothing is written).
+	 */
+	public function debit( int $userId, string $currency, $amount, array $opts = array() ): array {
+		$currency = Currency::normalize( $currency );
+		$amount   = $this->positive( $amount );
+		$this->assertUser( $userId );
+		$actor = isset( $opts['actor_id'] ) ? (int) $opts['actor_id'] : 0;
+		$this->requireCap( $actor );
+		$key = $this->requireKey( $opts );
+		$now = $this->now();
+		$p   = array(
+			'user_id'  => $userId,
+			'currency' => $currency,
+			'amount'   => $amount,
+			'kind'     => 'admin_debit',
+			'mode'     => 'wallet_admin_debit',
+			'actor'    => $actor,
+			'details'  => isset( $opts['details'] ) ? (string) $opts['details'] : 'Wallet debit by administrator',
+			'reason'   => isset( $opts['reason'] ) ? (string) $opts['reason'] : null,
+			'order_id' => null,
+			'unscoped' => false,
+			'now'      => $now,
+			'audit'    => 'admin_debit',
+		);
+		return $this->atomic(
+			$key,
+			'debit',
+			array( $userId ),
+			$now,
+			function () use ( $p ) {
+				return $this->doDebit( $p );
+			}
+		);
+	}
+
+	/**
+	 * Spend exactly the batches chosen by the Allocator for an order.
+	 *
+	 * @param object           $order      Needs get_id(), get_user_id().
+	 * @param Allocation|array $allocation Allocation or its toArray() form.
+	 */
+	public function spendForOrder( $order, $allocation, array $opts = array() ): array {
+		$this->requireFeature( 'wallet_payment' );
+		$alloc   = $allocation instanceof Allocation ? $allocation : Allocation::fromArray( (array) $allocation );
+		$orderId = (int) $order->get_id();
+		$userId  = (int) $order->get_user_id();
+		$this->assertUser( $userId );
+		if ( $alloc->isEmpty() || ! $alloc->total()->isPositive() ) {
+			throw new InvalidOperation( 'Nothing to spend.' );
+		}
+		$key  = isset( $opts['idempotency_key'] ) ? (string) $opts['idempotency_key'] : 'order:' . $orderId . ':spend';
+		$now  = $this->now();
+		$rate = $alloc->toArray()['rate'];
+		return $this->atomic(
+			$key,
+			'spend',
+			array( $userId ),
+			$now,
+			function () use ( $alloc, $userId, $orderId, $now, $rate ) {
+				// Validate every line against the locked, current batch state before writing anything.
+				$plan = array();
+				$used = array();
+				foreach ( $alloc->lines() as $line ) {
+					$batch = $this->store->getBatch( $line['batch_id'] );
+					if ( null === $batch || (int) $batch['user_id'] !== $userId || 'active' !== $batch['status'] ) {
+						throw new InsufficientBalance( 'Allocated batch is no longer available: ' . $line['batch_id'] );
+					}
+					if ( null !== $batch['expires_at'] && strcmp( (string) $batch['expires_at'], $now ) <= 0 ) {
+						throw new InsufficientBalance( 'Allocated batch has expired: ' . $line['batch_id'] );
+					}
+					if ( ! $line['batch_amount']->isPositive() || $line['order_amount']->isNegative() ) {
+						throw new InvalidOperation( 'Invalid allocation line for batch ' . $line['batch_id'] );
+					}
+					$id        = (int) $batch['id'];
+					$already   = isset( $used[ $id ] ) ? $used[ $id ] : Money::zero();
+					$remaining = Money::fromDecimalString( (string) $batch['remaining'] )->sub( $already );
+					if ( $remaining->compare( $line['batch_amount'] ) < 0 || $line['currency'] !== $batch['currency'] ) {
+						throw new InsufficientBalance( 'Allocated batch cannot cover its share: ' . $id );
+					}
+					$used[ $id ] = $already->add( $line['batch_amount'] );
+					$plan[]      = array( $batch, $line );
+				}
+
+				// One legacy ledger row per batch currency.
+				$groups = array();
+				foreach ( $plan as $pl ) {
+					$cur = $pl[1]['currency'];
+					if ( ! isset( $groups[ $cur ] ) ) {
+						$groups[ $cur ] = array( Money::zero(), Money::zero() );
+					}
+					$groups[ $cur ][0] = $groups[ $cur ][0]->add( $pl[1]['batch_amount'] );
+					$groups[ $cur ][1] = $groups[ $cur ][1]->add( $pl[1]['order_amount'] );
+				}
+				$txIds = array();
+				foreach ( $groups as $cur => $g ) {
+					$cross       = $cur !== $alloc->orderCurrency();
+					$txIds[$cur] = $this->store->insertTransaction(
+						array(
+							'user_id'           => $userId,
+							'category'          => 'debit',
+							'amount'            => $g[0]->toDecimalString(),
+							'currency'          => $cur,
+							'mode'              => 'wallet_payment',
+							'details'           => 'Wallet payment for order #' . $orderId,
+							'created_by'        => $userId,
+							'original_amount'   => $g[1]->toDecimalString(),
+							'original_currency' => $alloc->orderCurrency(),
+							'original_rate'     => $cross && '' !== $rate ? $rate : '1',
+						)
+					);
+				}
+				$left = array();
+				foreach ( $plan as $pl ) {
+					list( $batch, $line ) = $pl;
+					$id        = (int) $batch['id'];
+					$current   = isset( $left[ $id ] ) ? $left[ $id ] : Money::fromDecimalString( (string) $batch['remaining'] );
+					$new       = $current->sub( $line['batch_amount'] );
+					$left[$id] = $new;
+					$this->store->updateBatch( $id, $new->toDecimalString(), $new->isZero() ? 'exhausted' : 'active' );
+					$this->store->insertUsage(
+						array(
+							'batch_id'       => $id,
+							'user_id'        => $userId,
+							'amount'         => $line['batch_amount']->toDecimalString(),
+							'order_id'       => $orderId,
+							'transaction_id' => $txIds[ $line['currency'] ],
+							'kind'           => 'spend',
+							'created_at'     => $now,
+						)
+					);
+				}
+				$this->syncMirror( $userId, $now );
+				return array(
+					'order_id'        => $orderId,
+					'user_id'         => $userId,
+					'total'           => $alloc->total()->toDecimalString(),
+					'order_currency'  => $alloc->orderCurrency(),
+					'transaction_ids' => array_values( $txIds ),
+				);
+			}
+		);
+	}
+
+	/**
+	 * Refund an amount of an order back into the wallet as a new `refund` batch.
+	 * Key: order:{id}:refund:{amount}:{CUR}. (Currency is part of the key so two
+	 * equal amounts in different currencies cannot collide.)
+	 *
+	 * @param object           $order Needs get_id(), get_user_id().
+	 * @param Money|string|int $amount Positive amount.
+	 */
+	public function refundToWallet( $order, $amount, string $currency, array $opts = array() ): array {
+		$this->requireFeature( 'refunds' );
+		$currency = Currency::normalize( $currency );
+		$amount   = $this->positive( $amount );
+		$orderId  = (int) $order->get_id();
+		$userId   = (int) $order->get_user_id();
+		$this->assertUser( $userId );
+		$days = isset( $opts['expiry_days'] ) ? (int) $opts['expiry_days'] : (int) $this->option( 'dr_wallet_refund_expiry_days', 0 );
+		$now  = $this->now();
+		$key  = sprintf( 'order:%d:refund:%s:%s', $orderId, $amount->toPlainString(), $currency );
+		$p    = $this->creditParams(
+			$userId,
+			$currency,
+			$amount,
+			'refund',
+			array(
+				'expires_at' => Expiry::expiresAt( $now, max( 0, $days ) ),
+				'details'    => isset( $opts['details'] ) ? (string) $opts['details'] : 'Refund to wallet for order #' . $orderId,
+				'order_id'   => $orderId,
+				'reason'     => isset( $opts['reason'] ) ? (string) $opts['reason'] : null,
+			),
+			$now
+		);
+		return $this->atomic(
+			$key,
+			'refund',
+			array( $userId ),
+			$now,
+			function () use ( $p ) {
+				return $this->doCredit( $p );
+			}
+		);
+	}
+
+	/**
+	 * Cashback for a completed order. Key: cashback:order:{id}.
+	 *
+	 * @param object           $order      Needs get_id(), get_user_id().
+	 * @param Money|string|int $amount     Positive cashback.
+	 * @param int|null         $expiryDays Null = option dr_wallet_cashback_expiry_days; 0 = open.
+	 */
+	public function cashback( $order, $amount, string $currency, ?int $expiryDays = null, array $opts = array() ): array {
+		$this->requireFeature( 'cashback' );
+		$currency = Currency::normalize( $currency );
+		$amount   = $this->positive( $amount );
+		$orderId  = (int) $order->get_id();
+		$userId   = (int) $order->get_user_id();
+		$this->assertUser( $userId );
+		$days = null === $expiryDays ? (int) $this->option( 'dr_wallet_cashback_expiry_days', 0 ) : $expiryDays;
+		$now  = $this->now();
+		$p    = $this->creditParams(
+			$userId,
+			$currency,
+			$amount,
+			'cashback',
+			array(
+				'expires_at' => Expiry::expiresAt( $now, max( 0, $days ) ),
+				'details'    => isset( $opts['details'] ) ? (string) $opts['details'] : 'Cashback for order #' . $orderId,
+				'order_id'   => $orderId,
+			),
+			$now
+		);
+		return $this->atomic(
+			'cashback:order:' . $orderId,
+			'cashback',
+			array( $userId ),
+			$now,
+			function () use ( $p ) {
+				return $this->doCredit( $p );
+			}
+		);
+	}
+
+	/**
+	 * Move money between two users. Only unscoped batches can be transferred;
+	 * the receiver gets an open `transfer_in` batch.
+	 *
+	 * @param array $opts idempotency_key (required), details.
+	 */
+	public function transfer( int $fromUser, int $toUser, string $currency, $amount, array $opts = array() ): array {
+		$this->requireFeature( 'transfers' );
+		$currency = Currency::normalize( $currency );
+		$amount   = $this->positive( $amount );
+		$this->assertUser( $fromUser );
+		$this->assertUser( $toUser );
+		if ( $fromUser === $toUser ) {
+			throw new InvalidOperation( 'Cannot transfer to the same user.' );
+		}
+		$key     = $this->requireKey( $opts );
+		$now     = $this->now();
+		$details = isset( $opts['details'] ) ? (string) $opts['details'] : 'Wallet transfer';
+		return $this->atomic(
+			$key,
+			'transfer',
+			array( $fromUser, $toUser ),
+			$now,
+			function () use ( $fromUser, $toUser, $currency, $amount, $details, $now ) {
+				$out = $this->doDebit(
+					array(
+						'user_id'  => $fromUser,
+						'currency' => $currency,
+						'amount'   => $amount,
+						'kind'     => 'transfer_out',
+						'mode'     => 'wallet_transfer',
+						'actor'    => $fromUser,
+						'details'  => $details . ' (to user #' . $toUser . ')',
+						'reason'   => null,
+						'order_id' => null,
+						'unscoped' => true,
+						'now'      => $now,
+						'audit'    => 'transfer_out',
+					)
+				);
+				$in  = $this->doCredit(
+					$this->creditParams(
+						$toUser,
+						$currency,
+						$amount,
+						'transfer_in',
+						array(
+							'details'  => $details . ' (from user #' . $fromUser . ')',
+							'actor_id' => $fromUser,
+						),
+						$now
+					)
+				);
+				return array(
+					'from_user'          => $fromUser,
+					'to_user'            => $toUser,
+					'currency'           => $currency,
+					'amount'             => $amount->toDecimalString(),
+					'debit_transaction'  => $out['transaction_id'],
+					'credit_transaction' => $in['transaction_id'],
+					'batch_id'           => $in['batch_id'],
+				);
+			}
+		);
+	}
+
+	/**
+	 * Expire every active batch whose expires_at <= $now. Idempotent per batch
+	 * (key expiry:batch:{id}). One failing batch does not stop the others.
+	 *
+	 * @return array{expired:array[],errors:array<int,string>}
+	 */
+	public function expireDueBatches( ?string $now = null ): array {
+		$now    = null === $now ? $this->now() : $now;
+		$result = array(
+			'expired' => array(),
+			'errors'  => array(),
+		);
+		foreach ( $this->store->dueBatches( $now, 500 ) as $due ) {
+			$id     = (int) $due['id'];
+			$userId = (int) $due['user_id'];
+			try {
+				$r = $this->atomic(
+					'expiry:batch:' . $id,
+					'expiry',
+					array( $userId ),
+					$now,
+					function () use ( $id, $userId, $now ) {
+						$b = $this->store->getBatch( $id );
+						if ( null === $b || 'active' !== $b['status'] || null === $b['expires_at'] || strcmp( (string) $b['expires_at'], $now ) > 0 ) {
+							return array(
+								'batch_id' => $id,
+								'skipped'  => true,
+							);
+						}
+						$remaining = Money::fromDecimalString( (string) $b['remaining'] );
+						$txId      = null;
+						if ( $remaining->isPositive() ) {
+							$txId = $this->store->insertTransaction(
+								array(
+									'user_id'           => $userId,
+									'category'          => 'debit',
+									'amount'            => $remaining->toDecimalString(),
+									'currency'          => $b['currency'],
+									'mode'              => 'wallet_expired',
+									'details'           => 'Wallet balance expired (batch #' . $id . ')',
+									'created_by'        => 0,
+									'original_amount'   => $remaining->toDecimalString(),
+									'original_currency' => $b['currency'],
+									'original_rate'     => '1',
+								)
+							);
+							$this->store->insertUsage(
+								array(
+									'batch_id'       => $id,
+									'user_id'        => $userId,
+									'amount'         => $remaining->toDecimalString(),
+									'order_id'       => null,
+									'transaction_id' => $txId,
+									'kind'           => 'expiry',
+									'created_at'     => $now,
+								)
+							);
+						}
+						$this->store->updateBatch( $id, Money::zero()->toDecimalString(), 'expired' );
+						$this->audit( 0, 'batch_expired', $userId, array(
+							'batch_id'       => $id,
+							'currency'       => $b['currency'],
+							'expired_amount' => $remaining->toDecimalString(),
+							'expires_at'     => $b['expires_at'],
+						), $now );
+						$this->syncMirror( $userId, $now );
+						return array(
+							'batch_id'       => $id,
+							'user_id'        => $userId,
+							'currency'       => $b['currency'],
+							'expired_amount' => $remaining->toDecimalString(),
+							'transaction_id' => $txId,
+						);
+					}
+				);
+				if ( empty( $r['skipped'] ) ) {
+					$result['expired'][] = $r;
+				}
+			} catch ( \Throwable $e ) {
+				$result['errors'][ $id ] = $e->getMessage();
+			}
+		}
+		return $result;
+	}
+
+	/**
+	 * Request a withdrawal: debits (holds) the amount immediately. Only unscoped batches.
+	 *
+	 * @param array $opts idempotency_key (required), note.
+	 * @return array withdrawal_id, transaction_id, ...
+	 */
+	public function requestWithdrawal( int $userId, string $currency, $amount, array $opts = array() ): array {
+		$this->requireFeature( 'withdrawals' );
+		$currency = Currency::normalize( $currency );
+		$amount   = $this->positive( $amount );
+		$this->assertUser( $userId );
+		$key  = $this->requireKey( $opts );
+		$now  = $this->now();
+		$note = isset( $opts['note'] ) ? (string) $opts['note'] : '';
+		return $this->atomic(
+			$key,
+			'withdrawal_request',
+			array( $userId ),
+			$now,
+			function () use ( $userId, $currency, $amount, $note, $now ) {
+				$debit = $this->doDebit(
+					array(
+						'user_id'  => $userId,
+						'currency' => $currency,
+						'amount'   => $amount,
+						'kind'     => 'withdrawal_hold',
+						'mode'     => 'wallet_withdrawal',
+						'actor'    => $userId,
+						'details'  => 'Withdrawal request (held)',
+						'reason'   => null,
+						'order_id' => null,
+						'unscoped' => true,
+						'now'      => $now,
+						'audit'    => null,
+					)
+				);
+				$wid   = $this->store->insertWithdrawal(
+					array(
+						'user_id'      => $userId,
+						'currency'     => $currency,
+						'amount'       => $amount->toDecimalString(),
+						'status'       => 'pending',
+						'note'         => $note,
+						'admin_note'   => null,
+						'created_at'   => $now,
+						'processed_at' => null,
+						'processed_by' => null,
+					)
+				);
+				$this->audit( $userId, 'withdrawal_requested', $userId, array(
+					'withdrawal_id' => $wid,
+					'currency'      => $currency,
+					'amount'        => $amount->toDecimalString(),
+				), $now );
+				return array(
+					'withdrawal_id'  => $wid,
+					'user_id'        => $userId,
+					'currency'       => $currency,
+					'amount'         => $amount->toDecimalString(),
+					'transaction_id' => $debit['transaction_id'],
+				);
+			}
+		);
+	}
+
+	/**
+	 * Approve or reject a pending withdrawal. Requires manage_woocommerce.
+	 * Idempotent: key withdrawal:{id}:decision; a repeat with the other decision throws.
+	 *
+	 * @param string $decision 'approve' or 'reject'.
+	 */
+	public function decideWithdrawal( int $withdrawalId, string $decision, int $adminId, string $note = '' ): array {
+		if ( ! in_array( $decision, array( 'approve', 'reject' ), true ) ) {
+			throw new \InvalidArgumentException( 'Decision must be approve or reject.' );
+		}
+		$this->requireCap( $adminId );
+		$w = $this->store->getWithdrawal( $withdrawalId, false );
+		if ( null === $w ) {
+			throw new InvalidOperation( 'Unknown withdrawal.' );
+		}
+		$userId = (int) $w['user_id'];
+		$now    = $this->now();
+		$result = $this->atomic(
+			'withdrawal:' . $withdrawalId . ':decision',
+			'withdrawal_decision',
+			array( $userId ),
+			$now,
+			function () use ( $withdrawalId, $decision, $adminId, $note, $userId, $now ) {
+				$row = $this->store->getWithdrawal( $withdrawalId, true );
+				if ( null === $row || 'pending' !== $row['status'] ) {
+					throw new InvalidOperation( 'Withdrawal is not pending.' );
+				}
+				$txId   = null;
+				$status = 'approved';
+				if ( 'reject' === $decision ) {
+					$status = 'rejected';
+					$credit = $this->doCredit(
+						$this->creditParams(
+							$userId,
+							$row['currency'],
+							Money::fromDecimalString( (string) $row['amount'] ),
+							'withdrawal_refund',
+							array(
+								'details'  => 'Withdrawal rejected - amount returned',
+								'actor_id' => $adminId,
+								'reason'   => $note,
+							),
+							$now
+						)
+					);
+					$txId   = $credit['transaction_id'];
+				}
+				$this->store->updateWithdrawal(
+					$withdrawalId,
+					array(
+						'status'       => $status,
+						'admin_note'   => $note,
+						'processed_at' => $now,
+						'processed_by' => $adminId,
+					)
+				);
+				$this->audit( $adminId, 'withdrawal_' . $status, $userId, array(
+					'withdrawal_id' => $withdrawalId,
+					'currency'      => $row['currency'],
+					'amount'        => $row['amount'],
+					'note'          => $note,
+				), $now );
+				return array(
+					'withdrawal_id'  => $withdrawalId,
+					'decision'       => $decision,
+					'status'         => $status,
+					'transaction_id' => $txId,
+				);
+			}
+		);
+		if ( $result['decision'] !== $decision ) {
+			throw new InvalidOperation( 'Withdrawal was already decided differently.' );
+		}
+		return $result;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Internals (always called inside atomic())                          */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * Run $work inside one transaction with the locking + idempotency protocol.
+	 *
+	 * @param int[]    $userIds Users to lock (sorted ascending here).
+	 * @param callable $work    Returns the JSON-safe result array.
+	 */
+	private function atomic( string $key, string $operation, array $userIds, string $now, callable $work ): array {
+		if ( $this->inTx ) {
+			throw new \LogicException( 'Nested ledger transactions are not supported.' );
+		}
+		$userIds = array_values( array_unique( array_map( 'intval', $userIds ) ) );
+		sort( $userIds );
+
+		$this->store->begin();
+		$this->inTx = true;
+		try {
+			foreach ( $userIds as $uid ) {
+				$this->store->lockUser( $uid );
+			}
+			$existing = $this->store->findOperation( $key );
+			if ( null === $existing && ! $this->store->reserveOperation( $key, $operation, $userIds[0], $now ) ) {
+				$existing = $this->store->findOperation( $key ); // Lost a race on the UNIQUE key.
+				if ( null === $existing ) {
+					throw new InvalidOperation( 'Operation is already in progress: ' . $key );
+				}
+			}
+			if ( null !== $existing ) {
+				// A committed operation always carries its result; an empty payload means it never completed.
+				if ( array() === $existing ) {
+					throw new InvalidOperation( 'Operation is already in progress: ' . $key );
+				}
+				// The same key reused for a different operation must not return a foreign "success"
+				// (e.g. a caller key equal to order:{id}:spend would mark the order paid without a debit).
+				if ( isset( $existing['_operation'] ) && $existing['_operation'] !== $operation ) {
+					throw new InvalidOperation( 'Idempotency key already used by another operation: ' . $key );
+				}
+				unset( $existing['_operation'] );
+				$this->store->rollback(); // Nothing was written; release locks.
+				$this->inTx = false;
+				return $existing;
+			}
+			$result = $work();
+			$this->store->completeOperation( $key, array( '_operation' => $operation ) + $result );
+			$this->store->commit();
+			$this->inTx = false;
+			return $result;
+		} catch ( \Throwable $e ) {
+			$this->inTx = false;
+			$this->store->rollback();
+			throw $e;
+		}
+	}
+
+	/** Build the parameter array consumed by doCredit(). */
+	private function creditParams( int $userId, string $currency, Money $amount, string $source, array $opts, string $now ): array {
+		$expires = isset( $opts['expires_at'] ) ? $opts['expires_at'] : null;
+		if ( null !== $expires ) {
+			if ( ! is_string( $expires ) || ! preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $expires ) ) {
+				throw new \InvalidArgumentException( 'expires_at must be a UTC "Y-m-d H:i:s" string or null.' );
+			}
+			if ( strcmp( $expires, $now ) <= 0 ) {
+				throw new \InvalidArgumentException( 'expires_at must be in the future.' );
+			}
+		}
+		$scope = isset( $opts['scope'] ) ? Scope::decode( $opts['scope'] ) : null;
+		return array(
+			'user_id'          => $userId,
+			'currency'         => $currency,
+			'amount'           => $amount,
+			'source'           => $source,
+			'expires_at'       => $expires,
+			'scope'            => $scope,
+			'actor'            => isset( $opts['actor_id'] ) ? (int) $opts['actor_id'] : 0,
+			'reason'           => isset( $opts['reason'] ) ? (string) $opts['reason'] : null,
+			'notify'           => ! empty( $opts['notify_customer'] ) ? 1 : 0,
+			'details'          => isset( $opts['details'] ) ? (string) $opts['details'] : 'Wallet credit (' . $source . ')',
+			'order_id'         => isset( $opts['order_id'] ) ? (int) $opts['order_id'] : null,
+			'skip_transaction' => ! empty( $opts['skip_transaction'] ),
+			'now'              => $now,
+		);
+	}
+
+	private function doCredit( array $p ): array {
+		/** @var Money $amount */
+		$amount  = $p['amount'];
+		$batchId = $this->store->insertBatch(
+			array(
+				'user_id'            => $p['user_id'],
+				'currency'           => $p['currency'],
+				'amount'             => $amount->toDecimalString(),
+				'remaining'          => $amount->toDecimalString(),
+				'expires_at'         => $p['expires_at'],
+				'scope'              => $p['scope'],
+				'source'             => $p['source'],
+				'status'             => 'active',
+				'expiry_notified_at' => null,
+				'created_at'         => $p['now'],
+				'created_by'         => $p['actor'],
+				'reason'             => $p['reason'],
+				'notify_customer'    => $p['notify'],
+			)
+		);
+		$txId = null;
+		if ( ! $p['skip_transaction'] ) {
+			$txId = $this->store->insertTransaction(
+				array(
+					'user_id'           => $p['user_id'],
+					'category'          => 'credit',
+					'amount'            => $amount->toDecimalString(),
+					'currency'          => $p['currency'],
+					'mode'              => self::creditMode( $p['source'] ),
+					'details'           => $p['details'],
+					'created_by'        => $p['actor'],
+					'original_amount'   => $amount->toDecimalString(),
+					'original_currency' => $p['currency'],
+					'original_rate'     => '1',
+				)
+			);
+		}
+		if ( in_array( $p['source'], array( 'admin', 'legacy_migration', 'transfer_in', 'withdrawal_refund' ), true ) ) {
+			$this->audit( $p['actor'], 'credit_' . $p['source'], $p['user_id'], array(
+				'batch_id'   => $batchId,
+				'currency'   => $p['currency'],
+				'amount'     => $amount->toDecimalString(),
+				'expires_at' => $p['expires_at'],
+				'scope'      => $p['scope'],
+				'reason'     => $p['reason'],
+			), $p['now'] );
+		}
+		$this->syncMirror( $p['user_id'], $p['now'] );
+		return array(
+			'batch_id'       => $batchId,
+			'transaction_id' => $txId,
+			'user_id'        => $p['user_id'],
+			'currency'       => $p['currency'],
+			'amount'         => $amount->toDecimalString(),
+			'source'         => $p['source'],
+		);
+	}
+
+	/**
+	 * Consume `amount` from the user's batches in spending order.
+	 * Plans first and throws InsufficientBalance before any write.
+	 */
+	private function doDebit( array $p ): array {
+		/** @var Money $amount */
+		$amount  = $p['amount'];
+		$batches = $this->store->activeBatches( $p['user_id'], $p['currency'], $p['now'] );
+		if ( $p['unscoped'] ) {
+			$batches = array_values(
+				array_filter(
+					$batches,
+					static function ( $b ) {
+						return null === $b['scope'];
+					}
+				)
+			);
+		}
+		$left = $amount;
+		$plan = array();
+		foreach ( Allocator::sort( $batches ) as $b ) {
+			if ( ! $left->isPositive() ) {
+				break;
+			}
+			$remaining = Money::fromDecimalString( (string) $b['remaining'] );
+			$take      = Money::min( $remaining, $left );
+			if ( ! $take->isPositive() ) {
+				continue;
+			}
+			$plan[] = array( $b, $take, $remaining->sub( $take ) );
+			$left   = $left->sub( $take );
+		}
+		if ( $left->isPositive() ) {
+			throw new InsufficientBalance( 'Insufficient wallet balance.' );
+		}
+		$txId    = $this->store->insertTransaction(
+			array(
+				'user_id'           => $p['user_id'],
+				'category'          => 'debit',
+				'amount'            => $amount->toDecimalString(),
+				'currency'          => $p['currency'],
+				'mode'              => $p['mode'],
+				'details'           => $p['details'],
+				'created_by'        => $p['actor'],
+				'original_amount'   => $amount->toDecimalString(),
+				'original_currency' => $p['currency'],
+				'original_rate'     => '1',
+			)
+		);
+		$batchesOut = array();
+		foreach ( $plan as $step ) {
+			list( $b, $take, $new ) = $step;
+			$this->store->updateBatch( (int) $b['id'], $new->toDecimalString(), $new->isZero() ? 'exhausted' : 'active' );
+			$this->store->insertUsage(
+				array(
+					'batch_id'       => (int) $b['id'],
+					'user_id'        => $p['user_id'],
+					'amount'         => $take->toDecimalString(),
+					'order_id'       => $p['order_id'],
+					'transaction_id' => $txId,
+					'kind'           => $p['kind'],
+					'created_at'     => $p['now'],
+				)
+			);
+			$batchesOut[] = array(
+				'batch_id' => (int) $b['id'],
+				'amount'   => $take->toDecimalString(),
+			);
+		}
+		if ( $p['audit'] ) {
+			$this->audit( $p['actor'], $p['audit'], $p['user_id'], array(
+				'currency' => $p['currency'],
+				'amount'   => $amount->toDecimalString(),
+				'reason'   => $p['reason'],
+				'batches'  => $batchesOut,
+			), $p['now'] );
+		}
+		$this->syncMirror( $p['user_id'], $p['now'] );
+		return array(
+			'transaction_id' => $txId,
+			'user_id'        => $p['user_id'],
+			'currency'       => $p['currency'],
+			'amount'         => $amount->toDecimalString(),
+			'batches'        => $batchesOut,
+		);
+	}
+
+	/** Mirror the user's balance in the legacy currency to `_current_woo_wallet_balance`. */
+	private function syncMirror( int $userId, string $now ): void {
+		$total = $this->balance( $userId, $this->legacyCurrency(), $now );
+		$this->store->setMirror( $userId, $total->toPlainString() );
+	}
+
+	private function audit( int $actor, string $action, ?int $userId, array $payload, string $now ): void {
+		$this->store->insertAudit(
+			array(
+				'actor_id'   => $actor,
+				'action'     => $action,
+				'user_id'    => $userId,
+				'payload'    => $payload,
+				'created_at' => $now,
+			)
+		);
+	}
+
+	/** Map a batch source to the legacy `mode` column. */
+	public static function creditMode( string $source ): string {
+		$map = array(
+			'legacy_migration'  => 'wallet_migration',
+			'admin'             => 'wallet_admin_credit',
+			'refund'            => 'wallet_refund',
+			'cashback'          => 'wallet_cashback',
+			'transfer_in'       => 'wallet_transfer',
+			'withdrawal_refund' => 'wallet_withdrawal',
+		);
+		return isset( $map[ $source ] ) ? $map[ $source ] : 'wallet_' . $source;
+	}
+
+	private function requireFeature( string $feature ): void {
+		if ( ! call_user_func( $this->featuresFn, $feature ) ) {
+			throw new FeatureDisabled( 'Feature disabled: ' . $feature );
+		}
+	}
+
+	/** Capability gate for admin-driven writes (nonce is checked by the admin screen / REST layer). */
+	private function requireCap( int $actor, string $cap = 'manage_woocommerce' ): void {
+		if ( $actor <= 0 || ! call_user_func( $this->canFn, $actor, $cap ) ) {
+			throw new NotAuthorized( 'Missing capability: ' . $cap );
+		}
+	}
+
+	private function requireKey( array $opts ): string {
+		$key = isset( $opts['idempotency_key'] ) ? trim( (string) $opts['idempotency_key'] ) : '';
+		if ( '' === $key || strlen( $key ) > 191 ) {
+			throw new \InvalidArgumentException( 'idempotency_key is required (1-191 chars).' );
+		}
+		return $key;
+	}
+
+	private function assertUser( int $userId ): void {
+		if ( $userId <= 0 ) {
+			throw new \InvalidArgumentException( 'A valid user id is required.' );
+		}
+	}
+
+	/** @param Money|string|int $amount Raw amount. */
+	private function positive( $amount ): Money {
+		$m = Money::from( $amount );
+		if ( ! $m->isPositive() ) {
+			throw new InvalidOperation( 'Amount must be greater than zero.' );
+		}
+		// DECIMAL(16,8) holds at most 8 integer digits; MySQL in WordPress' non-strict mode would silently clamp larger values.
+		if ( $m->compare( Money::fromUnits( 100000000 * Money::UNIT ) ) >= 0 ) {
+			throw new InvalidOperation( 'Amount is too large.' );
+		}
+		return $m;
+	}
+
+	/** @param mixed $default Default. @return mixed */
+	private function option( string $name, $default ) {
+		return call_user_func( $this->optionFn, $name, $default );
+	}
+}

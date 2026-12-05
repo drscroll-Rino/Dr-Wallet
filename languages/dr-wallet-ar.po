@@ -1,0 +1,88 @@
+# Dr Wallet translation file (text domain: dr-wallet).
+msgid ""
+msgstr ""
+"Project-Id-Version: Dr Wallet 0.1.0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: dr-wallet\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+
+msgid "Dr Wallet"
+msgstr "دكتور واليت (Dr Wallet)"
+
+msgid "Let customers pay the whole order from their wallet balance."
+msgstr "اسمح للعملاء بدفع قيمة الطلب كاملة من رصيد محفظتهم."
+
+msgid "Enable/Disable"
+msgstr "تفعيل/تعطيل"
+
+msgid "Enable wallet payment"
+msgstr "تفعيل الدفع من المحفظة"
+
+msgid "Title"
+msgstr "العنوان"
+
+msgid "Description"
+msgstr "الوصف"
+
+msgid "Wallet balance"
+msgstr "رصيد المحفظة"
+
+msgid "Pay with your wallet balance."
+msgstr "ادفع من رصيد محفظتك."
+
+#. translators: %s: wallet balance list, e.g. "10.00 USD, 250.00 EGP".
+#, php-format
+msgid "Use my wallet balance (%s)"
+msgstr "استخدم رصيد محفظتي (%s)"
+
+msgid "Wallet balance deducted for this order."
+msgstr "تم خصم رصيد المحفظة لهذا الطلب."
+
+msgid "Wallet balance returned to the customer."
+msgstr "تمت إعادة رصيد المحفظة إلى العميل."
+
+msgid "Wallet deduction FAILED - check the customer wallet before shipping."
+msgstr "فشل خصم رصيد المحفظة - راجع محفظة العميل قبل الشحن."
+
+msgid "Wallet refund could NOT be issued automatically (refunds disabled or error). Credit it manually."
+msgstr "تعذّر رد المبلغ إلى المحفظة تلقائيًا (الاسترداد معطّل أو حدث خطأ). أضف الرصيد يدويًا."
+
+msgid "You must be logged in to pay with your wallet."
+msgstr "يجب تسجيل الدخول للدفع من المحفظة."
+
+msgid "Wallet payment is not available for this currency."
+msgstr "الدفع من المحفظة غير متاح لهذه العملة."
+
+msgid "Your eligible wallet balance is not enough for this order."
+msgstr "رصيد محفظتك المؤهل لا يكفي لهذا الطلب."
+
+msgid "The wallet payment could not be completed. Please try again."
+msgstr "تعذّر إتمام الدفع من المحفظة. حاول مرة أخرى."
+
+#. translators: %s: amount with currency code.
+#, php-format
+msgid "Your wallet balance of %s expires soon"
+msgstr "رصيدك في المحفظة بقيمة %s سينتهي قريبًا"
+
+#. translators: 1: customer name, 2: amount, 3: expiry date, 4: site name.
+#, php-format
+msgid ""
+"Hello %1$s,\n"
+"\n"
+"%2$s of your wallet balance will expire on %3$s.\n"
+"Use it before then on your next order at %4$s."
+msgstr ""
+"مرحبًا %1$s،\n"
+"\n"
+"سينتهي رصيد بقيمة %2$s من محفظتك بتاريخ %3$s.\n"
+"استخدمه قبل ذلك في طلبك القادم من %4$s."
+
+msgid "Dr Wallet is disabled because TeraWallet is still active. Deactivate TeraWallet (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances."
+msgstr "تم تعطيل Dr Wallet لأن TeraWallet ما زال مفعّلًا. عطّل TeraWallet (جداوله محفوظة ويقرؤها Dr Wallet) لتجنب معالجة أرصدة المحفظة مرتين."
+
+msgid "Dr Wallet requires WooCommerce to be installed and active."
+msgstr "يتطلب Dr Wallet تثبيت ووكومرس وتفعيله."
+

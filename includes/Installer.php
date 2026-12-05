@@ -1,0 +1,128 @@
+<?php
+/**
+ * Activation / deactivation / schema. Creates OUR tables only (never touches
+ * the TeraWallet tables).
+ *
+ * @package DrWallet
+ */
+
+namespace DrWallet;
+
+final class Installer {
+
+	const DB_VERSION        = '1';
+	const DB_VERSION_OPTION = 'dr_wallet_db_version';
+
+	public static function activate(): void {
+		self::create_tables();
+		foreach ( Settings::defaults() as $name => $value ) {
+			add_option( $name, $value ); // No-op when the option already exists.
+		}
+		if ( ! wp_next_scheduled( Expiry::HOOK ) ) {
+			wp_schedule_event( time() + 300, 'hourly', Expiry::HOOK );
+		}
+	}
+
+	public static function deactivate(): void {
+		wp_clear_scheduled_hook( Expiry::HOOK );
+	}
+
+	/** Run on plugins_loaded so updates and manual file drops self-heal. */
+	public static function maybe_upgrade(): void {
+		if ( get_option( self::DB_VERSION_OPTION ) !== self::DB_VERSION ) {
+			self::create_tables();
+		}
+		if ( ! wp_next_scheduled( Expiry::HOOK ) ) {
+			wp_schedule_event( time() + 300, 'hourly', Expiry::HOOK );
+		}
+	}
+
+	public static function create_tables(): void {
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		$charset = $wpdb->get_charset_collate();
+		$b       = Tables::batches();
+		$u       = Tables::usages();
+		$o       = Tables::operations();
+		$w       = Tables::withdrawals();
+		$a       = Tables::audit();
+
+		// dbDelta is picky: two spaces after PRIMARY KEY, one definition per line.
+		$sql   = array();
+		$sql[] = "CREATE TABLE {$b} (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT(20) UNSIGNED NOT NULL,
+  currency CHAR(3) NOT NULL,
+  amount DECIMAL(16,8) NOT NULL,
+  remaining DECIMAL(16,8) NOT NULL,
+  expires_at DATETIME NULL DEFAULT NULL,
+  scope LONGTEXT NULL,
+  source VARCHAR(32) NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'active',
+  expiry_notified_at DATETIME NULL DEFAULT NULL,
+  created_at DATETIME NOT NULL,
+  created_by BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+  reason TEXT NULL,
+  notify_customer TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY  (id),
+  KEY user_currency_status (user_id,currency,status),
+  KEY expires_at (expires_at)
+) {$charset};";
+		$sql[] = "CREATE TABLE {$u} (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  batch_id BIGINT(20) UNSIGNED NOT NULL,
+  user_id BIGINT(20) UNSIGNED NOT NULL,
+  amount DECIMAL(16,8) NOT NULL,
+  order_id BIGINT(20) UNSIGNED NULL DEFAULT NULL,
+  transaction_id BIGINT(20) UNSIGNED NULL DEFAULT NULL,
+  kind VARCHAR(24) NOT NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  KEY batch_id (batch_id),
+  KEY user_id (user_id),
+  KEY order_id (order_id)
+) {$charset};";
+		$sql[] = "CREATE TABLE {$o} (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  idempotency_key VARCHAR(191) NOT NULL,
+  operation VARCHAR(32) NOT NULL,
+  user_id BIGINT(20) UNSIGNED NOT NULL,
+  payload LONGTEXT NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY idempotency_key (idempotency_key),
+  KEY user_id (user_id)
+) {$charset};";
+		$sql[] = "CREATE TABLE {$w} (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT(20) UNSIGNED NOT NULL,
+  currency CHAR(3) NOT NULL,
+  amount DECIMAL(16,8) NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'pending',
+  note TEXT NULL,
+  admin_note TEXT NULL,
+  created_at DATETIME NOT NULL,
+  processed_at DATETIME NULL DEFAULT NULL,
+  processed_by BIGINT(20) UNSIGNED NULL DEFAULT NULL,
+  PRIMARY KEY  (id),
+  KEY user_status (user_id,status)
+) {$charset};";
+		$sql[] = "CREATE TABLE {$a} (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  actor_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+  action VARCHAR(64) NOT NULL,
+  user_id BIGINT(20) UNSIGNED NULL DEFAULT NULL,
+  payload LONGTEXT NULL,
+  ip VARCHAR(45) NULL DEFAULT NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  KEY user_id (user_id),
+  KEY action (action)
+) {$charset};";
+
+		foreach ( $sql as $statement ) {
+			dbDelta( $statement );
+		}
+		update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
+	}
+}
