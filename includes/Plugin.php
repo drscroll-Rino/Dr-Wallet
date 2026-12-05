@@ -34,6 +34,10 @@ final class Plugin {
 		add_filter( 'woocommerce_payment_gateways', array( __CLASS__, 'register_gateway' ) );
 		add_action( Expiry::HOOK, array( __CLASS__, 'run_expiry' ) );
 		self::checkout()->register();
+		( new Topup( self::ledger() ) )->register();
+		if ( is_admin() ) {
+			( new Admin\Admin() )->register();
+		}
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'dr-wallet', CLI::class );

@@ -92,6 +92,11 @@ class Gateway extends \WC_Payment_Gateway {
 			wc_add_notice( __( 'You must be logged in to pay with your wallet.', 'dr-wallet' ), 'error' );
 			return array( 'result' => 'failure' );
 		}
+		if ( $order->get_meta( Topup::META ) ) {
+			// A top-up paid from the wallet would turn scoped/expiring or other-currency balance into a fresh open batch.
+			wc_add_notice( __( 'A wallet top-up cannot be paid with the wallet.', 'dr-wallet' ), 'error' );
+			return array( 'result' => 'failure' );
+		}
 		$currency = strtoupper( (string) $order->get_currency() );
 		if ( ! Currency::isSupported( $currency ) ) {
 			wc_add_notice( __( 'Wallet payment is not available for this currency.', 'dr-wallet' ), 'error' );

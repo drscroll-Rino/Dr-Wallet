@@ -81,3 +81,566 @@ msgstr ""
 msgid "Dr Wallet requires WooCommerce to be installed and active."
 msgstr ""
 
+
+# Phase 2
+
+msgid "You are not allowed to do this."
+msgstr ""
+
+msgid "Invalid top-up mode."
+msgstr ""
+
+msgid "Invalid rate source."
+msgstr ""
+
+msgid "A rate greater than 0 is required when the source is manual."
+msgstr ""
+
+msgid "The rate must be a positive decimal."
+msgstr ""
+
+msgid "Legacy currency must be USD or EGP."
+msgstr ""
+
+msgid "Hours must be a whole number of at least 1."
+msgstr ""
+
+msgid "Cashback type must be percent or fixed."
+msgstr ""
+
+msgid "Cashback must be between 0 and 100."
+msgstr ""
+
+msgid "Cashback must be 0 or more."
+msgstr ""
+
+msgid "The cap must be 0 or more (0 = no cap)."
+msgstr ""
+
+msgid "Days must be a whole number, 0 or more (0 = open)."
+msgstr ""
+
+msgid "The minimum must be 0 or more."
+msgstr ""
+
+msgid "The top-up maximum must be greater than 0."
+msgstr ""
+
+msgid "Choose an existing customer."
+msgstr ""
+
+msgid "Choose add or deduct."
+msgstr ""
+
+msgid "Currency must be USD or EGP."
+msgstr ""
+
+msgid "Enter an amount greater than 0 (up to 8 decimals)."
+msgstr ""
+
+msgid "A reason is required."
+msgstr ""
+
+msgid "Invalid form token; reload the page."
+msgstr ""
+
+msgid "Choose open or a date."
+msgstr ""
+
+msgid "Enter a valid expiry date and time."
+msgstr ""
+
+msgid "The expiry must be in the future."
+msgstr ""
+
+msgid "Unknown users: %s"
+msgstr ""
+
+msgid "Overview"
+msgstr ""
+
+msgid "Customers"
+msgstr ""
+
+msgid "Withdrawals"
+msgstr ""
+
+msgid "Audit log"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Total balance"
+msgstr ""
+
+msgid "Active batches"
+msgstr ""
+
+msgid "Expiring in the next %d h"
+msgstr ""
+
+msgid "Pending withdrawals"
+msgstr ""
+
+msgid "Latest activity"
+msgstr ""
+
+msgid "Nothing here yet."
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Action"
+msgstr ""
+
+msgid "Customer"
+msgstr ""
+
+msgid "By"
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "System"
+msgstr ""
+
+msgid "All actions"
+msgstr ""
+
+msgid "Customer id, login or email"
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "Pending"
+msgstr ""
+
+msgid "Approved"
+msgstr ""
+
+msgid "Rejected"
+msgstr ""
+
+msgid "All"
+msgstr ""
+
+msgid "No withdrawal requests."
+msgstr ""
+
+msgid "Amount"
+msgstr ""
+
+msgid "Customer note"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Decision"
+msgstr ""
+
+msgid "Admin note"
+msgstr ""
+
+msgid "Approve"
+msgstr ""
+
+msgid "Reject"
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "No customer found."
+msgstr ""
+
+msgid "Batches"
+msgstr ""
+
+msgid "No batches."
+msgstr ""
+
+msgid "Currency"
+msgstr ""
+
+msgid "Remaining"
+msgstr ""
+
+msgid "Expires"
+msgstr ""
+
+msgid "Scope"
+msgstr ""
+
+msgid "Source"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "Any product"
+msgstr ""
+
+msgid "Products"
+msgstr ""
+
+msgid "Categories"
+msgstr ""
+
+msgid "Recent transactions"
+msgstr ""
+
+msgid "No transactions."
+msgstr ""
+
+msgid "Type"
+msgstr ""
+
+msgid "Add or deduct balance"
+msgstr ""
+
+msgid "Operation"
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+msgid "Deduct"
+msgstr ""
+
+msgid "Reason (required)"
+msgstr ""
+
+msgid "Expiry (when adding)"
+msgstr ""
+
+msgid "Open (never expires)"
+msgstr ""
+
+msgid "Expires at"
+msgstr ""
+
+msgid "Scope (optional)"
+msgstr ""
+
+msgid "Add: the balance can only pay for these products/categories. Deduct: only batches whose scope is fully inside this selection are debited; leave empty to debit any batch."
+msgstr ""
+
+msgid "Search products…"
+msgstr ""
+
+msgid "or product IDs, comma separated"
+msgstr ""
+
+msgid "Notify the customer by email"
+msgstr ""
+
+msgid "Apply"
+msgstr ""
+
+msgid "Pay with wallet balance"
+msgstr ""
+
+msgid "Cashback"
+msgstr ""
+
+msgid "Refund to wallet"
+msgstr ""
+
+msgid "Transfers between customers"
+msgstr ""
+
+msgid "Balance expiry"
+msgstr ""
+
+msgid "Expiry notice emails"
+msgstr ""
+
+msgid "Customer top-up (locked by default)"
+msgstr ""
+
+msgid "Features"
+msgstr ""
+
+msgid "Top-up gate"
+msgstr ""
+
+msgid "Closed (nobody)"
+msgstr ""
+
+msgid "All logged-in customers"
+msgstr ""
+
+msgid "Selected customers only"
+msgstr ""
+
+msgid "Mode"
+msgstr ""
+
+msgid "The top-up page is also hidden unless the \"Customer top-up\" feature above is on."
+msgstr ""
+
+msgid "Selected customers"
+msgstr ""
+
+msgid "User ids, logins or emails, separated by commas. Only existing users are accepted."
+msgstr ""
+
+msgid "Maximum per top-up"
+msgstr ""
+
+msgid "Top-up expiry (days, 0 = open)"
+msgstr ""
+
+msgid "Exchange rate and expiry"
+msgstr ""
+
+msgid "Rate in force (USD→EGP):"
+msgstr ""
+
+msgid "none available - cross-currency payments are refused"
+msgstr ""
+
+msgid "source: FOX"
+msgstr ""
+
+msgid "source: manual value"
+msgstr ""
+
+msgid "Read from FOX (read-only):"
+msgstr ""
+
+msgid "not available"
+msgstr ""
+
+msgid "FOX currency switcher (manual value is the fallback)"
+msgstr ""
+
+msgid "Manual"
+msgstr ""
+
+msgid "Rate source"
+msgstr ""
+
+msgid "Manual rate (EGP per 1 USD)"
+msgstr ""
+
+msgid "Legacy balance currency"
+msgstr ""
+
+msgid "Currency mirrored into the TeraWallet balance field."
+msgstr ""
+
+msgid "Expiry notice window (hours)"
+msgstr ""
+
+msgid "Used by the expiry notice emails and the overview."
+msgstr ""
+
+msgid "Cashback, refunds and withdrawals"
+msgstr ""
+
+msgid "Percent"
+msgstr ""
+
+msgid "Fixed amount"
+msgstr ""
+
+msgid "Cashback type"
+msgstr ""
+
+msgid "Cashback value"
+msgstr ""
+
+msgid "Percent: 0-100."
+msgstr ""
+
+msgid "Cashback cap (0 = none)"
+msgstr ""
+
+msgid "Cashback expiry (days, 0 = open)"
+msgstr ""
+
+msgid "Refund expiry (days, 0 = open)"
+msgstr ""
+
+msgid "Minimum withdrawal"
+msgstr ""
+
+msgid "Save settings"
+msgstr ""
+
+msgid "Migration from TeraWallet"
+msgstr ""
+
+msgid "Take a database backup first. A dry run writes nothing. Apply is safe to repeat: users already migrated are skipped."
+msgstr ""
+
+msgid "Dry run"
+msgstr ""
+
+msgid "I have a backup and want to apply the migration"
+msgstr ""
+
+msgid "Reconcile (show drift)"
+msgstr ""
+
+msgid "Dry run result (nothing written)"
+msgstr ""
+
+msgid "Migration applied"
+msgstr ""
+
+msgid "Users scanned"
+msgstr ""
+
+msgid "To migrate"
+msgstr ""
+
+msgid "Migrated now"
+msgstr ""
+
+msgid "Already migrated"
+msgstr ""
+
+msgid "Skipped (zero/invalid balance)"
+msgstr ""
+
+msgid "Skipped (already has batches, review)"
+msgstr ""
+
+msgid "Amount to migrate"
+msgstr ""
+
+msgid "Reconcile: %1$d users with batches checked (%2$s)"
+msgstr ""
+
+msgid "No drift: the legacy balance field matches the batches."
+msgstr ""
+
+msgid "Drift detected (nothing was adjusted):"
+msgstr ""
+
+msgid "Legacy field"
+msgstr ""
+
+msgid "Batch total"
+msgstr ""
+
+msgid "Please fix the highlighted fields."
+msgstr ""
+
+msgid "Insufficient balance (matching the chosen scope). Nothing was changed."
+msgstr ""
+
+msgid "The operation was refused."
+msgstr ""
+
+msgid "Something went wrong; nothing was changed. See the error log."
+msgstr ""
+
+msgid "Balance updated."
+msgstr ""
+
+msgid "The customer has no valid email; no notification sent."
+msgstr ""
+
+msgid "The balance was updated but the email could not be sent."
+msgstr ""
+
+msgid "Settings were NOT saved. Please fix the highlighted fields."
+msgstr ""
+
+msgid "Settings saved."
+msgstr ""
+
+msgid "Invalid request."
+msgstr ""
+
+msgid "Withdrawal approved."
+msgstr ""
+
+msgid "Withdrawal rejected and the amount returned to the customer."
+msgstr ""
+
+msgid "Withdrawals are disabled."
+msgstr ""
+
+msgid "Could not process the withdrawal (already decided or unknown)."
+msgstr ""
+
+msgid "Tick the confirmation box to apply the migration."
+msgstr ""
+
+msgid "Migration finished."
+msgstr ""
+
+msgid "Dry run finished. Nothing was written."
+msgstr ""
+
+msgid "The migration failed. See the error log."
+msgstr ""
+
+msgid "Reconcile failed. See the error log."
+msgstr ""
+
+msgid "%s was added to your wallet"
+msgstr ""
+
+msgid "%s was deducted from your wallet"
+msgstr ""
+
+msgid "Hello %1$s,\n\n%2$s was added to your wallet at %3$s."
+msgstr ""
+
+msgid "Hello %1$s,\n\n%2$s was deducted from your wallet at %3$s."
+msgstr ""
+
+msgid "This balance expires on %s."
+msgstr ""
+
+msgid "Reason: %s"
+msgstr ""
+
+msgid "Your current balance: %s"
+msgstr ""
+
+msgid "Wallet amount of this order was already returned to the customer. Deduct it manually before shipping."
+msgstr ""
+
+msgid "Wallet top-up"
+msgstr ""
+
+msgid "Wallet top-up is not available for your account."
+msgstr ""
+
+msgid "Maximum per top-up: %s"
+msgstr ""
+
+msgid "Continue to payment"
+msgstr ""
+
+msgid "Security check failed, please try again."
+msgstr ""
+
+msgid "The amount exceeds the maximum of %s."
+msgstr ""
+
+msgid "Enter a valid currency and an amount greater than zero."
+msgstr ""
+
+msgid "Could not start the top-up. Please try again."
+msgstr ""
+
+msgid "Wallet top-up NOT credited: order data does not match the requested top-up. Review manually."
+msgstr ""
+
+msgid "Wallet credited for this top-up."
+msgstr ""
+
+msgid "Wallet top-up could NOT be credited automatically. Credit it manually."
+msgstr ""

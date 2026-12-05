@@ -208,4 +208,13 @@ class MemoryStore implements BatchStore {
 		}
 		return array_values( $ids );
 	}
+
+	public function hasBatches( int $userId ): bool {
+		foreach ( $this->batches as $b ) {
+			if ( $b['user_id'] === $userId ) {
+				return true;
+			}
+		}
+		return false;
+	}
 }

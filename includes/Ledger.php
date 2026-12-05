@@ -126,9 +126,11 @@ class Ledger {
 	}
 
 	/**
-	 * Administrative debit (consumes batches in spending order, scope ignored).
+	 * Administrative debit (consumes batches in spending order).
+	 * With `scope_filter` ({products:[],categories:[]}) only batches whose own scope is set and fully
+	 * contained in the filter are debited (see Scope::containedIn); without it every batch is eligible.
 	 *
-	 * @param array $opts idempotency_key (required), actor_id (required, capability checked), reason, details.
+	 * @param array $opts idempotency_key (required), actor_id (required, capability checked), reason, details, scope_filter.
 	 * @return array transaction_id, user_id, currency, amount, batches[].
 	 * @throws InsufficientBalance When the balance is too low (nothing is written).
 	 */
@@ -151,6 +153,7 @@ class Ledger {
 			'reason'   => isset( $opts['reason'] ) ? (string) $opts['reason'] : null,
 			'order_id' => null,
 			'unscoped' => false,
+			'scope_filter' => self::scopeFilter( $opts ),
 			'now'      => $now,
 			'audit'    => 'admin_debit',
 		);
@@ -516,6 +519,10 @@ class Ledger {
 		$currency = Currency::normalize( $currency );
 		$amount   = $this->positive( $amount );
 		$this->assertUser( $userId );
+		$min = Money::fromNumeric( (string) $this->option( 'dr_wallet_withdraw_min', '0' ) );
+		if ( $min->isPositive() && $amount->compare( $min ) < 0 ) {
+			throw new InvalidOperation( 'Amount is below the minimum withdrawal.' );
+		}
 		$key  = $this->requireKey( $opts );
 		$now  = $this->now();
 		$note = isset( $opts['note'] ) ? (string) $opts['note'] : '';
@@ -646,6 +653,95 @@ class Ledger {
 		return $result;
 	}
 
+	/**
+	 * Normalised debit scope filter: null only when no filter was given. A given filter that decodes to
+	 * nothing (e.g. '' or junk) matches no batch; it must never widen to "every batch".
+	 */
+	private static function scopeFilter( array $opts ): ?array {
+		if ( ! isset( $opts['scope_filter'] ) ) {
+			return null;
+		}
+		$f = Scope::decode( $opts['scope_filter'] );
+		return null === $f ? array( 'products' => array(), 'categories' => array() ) : $f;
+	}
+
+	/** True while a ledger transaction is open (used by Migration::ensureUser). */
+	public function inTransaction(): bool {
+		return $this->inTx;
+	}
+
+	/**
+	 * Make sure the user's legacy TeraWallet balance is migrated (idempotent).
+	 * Inside a ledger transaction it joins it; otherwise it runs its own atomic operation
+	 * under key `migration:user:{id}`. Prefer Migration::ensureUser().
+	 *
+	 * @return bool True when this call wrote the migration marker (and a batch if a balance was found).
+	 */
+	public function migrateLegacyUser( int $userId ): bool {
+		$this->assertUser( $userId );
+		$now = $this->now();
+		if ( $this->inTx ) {
+			return $this->migrateLegacyInTx( $userId, $now );
+		}
+		$wrote = false;
+		$this->atomic(
+			Migration::key( $userId ),
+			'credit',
+			array( $userId ),
+			$now,
+			function () use ( $userId, $now, &$wrote ) {
+				$wrote = true;
+				return $this->legacyMigrationWork( $userId, $now );
+			}
+		);
+		return $wrote;
+	}
+
+	/**
+	 * Inside an open transaction: reserve `migration:user:{id}` and write the legacy batch.
+	 * Always leaves a marker (even with nothing to migrate) so a later Migration::run() cannot
+	 * migrate the mirror value that this plugin itself wrote.
+	 */
+	private function migrateLegacyInTx( int $userId, string $now ): bool {
+		$key = Migration::key( $userId );
+		if ( null !== $this->store->findOperation( $key ) ) {
+			return false;
+		}
+		if ( ! $this->store->reserveOperation( $key, 'credit', $userId, $now ) ) {
+			return false;
+		}
+		$result = $this->legacyMigrationWork( $userId, $now );
+		$this->store->completeOperation( $key, array( '_operation' => 'credit' ) + $result );
+		return true;
+	}
+
+	/** @return array JSON-safe result stored under the migration key. */
+	private function legacyMigrationWork( int $userId, string $now ): array {
+		$balance = Migration::legacyBalance( $this->store, $userId );
+		if ( null === $balance ) {
+			return array(
+				'user_id'  => $userId,
+				'migrated' => false,
+			);
+		}
+		$cur = $this->legacyCurrency();
+		$r   = $this->doCredit(
+			$this->creditParams(
+				$userId,
+				$cur,
+				$balance,
+				'legacy_migration',
+				array(
+					'details'          => 'Migrated from TeraWallet',
+					'skip_transaction' => true,
+					'actor_id'         => 0,
+				),
+				$now
+			)
+		);
+		return $r + array( 'migrated' => true );
+	}
+
 	/* ------------------------------------------------------------------ */
 	/* Internals (always called inside atomic())                          */
 	/* ------------------------------------------------------------------ */
@@ -690,6 +786,11 @@ class Ledger {
 				$this->store->rollback(); // Nothing was written; release locks.
 				$this->inTx = false;
 				return $existing;
+			}
+			// Legacy TeraWallet balance must become a batch BEFORE the first write for the user,
+			// otherwise the mirror overwrite would lose it (and a later migration would double count).
+			foreach ( $userIds as $uid ) {
+				$this->migrateLegacyInTx( $uid, $now );
 			}
 			$result = $work();
 			$this->store->completeOperation( $key, array( '_operation' => $operation ) + $result );
@@ -804,6 +905,17 @@ class Ledger {
 					$batches,
 					static function ( $b ) {
 						return null === $b['scope'];
+					}
+				)
+			);
+		}
+		if ( isset( $p['scope_filter'] ) && is_array( $p['scope_filter'] ) ) {
+			$filter  = $p['scope_filter'];
+			$batches = array_values(
+				array_filter(
+					$batches,
+					static function ( $b ) use ( $filter ) {
+						return Scope::containedIn( $b['scope'], $filter );
 					}
 				)
 			);

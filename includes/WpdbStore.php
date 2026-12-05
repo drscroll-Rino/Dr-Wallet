@@ -252,6 +252,11 @@ class WpdbStore implements BatchStore {
 		return array_map( 'intval', (array) $db->get_col( 'SELECT DISTINCT user_id FROM ' . Tables::batches() . ' ORDER BY user_id ASC' ) );
 	}
 
+	public function hasBatches( int $userId ): bool {
+		$db = $this->db();
+		return null !== $db->get_var( $db->prepare( 'SELECT id FROM ' . Tables::batches() . ' WHERE user_id = %d LIMIT 1', $userId ) );
+	}
+
 	/** Normalise a DB row into the BatchStore batch shape. */
 	private function batch( array $r ): array {
 		$r['id']              = (int) $r['id'];

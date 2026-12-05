@@ -71,4 +71,7 @@ interface BatchStore {
 
 	/** @return int[] */
 	public function userIdsWithBatches(): array;
+
+	/** True when the user has at least one batch row (any status). */
+	public function hasBatches( int $userId ): bool;
 }

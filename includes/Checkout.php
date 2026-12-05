@@ -284,6 +284,9 @@ class Checkout {
 		if ( ! $order || $order->get_user_id() <= 0 ) {
 			return;
 		}
+		if ( $order->get_meta( Topup::META ) ) {
+			return; // Loading the wallet earns no cashback.
+		}
 		$currency = strtoupper( (string) $order->get_currency() );
 		if ( ! Currency::isSupported( $currency ) ) {
 			return;

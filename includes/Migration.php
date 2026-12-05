@@ -41,6 +41,7 @@ class Migration {
 			'migrated'             => 0,
 			'already_migrated'     => 0,
 			'skipped_non_positive' => 0,
+			'skipped_has_batches'  => 0,
 			'totals'               => array(),
 			'errors'               => array(),
 			'drift'                => array(),
@@ -64,6 +65,11 @@ class Migration {
 			$key = self::key( $userId );
 			if ( null !== $this->store->findOperation( $key ) ) {
 				++$report['already_migrated'];
+				continue;
+			}
+			if ( $this->store->hasBatches( $userId ) ) {
+				// The mirror was already overwritten by this plugin before a marker existed: never double count.
+				++$report['skipped_has_batches'];
 				continue;
 			}
 			++$report['to_migrate'];
@@ -106,6 +112,34 @@ class Migration {
 			'checked'         => count( $ids ),
 			'mismatches'      => $this->drift(),
 		);
+	}
+
+	/**
+	 * Idempotently migrate ONE user's legacy balance (same rules as run()). Called by the Ledger on
+	 * every write path, inside the write's own DB transaction, before its first write for the user.
+	 * Always records the `migration:user:{id}` marker, so run() skips the user afterwards.
+	 *
+	 * @return bool True when this call performed the migration step; false when it was already done.
+	 */
+	public function ensureUser( int $userId ): bool {
+		return $this->ledger->migrateLegacyUser( $userId );
+	}
+
+	/**
+	 * Pure-ish: the legacy balance that should become a batch, or null (no/invalid/non-positive meta,
+	 * or the user already has batches, meaning the meta now holds OUR mirror, not TeraWallet's balance).
+	 */
+	public static function legacyBalance( BatchStore $store, int $userId ): ?Money {
+		$raw = $store->getMirror( $userId );
+		if ( null === $raw || $store->hasBatches( $userId ) ) {
+			return null;
+		}
+		try {
+			$m = Money::fromNumeric( $raw );
+		} catch ( \InvalidArgumentException $e ) {
+			return null;
+		}
+		return $m->isPositive() ? $m : null;
 	}
 
 	public static function key( int $userId ): string {

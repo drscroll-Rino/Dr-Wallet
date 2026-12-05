@@ -21,6 +21,12 @@ final class Settings {
 			'dr_wallet_cashback_max'            => '0',
 			'dr_wallet_cashback_expiry_days'    => 0,
 			'dr_wallet_refund_expiry_days'      => 0,
+			'dr_wallet_rate_source'             => '',
+			'dr_wallet_withdraw_min'            => '0',
+			'dr_wallet_topup_mode'              => 'closed',
+			'dr_wallet_topup_users'             => array(),
+			'dr_wallet_topup_max'               => '10000',
+			'dr_wallet_topup_expiry_days'       => 0,
 		);
 	}
 
@@ -41,8 +47,57 @@ final class Settings {
 		return $m->isPositive() ? $m : null;
 	}
 
+	/** The FOX provider (null reader result => unavailable). */
+	public static function fox_provider(): Rates\FoxRateProvider {
+		return new Rates\FoxRateProvider();
+	}
+
+	/** Requested rate source: stored `fox`|`manual`, else fox when available, else manual. */
+	public static function rate_source(): string {
+		return Rates\RateResolver::defaultSource( get_option( 'dr_wallet_rate_source', '' ), self::fox_provider()->available() );
+	}
+
+	/**
+	 * Rate in force right now and where it came from.
+	 *
+	 * @return array{rate:?Money,source:?string,requested:string}
+	 */
+	public static function rate_info(): array {
+		$requested = self::rate_source();
+		$res       = Rates\RateResolver::resolve(
+			$requested,
+			self::fox_provider(),
+			new Rates\ManualRateProvider( get_option( 'dr_wallet_usd_egp_rate', '' ) )
+		);
+		$res['requested'] = $requested;
+		return $res;
+	}
+
+	/** EGP per 1 USD from the selected source (fox -> manual fallback), null when none is available. */
 	public static function usd_egp_rate(): ?Money {
-		return self::parseRate( get_option( 'dr_wallet_usd_egp_rate', '' ) );
+		return self::rate_info()['rate'];
+	}
+
+	public static function withdraw_min(): string {
+		return (string) get_option( 'dr_wallet_withdraw_min', '0' );
+	}
+
+	/** @return array{mode:string,users:int[]} */
+	public static function topup_gate(): array {
+		$mode  = (string) get_option( 'dr_wallet_topup_mode', 'closed' );
+		$users = get_option( 'dr_wallet_topup_users', array() );
+		return array(
+			'mode'  => $mode,
+			'users' => is_array( $users ) ? array_values( array_filter( array_map( 'intval', $users ) ) ) : array(),
+		);
+	}
+
+	public static function topup_max(): string {
+		return (string) get_option( 'dr_wallet_topup_max', '10000' );
+	}
+
+	public static function topup_expiry_days(): int {
+		return max( 0, (int) get_option( 'dr_wallet_topup_expiry_days', 0 ) );
 	}
 
 	/** Converter bound to the rate at this very moment. */

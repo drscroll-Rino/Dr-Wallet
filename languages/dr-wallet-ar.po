@@ -86,3 +86,566 @@ msgstr "تم تعطيل Dr Wallet لأن TeraWallet ما زال مفعّلًا. 
 msgid "Dr Wallet requires WooCommerce to be installed and active."
 msgstr "يتطلب Dr Wallet تثبيت ووكومرس وتفعيله."
 
+
+# Phase 2
+
+msgid "You are not allowed to do this."
+msgstr "غير مسموح لك بتنفيذ هذا الإجراء."
+
+msgid "Invalid top-up mode."
+msgstr "وضع الشحن غير صالح."
+
+msgid "Invalid rate source."
+msgstr "مصدر السعر غير صالح."
+
+msgid "A rate greater than 0 is required when the source is manual."
+msgstr "لازم تدخل سعرًا أكبر من 0 لما يكون المصدر يدوي."
+
+msgid "The rate must be a positive decimal."
+msgstr "السعر لازم يكون رقمًا عشريًا موجبًا."
+
+msgid "Legacy currency must be USD or EGP."
+msgstr "عملة الرصيد القديم لازم تكون USD أو EGP."
+
+msgid "Hours must be a whole number of at least 1."
+msgstr "عدد الساعات لازم يكون رقمًا صحيحًا 1 أو أكثر."
+
+msgid "Cashback type must be percent or fixed."
+msgstr "نوع الكاش باك لازم يكون نسبة أو مبلغ ثابت."
+
+msgid "Cashback must be between 0 and 100."
+msgstr "الكاش باك لازم يكون بين 0 و100."
+
+msgid "Cashback must be 0 or more."
+msgstr "الكاش باك لازم يكون 0 أو أكثر."
+
+msgid "The cap must be 0 or more (0 = no cap)."
+msgstr "الحد الأقصى لازم يكون 0 أو أكثر (0 = بدون حد)."
+
+msgid "Days must be a whole number, 0 or more (0 = open)."
+msgstr "الأيام لازم تكون رقمًا صحيحًا 0 أو أكثر (0 = مفتوح)."
+
+msgid "The minimum must be 0 or more."
+msgstr "الحد الأدنى لازم يكون 0 أو أكثر."
+
+msgid "The top-up maximum must be greater than 0."
+msgstr "الحد الأقصى للشحن لازم يكون أكبر من 0."
+
+msgid "Choose an existing customer."
+msgstr "اختر عميلًا موجودًا."
+
+msgid "Choose add or deduct."
+msgstr "اختر إضافة أو خصم."
+
+msgid "Currency must be USD or EGP."
+msgstr "العملة لازم تكون USD أو EGP."
+
+msgid "Enter an amount greater than 0 (up to 8 decimals)."
+msgstr "أدخل مبلغًا أكبر من 0 (حتى 8 أرقام عشرية)."
+
+msgid "A reason is required."
+msgstr "السبب مطلوب."
+
+msgid "Invalid form token; reload the page."
+msgstr "رمز النموذج غير صالح؛ حدّث الصفحة."
+
+msgid "Choose open or a date."
+msgstr "اختر مفتوح أو تاريخ."
+
+msgid "Enter a valid expiry date and time."
+msgstr "أدخل تاريخ ووقت انتهاء صحيحين."
+
+msgid "The expiry must be in the future."
+msgstr "تاريخ الانتهاء لازم يكون في المستقبل."
+
+msgid "Unknown users: %s"
+msgstr "مستخدمون غير موجودين: %s"
+
+msgid "Overview"
+msgstr "نظرة عامة"
+
+msgid "Customers"
+msgstr "العملاء"
+
+msgid "Withdrawals"
+msgstr "السحب"
+
+msgid "Audit log"
+msgstr "سجل المراجعة"
+
+msgid "Settings"
+msgstr "الإعدادات"
+
+msgid "Total balance"
+msgstr "إجمالي الرصيد"
+
+msgid "Active batches"
+msgstr "الدفعات النشطة"
+
+msgid "Expiring in the next %d h"
+msgstr "تنتهي خلال %d ساعة"
+
+msgid "Pending withdrawals"
+msgstr "طلبات سحب معلّقة"
+
+msgid "Latest activity"
+msgstr "آخر النشاطات"
+
+msgid "Nothing here yet."
+msgstr "لا يوجد شيء بعد."
+
+msgid "Date"
+msgstr "التاريخ"
+
+msgid "Action"
+msgstr "الإجراء"
+
+msgid "Customer"
+msgstr "العميل"
+
+msgid "By"
+msgstr "بواسطة"
+
+msgid "Details"
+msgstr "التفاصيل"
+
+msgid "System"
+msgstr "النظام"
+
+msgid "All actions"
+msgstr "كل الإجراءات"
+
+msgid "Customer id, login or email"
+msgstr "رقم العميل أو اسم المستخدم أو البريد"
+
+msgid "Filter"
+msgstr "تصفية"
+
+msgid "Pending"
+msgstr "معلّق"
+
+msgid "Approved"
+msgstr "موافَق عليه"
+
+msgid "Rejected"
+msgstr "مرفوض"
+
+msgid "All"
+msgstr "الكل"
+
+msgid "No withdrawal requests."
+msgstr "لا توجد طلبات سحب."
+
+msgid "Amount"
+msgstr "المبلغ"
+
+msgid "Customer note"
+msgstr "ملاحظة العميل"
+
+msgid "Status"
+msgstr "الحالة"
+
+msgid "Decision"
+msgstr "القرار"
+
+msgid "Admin note"
+msgstr "ملاحظة الإدارة"
+
+msgid "Approve"
+msgstr "موافقة"
+
+msgid "Reject"
+msgstr "رفض"
+
+msgid "Search"
+msgstr "بحث"
+
+msgid "No customer found."
+msgstr "لم يتم العثور على عميل."
+
+msgid "Batches"
+msgstr "الدفعات"
+
+msgid "No batches."
+msgstr "لا توجد دفعات."
+
+msgid "Currency"
+msgstr "العملة"
+
+msgid "Remaining"
+msgstr "المتبقي"
+
+msgid "Expires"
+msgstr "ينتهي"
+
+msgid "Scope"
+msgstr "النطاق"
+
+msgid "Source"
+msgstr "المصدر"
+
+msgid "Open"
+msgstr "مفتوح"
+
+msgid "Any product"
+msgstr "أي منتج"
+
+msgid "Products"
+msgstr "المنتجات"
+
+msgid "Categories"
+msgstr "الأقسام"
+
+msgid "Recent transactions"
+msgstr "آخر المعاملات"
+
+msgid "No transactions."
+msgstr "لا توجد معاملات."
+
+msgid "Type"
+msgstr "النوع"
+
+msgid "Add or deduct balance"
+msgstr "إضافة أو خصم رصيد"
+
+msgid "Operation"
+msgstr "العملية"
+
+msgid "Add"
+msgstr "إضافة"
+
+msgid "Deduct"
+msgstr "خصم"
+
+msgid "Reason (required)"
+msgstr "السبب (مطلوب)"
+
+msgid "Expiry (when adding)"
+msgstr "الانتهاء (عند الإضافة)"
+
+msgid "Open (never expires)"
+msgstr "مفتوح (لا ينتهي)"
+
+msgid "Expires at"
+msgstr "ينتهي في"
+
+msgid "Scope (optional)"
+msgstr "النطاق (اختياري)"
+
+msgid "Add: the balance can only pay for these products/categories. Deduct: only batches whose scope is fully inside this selection are debited; leave empty to debit any batch."
+msgstr "عند الإضافة: الرصيد يدفع فقط لهذه المنتجات/الأقسام. عند الخصم: يتم الخصم فقط من الدفعات التي نطاقها بالكامل داخل هذا الاختيار؛ اتركه فارغًا للخصم من أي دفعة."
+
+msgid "Search products…"
+msgstr "ابحث عن منتجات…"
+
+msgid "or product IDs, comma separated"
+msgstr "أو أرقام المنتجات مفصولة بفواصل"
+
+msgid "Notify the customer by email"
+msgstr "ابعت إشعار للعميل بالبريد"
+
+msgid "Apply"
+msgstr "تنفيذ"
+
+msgid "Pay with wallet balance"
+msgstr "الدفع من رصيد المحفظة"
+
+msgid "Cashback"
+msgstr "كاش باك"
+
+msgid "Refund to wallet"
+msgstr "الاسترداد للمحفظة"
+
+msgid "Transfers between customers"
+msgstr "التحويل بين العملاء"
+
+msgid "Balance expiry"
+msgstr "انتهاء الرصيد"
+
+msgid "Expiry notice emails"
+msgstr "رسائل تنبيه الانتهاء"
+
+msgid "Customer top-up (locked by default)"
+msgstr "شحن الرصيد بواسطة العميل (مغلق افتراضيًا)"
+
+msgid "Features"
+msgstr "الميزات"
+
+msgid "Top-up gate"
+msgstr "بوابة الشحن"
+
+msgid "Closed (nobody)"
+msgstr "مغلق (لا أحد)"
+
+msgid "All logged-in customers"
+msgstr "كل العملاء المسجّلين"
+
+msgid "Selected customers only"
+msgstr "عملاء محددون فقط"
+
+msgid "Mode"
+msgstr "الوضع"
+
+msgid "The top-up page is also hidden unless the \"Customer top-up\" feature above is on."
+msgstr "صفحة الشحن تظل مخفية ما لم تكن ميزة \"شحن الرصيد بواسطة العميل\" أعلاه مفعّلة."
+
+msgid "Selected customers"
+msgstr "العملاء المحددون"
+
+msgid "User ids, logins or emails, separated by commas. Only existing users are accepted."
+msgstr "أرقام أو أسماء مستخدمين أو بريد، مفصولة بفواصل. يُقبل المستخدمون الموجودون فقط."
+
+msgid "Maximum per top-up"
+msgstr "الحد الأقصى للشحنة"
+
+msgid "Top-up expiry (days, 0 = open)"
+msgstr "انتهاء رصيد الشحن (أيام، 0 = مفتوح)"
+
+msgid "Exchange rate and expiry"
+msgstr "سعر الصرف والانتهاء"
+
+msgid "Rate in force (USD→EGP):"
+msgstr "السعر الساري (دولار→جنيه):"
+
+msgid "none available - cross-currency payments are refused"
+msgstr "لا يوجد سعر متاح - الدفع بعملة مختلفة مرفوض"
+
+msgid "source: FOX"
+msgstr "المصدر: FOX"
+
+msgid "source: manual value"
+msgstr "المصدر: القيمة اليدوية"
+
+msgid "Read from FOX (read-only):"
+msgstr "المقروء من FOX (للعرض فقط):"
+
+msgid "not available"
+msgstr "غير متاح"
+
+msgid "FOX currency switcher (manual value is the fallback)"
+msgstr "بلجن العملات FOX (القيمة اليدوية احتياطية)"
+
+msgid "Manual"
+msgstr "يدوي"
+
+msgid "Rate source"
+msgstr "مصدر السعر"
+
+msgid "Manual rate (EGP per 1 USD)"
+msgstr "السعر اليدوي (جنيه لكل 1 دولار)"
+
+msgid "Legacy balance currency"
+msgstr "عملة الرصيد القديم"
+
+msgid "Currency mirrored into the TeraWallet balance field."
+msgstr "العملة التي تُنسخ إلى حقل رصيد TeraWallet."
+
+msgid "Expiry notice window (hours)"
+msgstr "نافذة تنبيه الانتهاء (ساعات)"
+
+msgid "Used by the expiry notice emails and the overview."
+msgstr "تُستخدم في رسائل التنبيه ونظرة عامة."
+
+msgid "Cashback, refunds and withdrawals"
+msgstr "الكاش باك والاسترداد والسحب"
+
+msgid "Percent"
+msgstr "نسبة"
+
+msgid "Fixed amount"
+msgstr "مبلغ ثابت"
+
+msgid "Cashback type"
+msgstr "نوع الكاش باك"
+
+msgid "Cashback value"
+msgstr "قيمة الكاش باك"
+
+msgid "Percent: 0-100."
+msgstr "النسبة: من 0 إلى 100."
+
+msgid "Cashback cap (0 = none)"
+msgstr "سقف الكاش باك (0 = بدون)"
+
+msgid "Cashback expiry (days, 0 = open)"
+msgstr "انتهاء الكاش باك (أيام، 0 = مفتوح)"
+
+msgid "Refund expiry (days, 0 = open)"
+msgstr "انتهاء رصيد الاسترداد (أيام، 0 = مفتوح)"
+
+msgid "Minimum withdrawal"
+msgstr "الحد الأدنى للسحب"
+
+msgid "Save settings"
+msgstr "حفظ الإعدادات"
+
+msgid "Migration from TeraWallet"
+msgstr "الترحيل من TeraWallet"
+
+msgid "Take a database backup first. A dry run writes nothing. Apply is safe to repeat: users already migrated are skipped."
+msgstr "خذ نسخة احتياطية من قاعدة البيانات أولًا. المعاينة لا تكتب شيئًا. التنفيذ آمن للتكرار: المستخدمون المرحَّلون يتم تخطيهم."
+
+msgid "Dry run"
+msgstr "معاينة"
+
+msgid "I have a backup and want to apply the migration"
+msgstr "عندي نسخة احتياطية وأريد تنفيذ الترحيل"
+
+msgid "Reconcile (show drift)"
+msgstr "مطابقة (عرض الفروقات)"
+
+msgid "Dry run result (nothing written)"
+msgstr "نتيجة المعاينة (لم يُكتب شيء)"
+
+msgid "Migration applied"
+msgstr "تم تنفيذ الترحيل"
+
+msgid "Users scanned"
+msgstr "المستخدمون الذين تم فحصهم"
+
+msgid "To migrate"
+msgstr "سيتم ترحيلهم"
+
+msgid "Migrated now"
+msgstr "تم ترحيلهم الآن"
+
+msgid "Already migrated"
+msgstr "تم ترحيلهم سابقًا"
+
+msgid "Skipped (zero/invalid balance)"
+msgstr "تم تخطيهم (رصيد صفر/غير صالح)"
+
+msgid "Skipped (already has batches, review)"
+msgstr "تم تخطيهم (لديهم دفعات بالفعل، راجِعهم)"
+
+msgid "Amount to migrate"
+msgstr "المبلغ المراد ترحيله"
+
+msgid "Reconcile: %1$d users with batches checked (%2$s)"
+msgstr "المطابقة: تم فحص %1$d مستخدمًا لديهم دفعات (%2$s)"
+
+msgid "No drift: the legacy balance field matches the batches."
+msgstr "لا فروقات: حقل الرصيد القديم يطابق الدفعات."
+
+msgid "Drift detected (nothing was adjusted):"
+msgstr "تم اكتشاف فروقات (لم يتم تعديل أي شيء):"
+
+msgid "Legacy field"
+msgstr "الحقل القديم"
+
+msgid "Batch total"
+msgstr "إجمالي الدفعات"
+
+msgid "Please fix the highlighted fields."
+msgstr "من فضلك صحّح الحقول المظللة."
+
+msgid "Insufficient balance (matching the chosen scope). Nothing was changed."
+msgstr "الرصيد غير كافٍ (ضمن النطاق المختار). لم يتغير شيء."
+
+msgid "The operation was refused."
+msgstr "تم رفض العملية."
+
+msgid "Something went wrong; nothing was changed. See the error log."
+msgstr "حدث خطأ؛ لم يتغير شيء. راجع سجل الأخطاء."
+
+msgid "Balance updated."
+msgstr "تم تحديث الرصيد."
+
+msgid "The customer has no valid email; no notification sent."
+msgstr "العميل ليس لديه بريد صالح؛ لم يُرسل إشعار."
+
+msgid "The balance was updated but the email could not be sent."
+msgstr "تم تحديث الرصيد لكن تعذّر إرسال البريد."
+
+msgid "Settings were NOT saved. Please fix the highlighted fields."
+msgstr "لم يتم حفظ الإعدادات. صحّح الحقول المظللة."
+
+msgid "Settings saved."
+msgstr "تم حفظ الإعدادات."
+
+msgid "Invalid request."
+msgstr "طلب غير صالح."
+
+msgid "Withdrawal approved."
+msgstr "تمت الموافقة على السحب."
+
+msgid "Withdrawal rejected and the amount returned to the customer."
+msgstr "تم رفض السحب وإرجاع المبلغ للعميل."
+
+msgid "Withdrawals are disabled."
+msgstr "السحب معطّل."
+
+msgid "Could not process the withdrawal (already decided or unknown)."
+msgstr "تعذّرت معالجة طلب السحب (تم البت فيه أو غير موجود)."
+
+msgid "Tick the confirmation box to apply the migration."
+msgstr "علّم خانة التأكيد لتنفيذ الترحيل."
+
+msgid "Migration finished."
+msgstr "انتهى الترحيل."
+
+msgid "Dry run finished. Nothing was written."
+msgstr "انتهت المعاينة. لم يُكتب شيء."
+
+msgid "The migration failed. See the error log."
+msgstr "فشل الترحيل. راجع سجل الأخطاء."
+
+msgid "Reconcile failed. See the error log."
+msgstr "فشلت المطابقة. راجع سجل الأخطاء."
+
+msgid "%s was added to your wallet"
+msgstr "تمت إضافة %s إلى محفظتك"
+
+msgid "%s was deducted from your wallet"
+msgstr "تم خصم %s من محفظتك"
+
+msgid "Hello %1$s,\n\n%2$s was added to your wallet at %3$s."
+msgstr "مرحبًا %1$s،\n\nتمت إضافة %2$s إلى محفظتك في %3$s."
+
+msgid "Hello %1$s,\n\n%2$s was deducted from your wallet at %3$s."
+msgstr "مرحبًا %1$s،\n\nتم خصم %2$s من محفظتك في %3$s."
+
+msgid "This balance expires on %s."
+msgstr "هذا الرصيد ينتهي في %s."
+
+msgid "Reason: %s"
+msgstr "السبب: %s"
+
+msgid "Your current balance: %s"
+msgstr "رصيدك الحالي: %s"
+
+msgid "Wallet top-up"
+msgstr "شحن المحفظة"
+
+msgid "Wallet top-up is not available for your account."
+msgstr "شحن المحفظة غير متاح لحسابك."
+
+msgid "Maximum per top-up: %s"
+msgstr "الحد الأقصى للشحنة الواحدة: %s"
+
+msgid "Continue to payment"
+msgstr "المتابعة للدفع"
+
+msgid "Security check failed, please try again."
+msgstr "فشل التحقق الأمني، حاول مرة أخرى."
+
+msgid "The amount exceeds the maximum of %s."
+msgstr "المبلغ أكبر من الحد الأقصى (%s)."
+
+msgid "Enter a valid currency and an amount greater than zero."
+msgstr "اختر عملة صحيحة وأدخل مبلغًا أكبر من صفر."
+
+msgid "Could not start the top-up. Please try again."
+msgstr "تعذّر بدء الشحن. حاول مرة أخرى."
+
+msgid "Wallet top-up NOT credited: order data does not match the requested top-up. Review manually."
+msgstr "لم يتم إضافة رصيد الشحن: بيانات الطلب لا تطابق الشحنة المطلوبة. راجع يدويًا."
+
+msgid "Wallet credited for this top-up."
+msgstr "تمت إضافة الرصيد لهذه الشحنة."
+
+msgid "Wallet top-up could NOT be credited automatically. Credit it manually."
+msgstr "تعذّرت إضافة رصيد الشحن تلقائيًا. أضفه يدويًا."
+
+msgid "Wallet amount of this order was already returned to the customer. Deduct it manually before shipping."
+msgstr "تم إرجاع جزء المحفظة من هذا الطلب للعميل بالفعل. اخصمه يدويًا قبل الشحن."
