@@ -3,7 +3,7 @@
 WordPress / WooCommerce wallet plugin that replaces TeraWallet. It reads and keeps writing the
 existing TeraWallet tables, so no history is lost, and adds a batch-based, two-currency (USD / EGP) balance.
 
-**Status: Phase 3 (coupons and gift cards).** The REST API (`dr-wallet/v1`) comes in a later phase.
+**Status: Phase 5 (application bridge).** The `dr-wallet/v1` REST API for the DrSocial app exists as a DRAFT (`docs/api.md`) and is off by default.
 
 ## Requirements
 
@@ -145,6 +145,25 @@ Everything is computed at checkout (cart calculation). When the order is created
 
 ### Admin
 List (name, type, enable/disable per row with its own nonce, priority inputs, window summary, status: active now / scheduled / expired / outside hours / disabled), create/edit per type, delete with a confirmation box. Every field is validated (percent 0-100, amounts >= 0, tiers strictly increasing, `ends_at >= starts_at`, HH:MM times, country codes from WooCommerce, gateway ids / roles / shipping methods that exist); **nothing is saved if any field fails**. Capability `manage_woocommerce` first, then nonce, then input. Create / update / enable / disable / priority / delete / type-switch changes write an audit row in the same ledger transaction. **Test a cart**: sample lines `product id, qty, price`, a customer id, payment method, destination, optional "pretend it is" time and a simulated code amount; shows applied / skipped rules with reasons through the same pure engine; read-only.
+
+## Application API
+
+A server-to-server REST API (`/wp-json/dr-wallet/v1/...`) lets the DrSocial app read customer balances and transactions and, if you allow it,
+adjust balances and decide withdrawals. Wallet code never calls the app. The contract is a **DRAFT** in [`docs/api.md`](docs/api.md)
+(authentication, canonical string, endpoints, errors, open questions for DrSocial).
+
+1. Turn on the feature: Dr Wallet > Settings > Features > "Application API" (off by default; while off every route answers 503).
+2. Dr Wallet > API > "Create an API key": give a label and pick the narrowest scopes (`balance:read`, `transactions:read`, `company:read`, `admin:write`).
+   `admin:write` moves money; do not grant it unless the app really must write.
+3. The page shows the **Key ID and the Secret once**. Copy both into DrSocial's connector settings through a secure channel. They are never committed to the repository,
+   never logged, and the secret cannot be shown again (lost = revoke and create a new key).
+4. Requests are signed with HMAC-SHA256 as described in `docs/api.md`; timestamps must be within 5 minutes, signatures cannot be reused, and each key is limited
+   to `dr_wallet_api_rate_limit` requests per minute (default 120; Settings).
+5. Revoke a key from the same tab; it stops working immediately.
+
+Secrets: the table `dr_wallet_api_keys` stores only a random per-key salt. The signing secret is derived with HMAC from that salt and the site secret in the
+option `dr_wallet_api_secret` (created at runtime, not autoloaded). **Back that option up with the database**: without it no key verifies and new keys must be issued.
+API writes are audited with the actor `api:{key_id}` (numeric actor 0).
 
 ## Migration from TeraWallet
 

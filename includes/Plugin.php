@@ -19,6 +19,10 @@ final class Plugin {
 	private static $codes = null;
 	/** @var Rules\RuleService|null */
 	private static $rules = null;
+	/** @var Api\Keys|null */
+	private static $apiKeys = null;
+	/** @var Api\Handler|null */
+	private static $apiHandler = null;
 
 	/** Entry point, hooked on plugins_loaded (priority 20, after WooCommerce and TeraWallet have loaded). */
 	public static function boot(): void {
@@ -41,6 +45,7 @@ final class Plugin {
 		( new Topup( self::ledger() ) )->register();
 		( new Codes\Redeem( self::codes() ) )->register();
 		( new Rules\Hooks( self::rules()->store(), self::ledger() ) )->register();
+		( new Api\Rest( array( __CLASS__, 'api_handler' ) ) )->register();
 		if ( is_admin() ) {
 			( new Admin\Admin() )->register();
 		}
@@ -94,6 +99,46 @@ final class Plugin {
 			self::$rules = new Rules\RuleService( self::ledger(), new Rules\WpdbRuleStore() );
 		}
 		return self::$rules;
+	}
+
+	public static function api_keys(): Api\Keys {
+		if ( null === self::$apiKeys ) {
+			self::$apiKeys = new Api\Keys(
+				new Api\WpdbKeyStore(),
+				array( Api\SiteSecret::class, 'get' ),
+				static function () {
+					return gmdate( 'Y-m-d H:i:s' );
+				}
+			);
+		}
+		return self::$apiKeys;
+	}
+
+	public static function api_handler(): Api\Handler {
+		if ( null === self::$apiHandler ) {
+			self::$apiHandler = new Api\Handler(
+				array(
+					'features'    => static function () {
+						return Features::enabled( 'api' );
+					},
+					'keys'        => self::api_keys(),
+					'cache'       => new Api\TransientCache(),
+					'clock'       => 'time',
+					'rate_limit'  => array( Settings::class, 'api_rate_limit' ),
+					'ledger'      => self::ledger(),
+					'store'       => self::store(),
+					'tx_reader'   => new Api\WpdbTransactionReader(),
+					'user_exists' => static function ( int $id ) {
+						return false !== get_userdata( $id );
+					},
+					'notifier'    => array( Api\Notifier::class, 'send' ),
+					'logger'      => static function ( string $msg ) {
+						error_log( 'Dr Wallet API: ' . $msg ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+					},
+				)
+			);
+		}
+		return self::$apiHandler;
 	}
 
 	public static function migration(): Migration {

@@ -1778,3 +1778,127 @@ msgstr ""
 
 msgid "The discount is calculated in your cart from the total quantity."
 msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Read customer balances"
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Read customer transactions"
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Read company data (placeholder, not implemented yet)"
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Adjust balances and decide withdrawals (powerful: moves money)"
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "This form was already submitted. The secret is shown only once; check the list instead of resubmitting."
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "A label is required."
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Choose at least one scope."
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "The key could not be created. See the error log."
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "API key revoked."
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "The key was not found or is already revoked."
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "The Application API is turned off: every endpoint answers 503. Turn on \"Application API\" under Settings > Features when you are ready."
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Copy the secret now. It is shown only this once and cannot be recovered. If it is lost, revoke the key and create a new one."
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Key ID"
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Secret"
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Create an API key"
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Label"
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "For example \"DrSocial production\"."
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Scopes"
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Create key"
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "API keys"
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "No keys yet."
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Last used"
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Revoked"
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Revoke this key? Applications using it stop working immediately."
+msgstr ""
+
+#: includes/Admin/ApiKeysAdmin.php
+msgid "Revoke"
+msgstr ""
+
+#: includes/Admin/Admin.php
+msgid "API"
+msgstr ""
+
+#: includes/Admin/Admin.php
+msgid "Requests per minute must be a whole number from 1 to 10000."
+msgstr ""
+
+#: includes/Admin/Admin.php
+msgid "Application API for DrSocial (off by default)"
+msgstr ""
+
+#: includes/Admin/Admin.php
+msgid "Application API"
+msgstr ""
+
+#: includes/Admin/Admin.php
+msgid "Requests per minute per key"
+msgstr ""
+
+#: includes/Admin/Admin.php
+msgid "Default 120. Keys are managed under the API tab."
+msgstr ""

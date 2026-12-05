@@ -13,6 +13,8 @@ class FeaturesTest extends TestCase {
 		$this->assertTrue( Features::resolve( array( 'topup' => '1' ), 'topup' ) );
 		$this->assertFalse( Features::resolve( array( 'wallet_payment' => 'false' ), 'wallet_payment' ) );
 		$this->assertFalse( Features::resolve( array( 'bogus' => true ), 'bogus' ) );
+		$this->assertFalse( Features::resolve( array(), 'api' ) ); // The application API is opt-in.
+		$this->assertTrue( Features::resolve( array( 'api' => '1' ), 'api' ) );
 		foreach ( array( 'topup', 'wallet_payment', 'cashback', 'refunds', 'transfers', 'withdrawals', 'expiry', 'expiry_notice' ) as $k ) {
 			$this->assertArrayHasKey( $k, Features::defaults() );
 		}

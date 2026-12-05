@@ -29,6 +29,7 @@ final class Features {
 			'expiry'         => true,
 			'expiry_notice'  => true,
 			'discount_rules' => true,
+			'api'            => false, // Application API (dr-wallet/v1): opt-in; every route answers 503 while off.
 		);
 	}
 

@@ -39,6 +39,7 @@ class Admin {
 		}
 		$this->codes()->register();
 		$this->rules()->register();
+		$this->apiKeys()->register();
 	}
 
 	public function menu(): void {
@@ -52,6 +53,7 @@ class Admin {
 		);
 		if ( $this->hook ) {
 			add_action( 'load-' . $this->hook, array( $this->codes(), 'on_load' ) );
+			add_action( 'load-' . $this->hook, array( $this->apiKeys(), 'on_load' ) );
 		}
 	}
 
@@ -73,6 +75,16 @@ class Admin {
 			$this->rulesAdmin = new RulesAdmin( Plugin::rules(), Plugin::ledger() );
 		}
 		return $this->rulesAdmin;
+	}
+
+	/** @var ApiKeysAdmin|null */
+	private $apiKeysAdmin = null;
+
+	private function apiKeys(): ApiKeysAdmin {
+		if ( null === $this->apiKeysAdmin ) {
+			$this->apiKeysAdmin = new ApiKeysAdmin( Plugin::api_keys() );
+		}
+		return $this->apiKeysAdmin;
 	}
 
 	public function assets( $hook ): void {
@@ -189,6 +201,7 @@ class Admin {
 			'Enter a valid expiry date and time.'                    => __( 'Enter a valid expiry date and time.', 'dr-wallet' ),
 			'The expiry must be in the future.'                      => __( 'The expiry must be in the future.', 'dr-wallet' ),
 			'Attempts must be a whole number from 1 to 1000.'        => __( 'Attempts must be a whole number from 1 to 1000.', 'dr-wallet' ),
+			'Requests per minute must be a whole number from 1 to 10000.' => __( 'Requests per minute must be a whole number from 1 to 10000.', 'dr-wallet' ),
 			'Enter valid product or category IDs, or leave the scope empty.' => __( 'Enter valid product or category IDs, or leave the scope empty.', 'dr-wallet' ),
 		);
 		if ( isset( $map[ $msg ] ) ) {
@@ -215,6 +228,7 @@ class Admin {
 			'withdrawals' => __( 'Withdrawals', 'dr-wallet' ),
 			'codes'       => __( 'Codes', 'dr-wallet' ),
 			'rules'       => __( 'Rules', 'dr-wallet' ),
+			'api'         => __( 'API', 'dr-wallet' ),
 			'audit'       => __( 'Audit log', 'dr-wallet' ),
 			'settings'    => __( 'Settings', 'dr-wallet' ),
 		);
@@ -237,6 +251,10 @@ class Admin {
 
 	private function tab_codes(): void {
 		$this->codes()->render();
+	}
+
+	private function tab_api(): void {
+		$this->apiKeys()->render();
 	}
 
 	private function tab_rules(): void {
@@ -531,6 +549,7 @@ class Admin {
 			'topup_max'           => Settings::topup_max(),
 			'topup_expiry_days'   => (string) Settings::topup_expiry_days(),
 			'code_attempts_max'   => (string) Settings::code_attempts_max(),
+			'api_rate_limit'      => (string) Settings::api_rate_limit(),
 		);
 		$v = function ( $k ) use ( $old, $cur ) {
 			return null !== $old && isset( $old[ $k ] ) && is_scalar( $old[ $k ] ) ? (string) $old[ $k ] : $cur[ $k ];
@@ -551,6 +570,7 @@ class Admin {
 			'expiry_notice'  => __( 'Expiry notice emails', 'dr-wallet' ),
 			'topup'          => __( 'Customer top-up (locked by default)', 'dr-wallet' ),
 			'discount_rules' => __( 'Discount rules (master switch)', 'dr-wallet' ),
+			'api'            => __( 'Application API for DrSocial (off by default)', 'dr-wallet' ),
 		);
 		$row = function ( $label, $field, $input, $help = '' ) use ( $e ) {
 			echo '<div class="drw-row"><label>' . esc_html( $label ) . '</label><div>' . $input . $e( $field ) . ( '' !== $help ? '<p class="description">' . esc_html( $help ) . '</p>' : '' ) . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- inputs built with esc_attr below.
@@ -614,6 +634,9 @@ class Admin {
 		$row( __( 'Refund expiry (days, 0 = open)', 'dr-wallet' ), 'refund_expiry_days', $text( 'refund_expiry_days' ) );
 		$row( __( 'Minimum withdrawal', 'dr-wallet' ), 'withdraw_min', $text( 'withdraw_min' ) );
 		$row( __( 'Failed code attempts allowed (per IP and per user, 15 minutes)', 'dr-wallet' ), 'code_attempts_max', $text( 'code_attempts_max' ), __( 'Default 10.', 'dr-wallet' ) );
+		echo '</div>';
+		echo '<div class="drw-card"><h2>' . esc_html__( 'Application API', 'dr-wallet' ) . '</h2>';
+		$row( __( 'Requests per minute per key', 'dr-wallet' ), 'api_rate_limit', $text( 'api_rate_limit' ), __( 'Default 120. Keys are managed under the API tab.', 'dr-wallet' ) );
 		echo '</div><p><button class="button button-primary">' . esc_html__( 'Save settings', 'dr-wallet' ) . '</button></p></form>';
 		echo '<script>(function(){var m=document.getElementById("drw-manual-rate");if(!m)return;document.querySelectorAll("input[name=rate_source]").forEach(function(r){r.addEventListener("change",function(){m.classList.toggle("drw-hidden",this.value!=="manual"||!this.checked);});});})();</script>';
 

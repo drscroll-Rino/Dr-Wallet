@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Phase 5 (application bridge)
+
+- REST API `dr-wallet/v1` for the DrSocial connector (DRAFT contract in `docs/api.md`): `GET /me/balance`, `GET /me/transactions`, `GET /company` (501 placeholder), `POST /admin/adjust`, `POST /admin/withdrawals/{id}/decide`. Feature `api`, **off by default** (every route 503 `api_disabled`).
+- HMAC-SHA256 request signing (`X-DrWallet-Key-Id`, `-Timestamp`, `-Signature` over `METHOD\nPATH?query\nTIMESTAMP\nsha256(body)`), +-300 s window, replay cache (10 min), per-key rate limit (`dr_wallet_api_rate_limit`, default 120/min), generic 401. Pure `Api\Signature::verify` with injected clock.
+- Table `dr_wallet_api_keys` (DB version 4); keys with scopes `balance:read`, `transactions:read`, `company:read`, `admin:write`; the signing secret is derived from a per-key salt and the non-autoloaded `dr_wallet_api_secret` option and shown once. Admin tab WooCommerce > Dr Wallet > API: create, list, revoke.
+- `admin/adjust` reuses `Admin\AdjustForm` validation and the same `Ledger::credit` / `Ledger::debit`; required `idempotency_key` (replay returns the stored result, different body = 409). `Ledger` accepts an `api_actor` (`api:{key_id}`; actor id stays 0, label in the audit payload) and `result_extra`; `decideWithdrawal` takes an optional API actor.
+- Settings: `dr_wallet_api_rate_limit`. Arabic translations for all new strings. Tests: signature (golden string, tamper, stale/future, replay, revoked, missing), pipeline with in-memory stores (balance shape, pagination bounds, scope policy, rate limit, idempotent adjust, validation, 501 placeholder, withdrawals).
+
 ## Unreleased - Phase 4 (discount rules)
 
 - New table `dr_wallet_rules` (DB version 3) and admin tab WooCommerce > Dr Wallet > Rules: percent/fixed, quantity tiers, cart tiers, BOGO (cheapest free), bundles, free shipping; each type switchable, global kill switch `discount_rules`.

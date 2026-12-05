@@ -1783,3 +1783,96 @@ msgstr "خصم %s لكل وحدة"
 
 msgid "The discount is calculated in your cart from the total quantity."
 msgstr "يُحسب الخصم في سلتك من إجمالي الكمية."
+
+msgid "Read customer balances"
+msgstr "قراءة أرصدة العملاء"
+
+msgid "Read customer transactions"
+msgstr "قراءة معاملات العملاء"
+
+msgid "Read company data (placeholder, not implemented yet)"
+msgstr "قراءة بيانات الشركة (مؤقت، غير مُنفَّذ بعد)"
+
+msgid "Adjust balances and decide withdrawals (powerful: moves money)"
+msgstr "تعديل الأرصدة والبتّ في طلبات السحب (صلاحية قوية: تحرّك الأموال)"
+
+msgid "This form was already submitted. The secret is shown only once; check the list instead of resubmitting."
+msgstr "تم إرسال هذا النموذج من قبل. السر يظهر مرة واحدة فقط؛ راجع القائمة بدل إعادة الإرسال."
+
+msgid "A label is required."
+msgstr "الاسم التعريفي مطلوب."
+
+msgid "Choose at least one scope."
+msgstr "اختر صلاحية واحدة على الأقل."
+
+msgid "The key could not be created. See the error log."
+msgstr "تعذّر إنشاء المفتاح. راجع سجل الأخطاء."
+
+msgid "API key revoked."
+msgstr "تم إلغاء مفتاح الواجهة."
+
+msgid "The key was not found or is already revoked."
+msgstr "المفتاح غير موجود أو تم إلغاؤه بالفعل."
+
+msgid "The Application API is turned off: every endpoint answers 503. Turn on \"Application API\" under Settings > Features when you are ready."
+msgstr "واجهة التطبيق متوقفة: كل المسارات ترد بالخطأ 503. فعّل "واجهة التطبيق" من الإعدادات > الميزات عندما تكون جاهزًا."
+
+msgid "Copy the secret now. It is shown only this once and cannot be recovered. If it is lost, revoke the key and create a new one."
+msgstr "انسخ السر الآن. يظهر هذه المرة فقط ولا يمكن استرجاعه. إذا فُقد، ألغِ المفتاح وأنشئ مفتاحًا جديدًا."
+
+msgid "Key ID"
+msgstr "معرّف المفتاح"
+
+msgid "Secret"
+msgstr "السر"
+
+msgid "Create an API key"
+msgstr "إنشاء مفتاح واجهة"
+
+msgid "Label"
+msgstr "الاسم التعريفي"
+
+msgid "For example \"DrSocial production\"."
+msgstr "مثال: "DrSocial production"."
+
+msgid "Scopes"
+msgstr "الصلاحيات"
+
+msgid "Create key"
+msgstr "إنشاء المفتاح"
+
+msgid "API keys"
+msgstr "مفاتيح الواجهة"
+
+msgid "No keys yet."
+msgstr "لا توجد مفاتيح بعد."
+
+msgid "Last used"
+msgstr "آخر استخدام"
+
+msgid "Revoked"
+msgstr "ملغى"
+
+msgid "Revoke this key? Applications using it stop working immediately."
+msgstr "إلغاء هذا المفتاح؟ ستتوقف التطبيقات التي تستخدمه فورًا."
+
+msgid "Revoke"
+msgstr "إلغاء المفتاح"
+
+msgid "API"
+msgstr "الواجهة (API)"
+
+msgid "Requests per minute must be a whole number from 1 to 10000."
+msgstr "عدد الطلبات في الدقيقة يجب أن يكون رقمًا صحيحًا من 1 إلى 10000."
+
+msgid "Application API for DrSocial (off by default)"
+msgstr "واجهة التطبيق لـ DrSocial (متوقفة افتراضيًا)"
+
+msgid "Application API"
+msgstr "واجهة التطبيق"
+
+msgid "Requests per minute per key"
+msgstr "الطلبات في الدقيقة لكل مفتاح"
+
+msgid "Default 120. Keys are managed under the API tab."
+msgstr "الافتراضي 120. تُدار المفاتيح من تبويب الواجهة."

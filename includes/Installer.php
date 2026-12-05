@@ -10,7 +10,7 @@ namespace DrWallet;
 
 final class Installer {
 
-	const DB_VERSION        = '3';
+	const DB_VERSION        = '4';
 	const DB_VERSION_OPTION = 'dr_wallet_db_version';
 
 	public static function activate(): void {
@@ -49,6 +49,7 @@ final class Installer {
 		$c       = Tables::codes();
 		$cu      = Tables::code_usages();
 		$r       = Tables::rules();
+		$k       = Tables::api_keys();
 
 		// dbDelta is picky: two spaces after PRIMARY KEY, one definition per line.
 		$sql   = array();
@@ -176,6 +177,20 @@ final class Installer {
   created_by BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY  (id),
   KEY enabled_priority (enabled,priority)
+) {$charset};";
+
+		$sql[] = "CREATE TABLE {$k} (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  key_id CHAR(32) NOT NULL,
+  secret_salt CHAR(64) NOT NULL,
+  scopes VARCHAR(255) NOT NULL DEFAULT '',
+  status VARCHAR(16) NOT NULL DEFAULT 'active',
+  created_at DATETIME NOT NULL,
+  created_by BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+  last_used_at DATETIME NULL DEFAULT NULL,
+  label VARCHAR(100) NOT NULL DEFAULT '',
+  PRIMARY KEY  (id),
+  UNIQUE KEY key_id (key_id)
 ) {$charset};";
 
 		foreach ( $sql as $statement ) {

@@ -29,6 +29,7 @@ final class Settings {
 			'dr_wallet_topup_expiry_days'       => 0,
 			'dr_wallet_code_attempts_max'       => 10,
 			'dr_wallet_rule_types'              => array(),
+			'dr_wallet_api_rate_limit'          => 120,
 		);
 	}
 
@@ -105,6 +106,11 @@ final class Settings {
 	/** Failed code attempts allowed per IP and per user inside 15 minutes. */
 	public static function code_attempts_max(): int {
 		return max( 1, min( 1000, (int) get_option( 'dr_wallet_code_attempts_max', 10 ) ) );
+	}
+
+	/** API requests allowed per key and minute (default 120). */
+	public static function api_rate_limit(): int {
+		return max( 1, min( 10000, (int) get_option( 'dr_wallet_api_rate_limit', 120 ) ) );
 	}
 
 	/** Converter bound to the rate at this very moment. */

@@ -99,7 +99,8 @@ class Ledger {
 	 * @param Money|string|int    $amount   Positive amount.
 	 * @param string              $source   One of self::SOURCES.
 	 * @param array               $opts     idempotency_key (required), expires_at, scope, reason,
-	 *                                      notify_customer, actor_id, details, order_id, skip_transaction.
+	 *                                      notify_customer, actor_id (or api_actor for source admin), details, order_id,
+	 *                                      skip_transaction, result_extra (array merged into the stored/returned result).
 	 * @return array batch_id, transaction_id, user_id, currency, amount, source.
 	 */
 	public function credit( int $userId, string $currency, $amount, string $source, array $opts = array() ): array {
@@ -111,18 +112,19 @@ class Ledger {
 		}
 		$actor = isset( $opts['actor_id'] ) ? (int) $opts['actor_id'] : 0;
 		if ( 'admin' === $source ) {
-			$this->requireCap( $actor );
+			$this->authorizeActor( $actor, $opts );
 		}
-		$key = $this->requireKey( $opts );
-		$now = $this->now();
-		$p   = $this->creditParams( $userId, $currency, $amount, $source, $opts, $now );
+		$key   = $this->requireKey( $opts );
+		$now   = $this->now();
+		$p     = $this->creditParams( $userId, $currency, $amount, $source, $opts, $now );
+		$extra = self::resultExtra( $opts );
 		return $this->atomic(
 			$key,
 			'credit',
 			array( $userId ),
 			$now,
-			function () use ( $p ) {
-				return $this->doCredit( $p );
+			function () use ( $p, $extra ) {
+				return $this->doCredit( $p ) + $extra;
 			}
 		);
 	}
@@ -132,7 +134,8 @@ class Ledger {
 	 * With `scope_filter` ({products:[],categories:[]}) only batches whose own scope is set and fully
 	 * contained in the filter are debited (see Scope::containedIn); without it every batch is eligible.
 	 *
-	 * @param array $opts idempotency_key (required), actor_id (required, capability checked), reason, details, scope_filter.
+	 * @param array $opts idempotency_key (required), actor_id (required, capability checked) OR api_actor (see authorizeActor),
+	 *                    reason, details, scope_filter, result_extra.
 	 * @return array transaction_id, user_id, currency, amount, batches[].
 	 * @throws InsufficientBalance When the balance is too low (nothing is written).
 	 */
@@ -141,7 +144,7 @@ class Ledger {
 		$amount   = $this->positive( $amount );
 		$this->assertUser( $userId );
 		$actor = isset( $opts['actor_id'] ) ? (int) $opts['actor_id'] : 0;
-		$this->requireCap( $actor );
+		$this->authorizeActor( $actor, $opts );
 		$key = $this->requireKey( $opts );
 		$now = $this->now();
 		$p   = array(
@@ -156,16 +159,18 @@ class Ledger {
 			'order_id' => null,
 			'unscoped' => false,
 			'scope_filter' => self::scopeFilter( $opts ),
+			'actor_label' => self::apiActor( $opts ),
 			'now'      => $now,
 			'audit'    => 'admin_debit',
 		);
+		$extra = self::resultExtra( $opts );
 		return $this->atomic(
 			$key,
 			'debit',
 			array( $userId ),
 			$now,
-			function () use ( $p ) {
-				return $this->doDebit( $p );
+			function () use ( $p, $extra ) {
+				return $this->doDebit( $p ) + $extra;
 			}
 		);
 	}
@@ -585,11 +590,12 @@ class Ledger {
 	 *
 	 * @param string $decision 'approve' or 'reject'.
 	 */
-	public function decideWithdrawal( int $withdrawalId, string $decision, int $adminId, string $note = '' ): array {
+	public function decideWithdrawal( int $withdrawalId, string $decision, int $adminId, string $note = '', ?string $apiActor = null ): array {
 		if ( ! in_array( $decision, array( 'approve', 'reject' ), true ) ) {
 			throw new \InvalidArgumentException( 'Decision must be approve or reject.' );
 		}
-		$this->requireCap( $adminId );
+		$this->authorizeActor( $adminId, null === $apiActor ? array() : array( 'api_actor' => $apiActor ) );
+		$label = null === $apiActor ? null : self::apiActor( array( 'api_actor' => $apiActor ) );
 		$w = $this->store->getWithdrawal( $withdrawalId, false );
 		if ( null === $w ) {
 			throw new InvalidOperation( 'Unknown withdrawal.' );
@@ -601,7 +607,7 @@ class Ledger {
 			'withdrawal_decision',
 			array( $userId ),
 			$now,
-			function () use ( $withdrawalId, $decision, $adminId, $note, $userId, $now ) {
+			function () use ( $withdrawalId, $decision, $adminId, $note, $userId, $now, $label ) {
 				$row = $this->store->getWithdrawal( $withdrawalId, true );
 				if ( null === $row || 'pending' !== $row['status'] ) {
 					throw new InvalidOperation( 'Withdrawal is not pending.' );
@@ -620,6 +626,7 @@ class Ledger {
 								'details'  => 'Withdrawal rejected - amount returned',
 								'actor_id' => $adminId,
 								'reason'   => $note,
+								'api_actor' => $label,
 							),
 							$now
 						)
@@ -640,7 +647,7 @@ class Ledger {
 					'currency'      => $row['currency'],
 					'amount'        => $row['amount'],
 					'note'          => $note,
-				), $now );
+				) + ( null === $label ? array() : array( 'actor' => $label ) ), $now );
 				return array(
 					'withdrawal_id'  => $withdrawalId,
 					'decision'       => $decision,
@@ -876,6 +883,7 @@ class Ledger {
 			'expires_at'       => $expires,
 			'scope'            => $scope,
 			'actor'            => isset( $opts['actor_id'] ) ? (int) $opts['actor_id'] : 0,
+			'actor_label'      => self::apiActor( $opts ),
 			'reason'           => isset( $opts['reason'] ) ? (string) $opts['reason'] : null,
 			'notify'           => ! empty( $opts['notify_customer'] ) ? 1 : 0,
 			'details'          => isset( $opts['details'] ) ? (string) $opts['details'] : 'Wallet credit (' . $source . ')',
@@ -930,7 +938,7 @@ class Ledger {
 				'expires_at' => $p['expires_at'],
 				'scope'      => $p['scope'],
 				'reason'     => $p['reason'],
-			), $p['now'] );
+			) + self::actorPayload( $p ), $p['now'] );
 		}
 		$this->syncMirror( $p['user_id'], $p['now'] );
 		return array(
@@ -1029,7 +1037,7 @@ class Ledger {
 				'amount'   => $amount->toDecimalString(),
 				'reason'   => $p['reason'],
 				'batches'  => $batchesOut,
-			), $p['now'] );
+			) + self::actorPayload( $p ), $p['now'] );
 		}
 		$this->syncMirror( $p['user_id'], $p['now'] );
 		return array(
@@ -1076,6 +1084,43 @@ class Ledger {
 		if ( ! call_user_func( $this->featuresFn, $feature ) ) {
 			throw new FeatureDisabled( 'Feature disabled: ' . $feature );
 		}
+	}
+
+	/**
+	 * Gate for admin-driven writes. Either a WordPress admin (`actor_id` with manage_woocommerce) or an
+	 * authenticated REST API client: `api_actor` = "api:{32 hex key id}". The REST layer has ALREADY verified the
+	 * HMAC signature and the `admin:write` scope before passing it; the actor id stays 0 (never a fake WP user)
+	 * and the label is written to the audit payload.
+	 *
+	 * @param array $opts Operation options.
+	 */
+	private function authorizeActor( int $actor, array $opts ): void {
+		if ( null !== self::apiActor( $opts ) ) {
+			return;
+		}
+		if ( isset( $opts['api_actor'] ) ) {
+			// A label was supplied but is not exactly "api:{32 hex}": refuse, never fall back silently.
+			throw new NotAuthorized( 'Invalid API actor.' );
+		}
+		$this->requireCap( $actor );
+	}
+
+	/** Valid API actor label from the options, else null. */
+	private static function apiActor( array $opts ): ?string {
+		if ( isset( $opts['api_actor'] ) && is_string( $opts['api_actor'] ) && preg_match( '/^api:[0-9a-f]{32}$/D', $opts['api_actor'] ) ) {
+			return $opts['api_actor'];
+		}
+		return null;
+	}
+
+	/** @param array $p Params with optional actor_label. @return array{actor?:string} */
+	private static function actorPayload( array $p ): array {
+		return empty( $p['actor_label'] ) ? array() : array( 'actor' => $p['actor_label'] );
+	}
+
+	/** @return array Extra keys stored with (and returned by) the operation result, e.g. a request fingerprint. */
+	private static function resultExtra( array $opts ): array {
+		return isset( $opts['result_extra'] ) && is_array( $opts['result_extra'] ) ? $opts['result_extra'] : array();
 	}
 
 	/** Capability gate for admin-driven writes (nonce is checked by the admin screen / REST layer). */

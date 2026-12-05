@@ -136,6 +136,13 @@ final class SettingsValidator {
 		}
 		$v['dr_wallet_code_attempts_max'] = $attempts;
 
+		$apiRate = self::int( self::str( $in, 'api_rate_limit', '120' ), 1 );
+		if ( null === $apiRate || $apiRate > 10000 ) {
+			$err['api_rate_limit'] = 'Requests per minute must be a whole number from 1 to 10000.';
+			$apiRate               = 120;
+		}
+		$v['dr_wallet_api_rate_limit'] = $apiRate;
+
 		return array(
 			'values' => $v,
 			'errors' => $err,
