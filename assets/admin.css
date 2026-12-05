@@ -34,3 +34,9 @@
 .drw-switches li > label { flex: 0 0 280px; text-align: start; }
 .drw-switches li > .description { flex: 1 1 260px; text-align: start; color: #646970; }
 @media (max-width: 782px) { .drw-switches li > label { flex-basis: 100%; } }
+
+/* Scope picker: the three controls stack one under another, same width. */
+.drw-scope { display: flex; flex-direction: column; align-items: stretch; gap: 8px; max-inline-size: 420px; }
+.drw-scope > p { margin: 0; }
+.drw-scope select, .drw-scope input[type="text"] { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; margin: 0; }
+.drw-scope .select2-container { inline-size: 100% !important; }

@@ -545,7 +545,7 @@ class Admin {
 		echo '<label><input type="radio" name="expiry_mode" value="date"' . checked( $v( 'expiry_mode' ), 'date', false ) . ' /> ' . esc_html__( 'Expires at', 'dr-wallet' ) . '</label> ';
 		echo '<input type="datetime-local" name="expires_at" value="' . esc_attr( $v( 'expires_at' ) ) . '" />' . $e( 'expiry_mode' ) . $e( 'expires_at' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 
-		echo '<div class="drw-row"><label>' . esc_html__( 'Scope (optional)', 'dr-wallet' ) . '</label><div>';
+		echo '<div class="drw-row"><label>' . esc_html__( 'Scope (optional)', 'dr-wallet' ) . '</label><div class="drw-scope">';
 		echo '<p class="description">' . esc_html__( 'Add: the balance can only pay for these products/categories. Deduct: only batches whose scope is fully inside this selection are debited; leave empty to debit any batch.', 'dr-wallet' ) . '</p>';
 		echo '<select class="wc-product-search" multiple="multiple" name="scope_products[]" data-placeholder="' . esc_attr__( 'Search products…', 'dr-wallet' ) . '" data-action="woocommerce_json_search_products_and_variations"></select>';
 		echo '<p><input type="text" name="scope_product_ids" value="' . esc_attr( $v( 'scope_product_ids' ) ) . '" placeholder="' . esc_attr__( 'or product IDs, comma separated', 'dr-wallet' ) . '" /></p>';
