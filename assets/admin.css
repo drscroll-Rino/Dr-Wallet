@@ -40,3 +40,13 @@
 .drw-scope > p { margin: 0; }
 .drw-scope select, .drw-scope input[type="text"] { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; margin: 0; }
 .drw-scope .select2-container { inline-size: 100% !important; }
+
+/* Navigation boxes: the main tabs and the sub-tabs each sit in a clear box with readable text. */
+.drw-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; margin-block: 12px 12px; background: #f6f7f7; border: 1px solid var(--drw-border); border-radius: 8px; border-block-end: 1px solid var(--drw-border); }
+.drw-tabs a { padding-block: 8px; padding-inline: 14px; border-radius: 6px; color: #1d2327; font-size: 14px; font-weight: 500; text-decoration: none; border-block-end: none; margin-block-end: 0; }
+.drw-tabs a:hover { background: #e9edf1; color: var(--drw-accent); }
+.drw-tabs a.is-active { background: var(--drw-bg); color: var(--drw-accent); box-shadow: 0 0 0 1px var(--drw-border); }
+.drw-subnav { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px; margin-block: 0 16px; background: var(--drw-bg); border: 1px solid var(--drw-border); border-radius: 8px; }
+.drw-subnav a { padding-block: 6px; padding-inline: 12px; border-radius: 6px; margin-inline-end: 0; color: #1d2327; font-size: 14px; font-weight: 500; text-decoration: none; }
+.drw-subnav a:hover { background: #f0f6fc; color: var(--drw-accent); }
+.drw-subnav a.is-active { background: #f0f6fc; color: var(--drw-accent); font-weight: 600; box-shadow: 0 0 0 1px #c5d9ed; }
