@@ -27,6 +27,7 @@ final class Settings {
 			'dr_wallet_topup_users'             => array(),
 			'dr_wallet_topup_max'               => '10000',
 			'dr_wallet_topup_expiry_days'       => 0,
+			'dr_wallet_code_attempts_max'       => 10,
 		);
 	}
 
@@ -98,6 +99,11 @@ final class Settings {
 
 	public static function topup_expiry_days(): int {
 		return max( 0, (int) get_option( 'dr_wallet_topup_expiry_days', 0 ) );
+	}
+
+	/** Failed code attempts allowed per IP and per user inside 15 minutes. */
+	public static function code_attempts_max(): int {
+		return max( 1, min( 1000, (int) get_option( 'dr_wallet_code_attempts_max', 10 ) ) );
 	}
 
 	/** Converter bound to the rate at this very moment. */

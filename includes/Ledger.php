@@ -34,6 +34,8 @@ class Ledger {
 	private $legacyFn;
 	/** @var bool */
 	private $inTx = false;
+	/** @var int[] Users locked (and legacy-migrated) by the open transaction. */
+	private $txUsers = array();
 
 	public function __construct( BatchStore $store, array $deps = array() ) {
 		$this->store      = $store;
@@ -665,6 +667,52 @@ class Ledger {
 		return null === $f ? array( 'products' => array(), 'categories' => array() ) : $f;
 	}
 
+	/**
+	 * Run caller work (code redemption, discount usage, admin code actions) inside the SAME
+	 * transaction protocol as every ledger write: user rows locked, idempotency key reserved,
+	 * legacy balance migrated first, result stored. The result must be JSON-safe and must never
+	 * contain secrets (it is persisted in dr_wallet_operations).
+	 *
+	 * @param int[]    $userIds Users to lock (at least one).
+	 * @param callable $work    Returns the result array. Inside it use creditWithin()/auditWithin().
+	 */
+	public function atomicOp( string $key, string $operation, array $userIds, callable $work ): array {
+		$key = $this->requireKey( array( 'idempotency_key' => $key ) );
+		if ( empty( $userIds ) ) {
+			throw new \InvalidArgumentException( 'atomicOp needs at least one user id.' );
+		}
+		return $this->atomic( $key, $operation, $userIds, $this->now(), $work );
+	}
+
+	/**
+	 * Credit inside an open atomicOp() transaction (no own transaction or idempotency key).
+	 *
+	 * @param array $opts Same keys as credit() except idempotency_key.
+	 */
+	public function creditWithin( int $userId, string $currency, $amount, string $source, array $opts = array() ): array {
+		if ( ! $this->inTx ) {
+			throw new \LogicException( 'creditWithin() needs an open ledger transaction.' );
+		}
+		if ( ! in_array( $source, self::SOURCES, true ) ) {
+			throw new \InvalidArgumentException( 'Unknown batch source: ' . $source );
+		}
+		$this->assertUser( $userId );
+		if ( ! in_array( $userId, $this->txUsers, true ) ) {
+			// Only users locked and migrated by this atomicOp(); anyone else would skip the lock and the legacy migration.
+			throw new \LogicException( 'creditWithin() user is not locked by the open transaction.' );
+		}
+		$p = $this->creditParams( $userId, Currency::normalize( $currency ), $this->positive( $amount ), $source, $opts, $this->now() );
+		return $this->doCredit( $p );
+	}
+
+	/** Audit row inside an open atomicOp() transaction. */
+	public function auditWithin( int $actor, string $action, ?int $userId, array $payload ): void {
+		if ( ! $this->inTx ) {
+			throw new \LogicException( 'auditWithin() needs an open ledger transaction.' );
+		}
+		$this->audit( $actor, $action, $userId, $payload, $this->now() );
+	}
+
 	/** True while a ledger transaction is open (used by Migration::ensureUser). */
 	public function inTransaction(): bool {
 		return $this->inTx;
@@ -760,7 +808,8 @@ class Ledger {
 		sort( $userIds );
 
 		$this->store->begin();
-		$this->inTx = true;
+		$this->inTx    = true;
+		$this->txUsers = $userIds;
 		try {
 			foreach ( $userIds as $uid ) {
 				$this->store->lockUser( $uid );
@@ -784,7 +833,8 @@ class Ledger {
 				}
 				unset( $existing['_operation'] );
 				$this->store->rollback(); // Nothing was written; release locks.
-				$this->inTx = false;
+				$this->inTx    = false;
+				$this->txUsers = array();
 				return $existing;
 			}
 			// Legacy TeraWallet balance must become a batch BEFORE the first write for the user,
@@ -795,10 +845,12 @@ class Ledger {
 			$result = $work();
 			$this->store->completeOperation( $key, array( '_operation' => $operation ) + $result );
 			$this->store->commit();
-			$this->inTx = false;
+			$this->inTx    = false;
+			$this->txUsers = array();
 			return $result;
 		} catch ( \Throwable $e ) {
-			$this->inTx = false;
+			$this->inTx    = false;
+			$this->txUsers = array();
 			$this->store->rollback();
 			throw $e;
 		}

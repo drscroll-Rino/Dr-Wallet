@@ -129,6 +129,13 @@ final class SettingsValidator {
 		}
 		$v['dr_wallet_topup_max'] = $tmax->toPlainString();
 
+		$attempts = self::int( self::str( $in, 'code_attempts_max', '10' ), 1 );
+		if ( null === $attempts || $attempts > 1000 ) {
+			$err['code_attempts_max'] = 'Attempts must be a whole number from 1 to 1000.';
+			$attempts                 = 10;
+		}
+		$v['dr_wallet_code_attempts_max'] = $attempts;
+
 		return array(
 			'values' => $v,
 			'errors' => $err,

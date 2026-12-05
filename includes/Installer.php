@@ -10,7 +10,7 @@ namespace DrWallet;
 
 final class Installer {
 
-	const DB_VERSION        = '1';
+	const DB_VERSION        = '2';
 	const DB_VERSION_OPTION = 'dr_wallet_db_version';
 
 	public static function activate(): void {
@@ -46,6 +46,8 @@ final class Installer {
 		$o       = Tables::operations();
 		$w       = Tables::withdrawals();
 		$a       = Tables::audit();
+		$c       = Tables::codes();
+		$cu      = Tables::code_usages();
 
 		// dbDelta is picky: two spaces after PRIMARY KEY, one definition per line.
 		$sql   = array();
@@ -118,6 +120,42 @@ final class Installer {
   PRIMARY KEY  (id),
   KEY user_id (user_id),
   KEY action (action)
+) {$charset};";
+		$sql[] = "CREATE TABLE {$c} (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  code_hash CHAR(64) NOT NULL,
+  type VARCHAR(20) NOT NULL,
+  currency CHAR(3) NULL DEFAULT NULL,
+  value DECIMAL(16,8) NOT NULL DEFAULT 0,
+  discount_kind VARCHAR(8) NULL DEFAULT NULL,
+  max_uses INT(10) UNSIGNED NOT NULL DEFAULT 1,
+  used_count INT(10) UNSIGNED NOT NULL DEFAULT 0,
+  valid_from DATETIME NULL DEFAULT NULL,
+  valid_until DATETIME NULL DEFAULT NULL,
+  locked_user_id BIGINT(20) UNSIGNED NULL DEFAULT NULL,
+  status VARCHAR(12) NOT NULL DEFAULT 'active',
+  created_at DATETIME NOT NULL,
+  created_by BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+  rules LONGTEXT NULL,
+  notes TEXT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY code_hash (code_hash),
+  KEY type_status (type,status)
+) {$charset};";
+		$sql[] = "CREATE TABLE {$cu} (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  code_id BIGINT(20) UNSIGNED NOT NULL,
+  user_id BIGINT(20) UNSIGNED NOT NULL,
+  order_id BIGINT(20) UNSIGNED NULL DEFAULT NULL,
+  amount DECIMAL(16,8) NULL DEFAULT NULL,
+  currency CHAR(3) NULL DEFAULT NULL,
+  kind VARCHAR(24) NOT NULL,
+  created_at DATETIME NOT NULL,
+  idempotency_key VARCHAR(191) NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY idempotency_key (idempotency_key),
+  KEY code_user (code_id,user_id),
+  KEY order_id (order_id)
 ) {$charset};";
 
 		foreach ( $sql as $statement ) {

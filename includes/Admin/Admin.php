@@ -37,6 +37,7 @@ class Admin {
 		foreach ( array( 'adjust', 'settings', 'withdraw', 'migrate', 'reconcile' ) as $a ) {
 			add_action( 'admin_post_dr_wallet_' . $a, array( $this, 'handle_' . $a ) );
 		}
+		$this->codes()->register();
 	}
 
 	public function menu(): void {
@@ -48,6 +49,19 @@ class Admin {
 			self::SLUG,
 			array( $this, 'render' )
 		);
+		if ( $this->hook ) {
+			add_action( 'load-' . $this->hook, array( $this->codes(), 'on_load' ) );
+		}
+	}
+
+	/** @var CodesAdmin|null */
+	private $codes = null;
+
+	private function codes(): CodesAdmin {
+		if ( null === $this->codes ) {
+			$this->codes = new CodesAdmin( Plugin::codes(), array( $this, 'resolveUser' ) );
+		}
+		return $this->codes;
 	}
 
 	public function assets( $hook ): void {
@@ -163,6 +177,7 @@ class Admin {
 			'Choose open or a date.'                                 => __( 'Choose open or a date.', 'dr-wallet' ),
 			'Enter a valid expiry date and time.'                    => __( 'Enter a valid expiry date and time.', 'dr-wallet' ),
 			'The expiry must be in the future.'                      => __( 'The expiry must be in the future.', 'dr-wallet' ),
+			'Attempts must be a whole number from 1 to 1000.'        => __( 'Attempts must be a whole number from 1 to 1000.', 'dr-wallet' ),
 			'Enter valid product or category IDs, or leave the scope empty.' => __( 'Enter valid product or category IDs, or leave the scope empty.', 'dr-wallet' ),
 		);
 		if ( isset( $map[ $msg ] ) ) {
@@ -187,6 +202,7 @@ class Admin {
 			'overview'    => __( 'Overview', 'dr-wallet' ),
 			'customers'   => __( 'Customers', 'dr-wallet' ),
 			'withdrawals' => __( 'Withdrawals', 'dr-wallet' ),
+			'codes'       => __( 'Codes', 'dr-wallet' ),
 			'audit'       => __( 'Audit log', 'dr-wallet' ),
 			'settings'    => __( 'Settings', 'dr-wallet' ),
 		);
@@ -205,6 +221,10 @@ class Admin {
 		$method = 'tab_' . $tab;
 		$this->$method();
 		echo '</div>';
+	}
+
+	private function tab_codes(): void {
+		$this->codes()->render();
 	}
 
 	private function tab_overview(): void {
@@ -494,6 +514,7 @@ class Admin {
 			'withdraw_min'        => Settings::withdraw_min(),
 			'topup_max'           => Settings::topup_max(),
 			'topup_expiry_days'   => (string) Settings::topup_expiry_days(),
+			'code_attempts_max'   => (string) Settings::code_attempts_max(),
 		);
 		$v = function ( $k ) use ( $old, $cur ) {
 			return null !== $old && isset( $old[ $k ] ) && is_scalar( $old[ $k ] ) ? (string) $old[ $k ] : $cur[ $k ];
@@ -575,6 +596,7 @@ class Admin {
 		$row( __( 'Cashback expiry (days, 0 = open)', 'dr-wallet' ), 'cashback_expiry_days', $text( 'cashback_expiry_days' ) );
 		$row( __( 'Refund expiry (days, 0 = open)', 'dr-wallet' ), 'refund_expiry_days', $text( 'refund_expiry_days' ) );
 		$row( __( 'Minimum withdrawal', 'dr-wallet' ), 'withdraw_min', $text( 'withdraw_min' ) );
+		$row( __( 'Failed code attempts allowed (per IP and per user, 15 minutes)', 'dr-wallet' ), 'code_attempts_max', $text( 'code_attempts_max' ), __( 'Default 10.', 'dr-wallet' ) );
 		echo '</div><p><button class="button button-primary">' . esc_html__( 'Save settings', 'dr-wallet' ) . '</button></p></form>';
 		echo '<script>(function(){var m=document.getElementById("drw-manual-rate");if(!m)return;document.querySelectorAll("input[name=rate_source]").forEach(function(r){r.addEventListener("change",function(){m.classList.toggle("drw-hidden",this.value!=="manual"||!this.checked);});});})();</script>';
 

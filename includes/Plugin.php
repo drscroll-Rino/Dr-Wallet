@@ -15,6 +15,8 @@ final class Plugin {
 	private static $store = null;
 	/** @var Checkout|null */
 	private static $checkout = null;
+	/** @var Codes\CodeService|null */
+	private static $codes = null;
 
 	/** Entry point, hooked on plugins_loaded (priority 20, after WooCommerce and TeraWallet have loaded). */
 	public static function boot(): void {
@@ -35,6 +37,7 @@ final class Plugin {
 		add_action( Expiry::HOOK, array( __CLASS__, 'run_expiry' ) );
 		self::checkout()->register();
 		( new Topup( self::ledger() ) )->register();
+		( new Codes\Redeem( self::codes() ) )->register();
 		if ( is_admin() ) {
 			( new Admin\Admin() )->register();
 		}
@@ -74,6 +77,13 @@ final class Plugin {
 			self::$checkout = new Checkout( self::ledger(), self::store() );
 		}
 		return self::$checkout;
+	}
+
+	public static function codes(): Codes\CodeService {
+		if ( null === self::$codes ) {
+			self::$codes = new Codes\CodeService( self::ledger(), new Codes\WpdbCodeStore() );
+		}
+		return self::$codes;
 	}
 
 	public static function migration(): Migration {

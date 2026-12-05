@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - Phase 3 (coupons and gift cards)
+
+- One code system (`dr_wallet_codes`, `dr_wallet_code_usages`, DB version 2): types `wallet_credit` (coupon batch in the code currency), `cart_discount` (cart fee, rules engine) and `gift_card_game` (pending order, details step, consumed on completion).
+- Codes are 160-bit random, stored only as HMAC-SHA256 under the site secret `dr_wallet_code_secret`; plaintext shown once (single notice or one-off CSV for 1-500 codes). Lookup by hash + `hash_equals`.
+- Failed-attempt throttle per IP and per user (`dr_wallet_code_attempts_max`, default 10 / 15 min); one generic "Invalid code" message.
+- Pure, tested: `CodeHasher`, `RateLimiter`/`AttemptThrottle`, `CodeValidity`, `CodeRules`, `DiscountMath`, `GiftCardFlow`; `CodeService` runs every change through the new `Ledger::atomicOp()` (+ `creditWithin`, `auditWithin`), so the migration marker, user locks and idempotency apply.
+- My Account endpoints `dr-wallet-redeem` and `dr-wallet-gift`; admin tab WooCommerce > Dr Wallet > Codes (list, create, batch CSV, enable/disable, limited edit, usage log, audit).
+- Settings: `dr_wallet_code_attempts_max`. Arabic translations for all new strings.
+
 ## Unreleased - Phase 2 (admin panel + top-up gate)
 
 - Fix: every ledger write path now migrates the user's legacy TeraWallet balance first (`Migration::ensureUser`, same transaction, idempotent marker `migration:user:{id}`);

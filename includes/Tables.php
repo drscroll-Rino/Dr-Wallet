@@ -35,6 +35,14 @@ final class Tables {
 		return self::prefix() . 'dr_wallet_audit_log';
 	}
 
+	public static function codes(): string {
+		return self::prefix() . 'dr_wallet_codes';
+	}
+
+	public static function code_usages(): string {
+		return self::prefix() . 'dr_wallet_code_usages';
+	}
+
 	/** TeraWallet ledger table (shared). TeraWallet creates it with base_prefix (network-wide, hence blog_id). */
 	public static function legacy_transactions(): string {
 		global $wpdb;
