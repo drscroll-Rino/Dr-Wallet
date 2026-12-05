@@ -18,7 +18,7 @@ use DrWallet\Tests\Support\Factory;
 use DrWallet\Tests\Support\MemoryUnlockStore;
 use PHPUnit\Framework\TestCase;
 
-/** Parity with the live TeraWallet site: top-up settings, wallet actions, sell content, wallets list. */
+/** Parity with the live legacy wallet site: top-up settings, wallet actions, sell content, wallets list. */
 class ParityTest extends TestCase {
 
 	private function lookup(): callable {

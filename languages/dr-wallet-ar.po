@@ -80,8 +80,8 @@ msgstr ""
 "سينتهي رصيد بقيمة %2$s من محفظتك بتاريخ %3$s.\n"
 "استخدمه قبل ذلك في طلبك القادم من %4$s."
 
-msgid "Dr Wallet is disabled because TeraWallet is still active. Deactivate TeraWallet (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances."
-msgstr "تم تعطيل Dr Wallet لأن TeraWallet ما زال مفعّلًا. عطّل TeraWallet (جداوله محفوظة ويقرؤها Dr Wallet) لتجنب معالجة أرصدة المحفظة مرتين."
+msgid "Dr Wallet is disabled because the legacy wallet plugin is still active. Deactivate it (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances."
+msgstr "تم تعطيل Dr Wallet لأن إضافة المحفظة القديمة ما زالت مفعّلة. عطّلها (جداوله محفوظة ويقرؤها Dr Wallet) لتجنب معالجة أرصدة المحفظة مرتين."
 
 msgid "Dr Wallet requires WooCommerce to be installed and active."
 msgstr "يتطلب Dr Wallet تثبيت ووكومرس وتفعيله."
@@ -437,8 +437,8 @@ msgstr "السعر اليدوي (جنيه لكل 1 دولار)"
 msgid "Legacy balance currency"
 msgstr "عملة الرصيد القديم"
 
-msgid "Currency mirrored into the TeraWallet balance field."
-msgstr "العملة التي تُنسخ إلى حقل رصيد TeraWallet."
+msgid "Currency mirrored into the legacy wallet balance field."
+msgstr "العملة التي تُنسخ إلى حقل رصيد المحفظة القديمة."
 
 msgid "Expiry notice window (hours)"
 msgstr "نافذة تنبيه الانتهاء (ساعات)"
@@ -479,8 +479,8 @@ msgstr "الحد الأدنى للسحب"
 msgid "Save settings"
 msgstr "حفظ الإعدادات"
 
-msgid "Migration from TeraWallet"
-msgstr "الترحيل من TeraWallet"
+msgid "Migration from the legacy wallet"
+msgstr "الترحيل من المحفظة القديمة"
 
 msgid "Take a database backup first. A dry run writes nothing. Apply is safe to repeat: users already migrated are skipped."
 msgstr "خذ نسخة احتياطية من قاعدة البيانات أولًا. المعاينة لا تكتب شيئًا. التنفيذ آمن للتكرار: المستخدمون المرحَّلون يتم تخطيهم."
@@ -2028,8 +2028,8 @@ msgstr "الشورتكود: [dr-wallet-sell-content price=\"5\" currency=\"USD\"
 msgid "Username or email"
 msgstr "اسم المستخدم أو البريد الإلكتروني"
 
-msgid "Remaining = spendable balance now. Total deposits = every credit except the migration of an old balance. Total spent = payments made from the wallet. A user whose old TeraWallet balance is not migrated yet shows 0 until their first wallet operation or the migration."
-msgstr "المتبقي = الرصيد القابل للصرف الآن. إجمالي الإيداعات = كل إضافة عدا ترحيل الرصيد القديم. إجمالي المصروف = المدفوعات من المحفظة. المستخدم الذي لم يُرحَّل رصيده القديم من TeraWallet بعد يظهر صفرًا حتى أول عملية على محفظته أو حتى الترحيل."
+msgid "Remaining = spendable balance now. Total deposits = every credit except the migration of an old balance. Total spent = payments made from the wallet. A user whose old legacy wallet balance is not migrated yet shows 0 until their first wallet operation or the migration."
+msgstr "المتبقي = الرصيد القابل للصرف الآن. إجمالي الإيداعات = كل إضافة عدا ترحيل الرصيد القديم. إجمالي المصروف = المدفوعات من المحفظة. المستخدم الذي لم يُرحَّل رصيده القديم من the legacy wallet بعد يظهر صفرًا حتى أول عملية على محفظته أو حتى الترحيل."
 
 msgid "Username"
 msgstr "اسم المستخدم"
@@ -2101,3 +2101,189 @@ msgstr "المبلغ أقل من الحد الأدنى وهو %s."
 
 msgid "Gateway charge"
 msgstr "رسوم بوابة الدفع"
+
+msgid "A feature switch must be 0 or 1."
+msgstr "قيمة مفتاح الميزة يجب أن تكون 0 أو 1."
+
+msgid "Add a gateway charge line to top-up orders (percentage and fixed amount below)."
+msgstr "أضف بند رسوم بوابة الدفع لطلبات الشحن (النسبة والمبلغ الثابت بالأسفل)."
+
+msgid "Automatic credits and sell content; each one also has its own switch."
+msgstr "الإضافات التلقائية للرصيد وبيع المحتوى؛ ولكل منها مفتاحه الخاص."
+
+msgid "Automatic wallet credits. Each action has its own switch (off by default), an amount, a currency and an expiry; each happens once per user (or per product / day) and writes an audit row. Switch them on in the Features panel above (they also need its \"Wallet actions\" master switch)."
+msgstr "إضافات تلقائية للمحفظة. لكل إجراء مبلغ وعملة وانتهاء، ويحدث مرة واحدة لكل مستخدم (أو منتج / يوم) ويُسجَّل في سجل المراجعة. فعّلها من لوحة الميزات بالأعلى (وتحتاج أيضًا مفتاح \"إجراءات المحفظة\" الرئيسي)."
+
+msgid "Bundles"
+msgstr "الحزم"
+
+msgid "Buy one get one"
+msgstr "اشترِ واحدًا واحصل على آخر"
+
+msgid "Cart total tiers"
+msgstr "شرائح إجمالي السلة"
+
+msgid "Cart-discount codes"
+msgstr "أكواد خصم السلة"
+
+msgid "Codes (master switch)"
+msgstr "الأكواد (المفتاح الرئيسي)"
+
+msgid "Codes are not available right now."
+msgstr "الأكواد غير متاحة حاليًا."
+
+msgid "Codes are switched OFF (Settings > Features). Customers cannot redeem or apply codes and new codes cannot be created. Existing codes are kept; you can still review and disable them."
+msgstr "الأكواد متوقفة (الإعدادات > الميزات). لا يستطيع العملاء استخدام الأكواد ولا يمكن إنشاء أكواد جديدة. الأكواد الحالية محفوظة ويمكنك مراجعتها وتعطيلها."
+
+msgid "Codes are switched off (Settings > Features). No code was created."
+msgstr "الأكواد متوقفة (الإعدادات > الميزات). لم يتم إنشاء أي كود."
+
+msgid "Codes that add credit to the wallet."
+msgstr "أكواد تضيف رصيدًا إلى المحفظة."
+
+msgid "Codes that discount the cart at checkout."
+msgstr "أكواد تخصم من السلة عند الدفع."
+
+msgid "Coupons on top-up"
+msgstr "الكوبونات على الشحن"
+
+msgid "Credit a customer for a product review."
+msgstr "أضف رصيدًا للعميل مقابل تقييم منتج."
+
+msgid "Credit cashback when an order completes."
+msgstr "أضف كاش باك عند اكتمال الطلب."
+
+msgid "Credit every new account once."
+msgstr "أضف رصيدًا لكل حساب جديد مرة واحدة."
+
+msgid "Credit the first page view of each day."
+msgstr "أضف رصيدًا لأول زيارة في كل يوم."
+
+msgid "Customer top-up"
+msgstr "شحن المحفظة من العميل"
+
+msgid "Daily visit reward"
+msgstr "مكافأة الزيارة اليومية"
+
+msgid "Discount by cart subtotal."
+msgstr "خصم حسب إجمالي السلة."
+
+msgid "Email customers before a balance expires."
+msgstr "أرسل بريدًا للعملاء قبل انتهاء الرصيد."
+
+msgid "Expire balances that have an expiry date."
+msgstr "أنهِ الأرصدة التي لها تاريخ انتهاء."
+
+msgid "Fixed price or discount for a set of products."
+msgstr "سعر ثابت أو خصم لمجموعة منتجات."
+
+msgid "Free shipping when the rule matches."
+msgstr "شحن مجاني عند تطابق القاعدة."
+
+msgid "Gift cards"
+msgstr "بطاقات الهدايا"
+
+msgid "Gift cards are not available right now."
+msgstr "بطاقات الهدايا غير متاحة حاليًا."
+
+msgid "Gift codes that create a game order."
+msgstr "أكواد هدايا تنشئ طلب لعبة."
+
+msgid "Integrations"
+msgstr "التكاملات"
+
+msgid "Let balances move from one customer to another."
+msgstr "اسمح بتحويل الرصيد من عميل إلى آخر."
+
+msgid "Let customers request a withdrawal."
+msgstr "اسمح للعملاء بطلب سحب."
+
+msgid "Off: coupons and codes are refused on top-ups. On: the wallet is credited the full amount entered."
+msgstr "متوقف: تُرفض الكوبونات والأكواد على الشحن. مفعّل: تُضاف إلى المحفظة القيمة كاملة كما أدخلها العميل."
+
+msgid "Off: no rule is applied to carts. Rules are kept."
+msgstr "متوقف: لا تُطبَّق أي قاعدة على السلة. القواعد محفوظة."
+
+msgid "Off: the shortcode shows nothing and unlocking is refused. Past unlocks are kept."
+msgstr "متوقف: لا يعرض الشورت كود شيئًا ويُرفض الفتح. عمليات الفتح السابقة محفوظة."
+
+msgid "Old balances are moved automatically in the background, in small batches. It is safe to repeat. The buttons below only report; they never change a balance."
+msgstr "تُنقل الأرصدة القديمة تلقائيًا في الخلفية على دفعات صغيرة، ولا ضرر من التكرار. الأزرار بالأسفل للتقارير فقط ولا تغيّر أي رصيد."
+
+msgid "Partial payment toggle"
+msgstr "خيار الدفع الجزئي"
+
+msgid "Percent or fixed amount off matching products."
+msgstr "نسبة أو مبلغ ثابت خصمًا من المنتجات المطابقة."
+
+msgid "Price breaks by item quantity."
+msgstr "شرائح سعرية حسب الكمية."
+
+msgid "Product review reward"
+msgstr "مكافأة تقييم منتج"
+
+msgid "Redeem page, cart discount codes and gift cards. Off keeps existing codes but stops all use."
+msgstr "صفحة استخدام الكود وأكواد خصم السلة وبطاقات الهدايا. الإيقاف يُبقي الأكواد الحالية لكنه يمنع استخدامها."
+
+msgid "Referral links, cookie and rewards."
+msgstr "روابط الإحالة وملف الارتباط والمكافآت."
+
+msgid "Return cancelled or refunded wallet payments to the wallet."
+msgstr "أعد مدفوعات المحفظة الملغاة أو المستردة إلى المحفظة."
+
+msgid "Sell content shortcode"
+msgstr "شورت كود بيع المحتوى"
+
+msgid "Sell content: action switch"
+msgstr "بيع المحتوى: مفتاح الإجراء"
+
+msgid "Settings were NOT saved."
+msgstr "لم تُحفظ الإعدادات."
+
+msgid "Shortcode: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]hidden content[/dr-wallet-sell-content]. Customers unlock it once with their wallet balance (scoped credit is not spent). Switch it on in the Features panel above."
+msgstr "الشورت كود: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]المحتوى المخفي[/dr-wallet-sell-content]. يفتحه العميل مرة واحدة من رصيد محفظته (الرصيد المخصص لنطاق معيّن لا يُصرف). فعّله من لوحة الميزات بالأعلى."
+
+msgid "Status:"
+msgstr "الحالة:"
+
+msgid "The \"use my wallet balance\" checkbox that covers part of an order (needs wallet payment)."
+msgstr "خانة \"استخدم رصيد محفظتي\" التي تغطي جزءًا من الطلب (تحتاج الدفع من المحفظة)."
+
+msgid "The My Account top-up page (also needs the top-up gate below)."
+msgstr "صفحة الشحن في حسابي (وتحتاج أيضًا بوابة الشحن بالأسفل)."
+
+msgid "The cheapest matching item is free."
+msgstr "أرخص منتج مطابق مجاني."
+
+msgid "The sell content action (needs the master switch and the shortcode switch)."
+msgstr "إجراء بيع المحتوى (يحتاج المفتاح الرئيسي ومفتاح الشورت كود)."
+
+msgid "The signed REST API for the app connector (off by default; routes answer 503 while off)."
+msgstr "واجهة REST الموقّعة لموصّل التطبيق (متوقفة افتراضيًا؛ تردّ المسارات بـ 503 أثناء الإيقاف)."
+
+msgid "The wallet payment method at checkout."
+msgstr "وسيلة الدفع من المحفظة عند الدفع."
+
+msgid "This code type is switched off (Settings > Features). No code was created."
+msgstr "هذا النوع من الأكواد متوقف (الإعدادات > الميزات). لم يتم إنشاء أي كود."
+
+msgid "Top-up"
+msgstr "الشحن"
+
+msgid "Turning a feature off stops it completely. Existing data is kept, never deleted."
+msgstr "إيقاف الميزة يوقفها تمامًا. البيانات الحالية تبقى ولا تُحذف."
+
+msgid "Wallet"
+msgstr "المحفظة"
+
+msgid "Wallet actions (master switch)"
+msgstr "إجراءات المحفظة (المفتاح الرئيسي)"
+
+msgid "Wallet-credit codes"
+msgstr "أكواد رصيد المحفظة"
+
+msgid "finished"
+msgstr "انتهى"
+
+msgid "running in the background"
+msgstr "يعمل في الخلفية"

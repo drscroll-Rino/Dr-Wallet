@@ -133,7 +133,7 @@ Datetimes are ISO 8601 UTC (`...Z`). Currencies are `USD` and `EGP` (always both
 ```
 
 Only current batches are listed (active, not expired, remaining > 0). `scope_summary` is counts only, never product or category lists.
-A customer whose TeraWallet balance has not been migrated yet (`wp dr-wallet migrate`) shows zero until it is.
+A customer whose legacy wallet balance has not been migrated yet (`wp dr-wallet migrate`) shows zero until it is.
 
 ### `GET /me/transactions?user_id=5&page=1&per_page=20` - scope `transactions:read`
 
@@ -230,7 +230,7 @@ Idempotent by withdrawal: repeating the same decision returns the same result; t
 3. **Writes from the app**: may the app write at all (`admin/adjust`, withdrawal decisions), or only read? If only read, we will not issue `admin:write` keys.
    If it may write: which of add / deduct, what limits per request/day, and what `reason` text should customers see?
 4. **Identity**: is a WordPress `user_id` the app's identifier, or does the app need a lookup by email / phone / DrSocial id?
-5. **Transactions**: is the stored `created_at` (site-local or database time, legacy TeraWallet behaviour) acceptable, or do you need UTC with an offset?
+5. **Transactions**: is the stored `created_at` (site-local or database time, legacy behaviour) acceptable, or do you need UTC with an offset?
    Do you need filtering (by date, category) or only paging?
 6. **Balance shape**: are batches (with expiry) enough, or does the app want a flattened "expiring soon" field? Is `scope_summary` counts-only enough?
 7. **Key handling**: one key per environment (staging / production)? Rotation period? How will the secret be delivered (the admin copies it once from the API tab)?

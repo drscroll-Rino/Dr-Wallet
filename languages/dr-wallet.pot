@@ -75,7 +75,7 @@ msgid ""
 "Use it before then on your next order at %4$s."
 msgstr ""
 
-msgid "Dr Wallet is disabled because TeraWallet is still active. Deactivate TeraWallet (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances."
+msgid "Dr Wallet is disabled because the legacy wallet plugin is still active. Deactivate it (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances."
 msgstr ""
 
 msgid "Dr Wallet requires WooCommerce to be installed and active."
@@ -432,7 +432,7 @@ msgstr ""
 msgid "Legacy balance currency"
 msgstr ""
 
-msgid "Currency mirrored into the TeraWallet balance field."
+msgid "Currency mirrored into the legacy wallet balance field."
 msgstr ""
 
 msgid "Expiry notice window (hours)"
@@ -474,7 +474,7 @@ msgstr ""
 msgid "Save settings"
 msgstr ""
 
-msgid "Migration from TeraWallet"
+msgid "Migration from the legacy wallet"
 msgstr ""
 
 msgid "Take a database backup first. A dry run writes nothing. Apply is safe to repeat: users already migrated are skipped."
@@ -2054,7 +2054,7 @@ msgstr ""
 msgid "Username or email"
 msgstr ""
 
-msgid "Remaining = spendable balance now. Total deposits = every credit except the migration of an old balance. Total spent = payments made from the wallet. A user whose old TeraWallet balance is not migrated yet shows 0 until their first wallet operation or the migration."
+msgid "Remaining = spendable balance now. Total deposits = every credit except the migration of an old balance. Total spent = payments made from the wallet. A user whose old legacy wallet balance is not migrated yet shows 0 until their first wallet operation or the migration."
 msgstr ""
 
 msgid "Username"
@@ -2126,4 +2126,190 @@ msgid "The amount is below the minimum of %s."
 msgstr ""
 
 msgid "Gateway charge"
+msgstr ""
+
+msgid "A feature switch must be 0 or 1."
+msgstr ""
+
+msgid "Add a gateway charge line to top-up orders (percentage and fixed amount below)."
+msgstr ""
+
+msgid "Automatic credits and sell content; each one also has its own switch."
+msgstr ""
+
+msgid "Automatic wallet credits. Each action has its own switch (off by default), an amount, a currency and an expiry; each happens once per user (or per product / day) and writes an audit row. Switch them on in the Features panel above (they also need its \"Wallet actions\" master switch)."
+msgstr ""
+
+msgid "Bundles"
+msgstr ""
+
+msgid "Buy one get one"
+msgstr ""
+
+msgid "Cart total tiers"
+msgstr ""
+
+msgid "Cart-discount codes"
+msgstr ""
+
+msgid "Codes (master switch)"
+msgstr ""
+
+msgid "Codes are not available right now."
+msgstr ""
+
+msgid "Codes are switched OFF (Settings > Features). Customers cannot redeem or apply codes and new codes cannot be created. Existing codes are kept; you can still review and disable them."
+msgstr ""
+
+msgid "Codes are switched off (Settings > Features). No code was created."
+msgstr ""
+
+msgid "Codes that add credit to the wallet."
+msgstr ""
+
+msgid "Codes that discount the cart at checkout."
+msgstr ""
+
+msgid "Coupons on top-up"
+msgstr ""
+
+msgid "Credit a customer for a product review."
+msgstr ""
+
+msgid "Credit cashback when an order completes."
+msgstr ""
+
+msgid "Credit every new account once."
+msgstr ""
+
+msgid "Credit the first page view of each day."
+msgstr ""
+
+msgid "Customer top-up"
+msgstr ""
+
+msgid "Daily visit reward"
+msgstr ""
+
+msgid "Discount by cart subtotal."
+msgstr ""
+
+msgid "Email customers before a balance expires."
+msgstr ""
+
+msgid "Expire balances that have an expiry date."
+msgstr ""
+
+msgid "Fixed price or discount for a set of products."
+msgstr ""
+
+msgid "Free shipping when the rule matches."
+msgstr ""
+
+msgid "Gift cards"
+msgstr ""
+
+msgid "Gift cards are not available right now."
+msgstr ""
+
+msgid "Gift codes that create a game order."
+msgstr ""
+
+msgid "Integrations"
+msgstr ""
+
+msgid "Let balances move from one customer to another."
+msgstr ""
+
+msgid "Let customers request a withdrawal."
+msgstr ""
+
+msgid "Off: coupons and codes are refused on top-ups. On: the wallet is credited the full amount entered."
+msgstr ""
+
+msgid "Off: no rule is applied to carts. Rules are kept."
+msgstr ""
+
+msgid "Off: the shortcode shows nothing and unlocking is refused. Past unlocks are kept."
+msgstr ""
+
+msgid "Old balances are moved automatically in the background, in small batches. It is safe to repeat. The buttons below only report; they never change a balance."
+msgstr ""
+
+msgid "Partial payment toggle"
+msgstr ""
+
+msgid "Percent or fixed amount off matching products."
+msgstr ""
+
+msgid "Price breaks by item quantity."
+msgstr ""
+
+msgid "Product review reward"
+msgstr ""
+
+msgid "Redeem page, cart discount codes and gift cards. Off keeps existing codes but stops all use."
+msgstr ""
+
+msgid "Referral links, cookie and rewards."
+msgstr ""
+
+msgid "Return cancelled or refunded wallet payments to the wallet."
+msgstr ""
+
+msgid "Sell content shortcode"
+msgstr ""
+
+msgid "Sell content: action switch"
+msgstr ""
+
+msgid "Settings were NOT saved."
+msgstr ""
+
+msgid "Shortcode: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]hidden content[/dr-wallet-sell-content]. Customers unlock it once with their wallet balance (scoped credit is not spent). Switch it on in the Features panel above."
+msgstr ""
+
+msgid "Status:"
+msgstr ""
+
+msgid "The \"use my wallet balance\" checkbox that covers part of an order (needs wallet payment)."
+msgstr ""
+
+msgid "The My Account top-up page (also needs the top-up gate below)."
+msgstr ""
+
+msgid "The cheapest matching item is free."
+msgstr ""
+
+msgid "The sell content action (needs the master switch and the shortcode switch)."
+msgstr ""
+
+msgid "The signed REST API for the app connector (off by default; routes answer 503 while off)."
+msgstr ""
+
+msgid "The wallet payment method at checkout."
+msgstr ""
+
+msgid "This code type is switched off (Settings > Features). No code was created."
+msgstr ""
+
+msgid "Top-up"
+msgstr ""
+
+msgid "Turning a feature off stops it completely. Existing data is kept, never deleted."
+msgstr ""
+
+msgid "Wallet"
+msgstr ""
+
+msgid "Wallet actions (master switch)"
+msgstr ""
+
+msgid "Wallet-credit codes"
+msgstr ""
+
+msgid "finished"
+msgstr ""
+
+msgid "running in the background"
 msgstr ""

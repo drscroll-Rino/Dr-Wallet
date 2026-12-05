@@ -1,15 +1,15 @@
 # Dr Wallet
 
-WordPress / WooCommerce wallet plugin that replaces TeraWallet. It reads and keeps writing the
-existing TeraWallet tables, so no history is lost, and adds a batch-based, two-currency (USD / EGP) balance.
+WordPress / WooCommerce wallet plugin that replaces the legacy wallet plugin. It reads and keeps writing the
+existing legacy wallet tables, so no history is lost, and adds a batch-based, two-currency (USD / EGP) balance.
 
 **Status: Phase 5 (application bridge).** The `dr-wallet/v1` REST API for the DrSocial app exists as a DRAFT (`docs/api.md`) and is off by default.
 
 ## Requirements
 
 - PHP 7.4+, WordPress 6.4+, WooCommerce 8.0+ (HPOS compatible)
-- The TeraWallet tables (`{prefix}woo_wallet_transactions`) must exist; Dr Wallet never creates, alters or drops them.
-- TeraWallet must be **deactivated** before Dr Wallet runs: while it is active Dr Wallet shows an admin notice
+- The legacy wallet tables (`{prefix}woo_wallet_transactions`) must exist; Dr Wallet never creates, alters or drops them.
+- The legacy wallet plugin must be **deactivated** before Dr Wallet runs: while it is active Dr Wallet shows an admin notice
   and does nothing, so balances are never double-processed.
 
 ## How it works
@@ -54,10 +54,30 @@ WP-Cron `dr_wallet_expiry_tick` (hourly): due batches get remaining 0 / status `
 and the mirror is refreshed (idempotent per batch). Customers get one email per batch inside `dr_wallet_expiry_notice_hours` (default 48);
 disable with feature `expiry_notice`. All datetimes are stored in UTC.
 
-### Feature toggles
-Option `dr_wallet_features`: `topup` (default **off**), `wallet_payment`, `cashback`, `refunds`, `transfers`, `withdrawals`, `expiry`, `expiry_notice`.
-Defaults: on for `wallet_payment`, `refunds`, `expiry`, `expiry_notice`; off for `topup`, `cashback`, `transfers`, `withdrawals`.
-A disabled feature makes its ledger operation throw `FeatureDisabled` and the hooks do nothing. Phase 2 adds the UI.
+### Feature switches
+Settings > Features is one grouped panel with every on/off switch (stored in option `dr_wallet_features`, plus the per-action options and `dr_wallet_rule_types`). Switching off stops the feature completely: no UI, no hooks acting, no new writes. **Existing data is always kept**, never deleted. The state is read on every request, so a change applies at once.
+
+| Switch | Default | When off |
+|---|---|---|
+| `wallet_payment` | on | Wallet payment method hidden and refused; partial payment also stops. |
+| `partial_payment` | on | No "use my wallet balance" checkbox and no wallet fee; wallet works only as full payment through the gateway (if `wallet_payment` is on). |
+| `cashback` | off | No cashback on completed orders. |
+| `refunds` | on | Cancelled/refunded wallet payments are not returned automatically (an order note says so). |
+| `transfers` | off | Transfers refused. |
+| `withdrawals` | off | Withdrawal requests refused. |
+| `expiry` / `expiry_notice` | on / on | Batches do not expire / no notice emails. |
+| `topup` | off | Top-up page hidden and refused. |
+| `topup_gateway_charge` | off | No gateway charge line on new top-up orders. |
+| `topup_coupons` | off | Coupons and codes refused on top-up carts (on: the wallet is credited the full entered amount). |
+| `codes` | on | Master: redeem page hidden and refused, codes not applied at checkout, gift cards unavailable, no new codes can be created. Existing codes stay in the Codes tab, where you can still review and disable them. |
+| `codes_wallet_credit` / `codes_cart_discount` / `codes_gift_cards` | on | Only that code type is refused (answers like an unknown code) / not applied / the gift order path is closed. All need `codes`. |
+| `actions` | on | Master for automatic credits and sell content. |
+| action switches `signup`, `review`, `visit`, `referral`, `sell` | off | That action pays nothing. Referral cookie capture, rewards and the My Account referral box need `actions` and the referral switch. |
+| `sell_content` | on | `[dr-wallet-sell-content]` renders nothing for everyone, nothing can be unlocked. Needs `actions` and the sell action switch as well. Past unlocks are kept. |
+| `discount_rules` and each rule type | on | No rule (or no rule of that type) is applied to carts; rules are kept. |
+| `api` | off | Every `dr-wallet/v1` route answers 503. |
+
+The Wallets tab (admin view) and the migration reports are not features and are always available to shop managers. An order that already consumed a code before the switch was turned off still finishes normally (use is consumed or released).
 
 ### Cashback
 `dr_wallet_cashback_type` (`percent`|`fixed`), `dr_wallet_cashback_value`, `dr_wallet_cashback_max` (0 = no cap),
@@ -165,16 +185,14 @@ Secrets: the table `dr_wallet_api_keys` stores only a random per-key salt. The s
 option `dr_wallet_api_secret` (created at runtime, not autoloaded), unless the constant `DR_WALLET_API_SECRET` is defined in `wp-config.php`; the constant takes precedence and keeps the secret out of database backups. To move an existing site, copy the current option value into the constant **before** deploying, otherwise every key stops verifying. Without the constant, back up the option with the database: without it no key verifies and new keys must be issued.
 API writes are audited with the actor `api:{key_id}` (numeric actor 0).
 
-## Migration from TeraWallet
+## Migration from the legacy wallet
 
-1. Take a DB backup. Keep TeraWallet **active** until step 4 only if you need it; it must be deactivated before Dr Wallet processes anything.
-2. Activate Dr Wallet (creates its own tables only).
-3. Preview: `wp dr-wallet migrate --dry-run` (default; writes nothing). Check users scanned, to migrate, totals, drift.
-4. Deactivate TeraWallet, then apply: `wp dr-wallet migrate --apply`. Safe to re-run: users with an existing `migration:user:{id}` operation are skipped.
-5. Verify: `wp dr-wallet reconcile` lists users whose `_current_woo_wallet_balance` differs from their batch total. It never auto-adjusts.
+1. Take a DB backup, then deactivate the legacy wallet plugin (Dr Wallet does nothing while it is active) and activate Dr Wallet (creates its own tables only).
+2. Migration runs by itself: a background (cron) job moves users that still hold a legacy balance, 100 per batch, one minute apart, until none is left. Safe to repeat: users with an existing `migration:user:{id}` operation are skipped.
+3. To follow it: `wp dr-wallet migrate --dry-run` (writes nothing) or the Dry run button in Settings > Migration; `wp dr-wallet reconcile` lists users whose `_current_woo_wallet_balance` differs from their batch total. Reports never adjust anything. (`wp dr-wallet migrate --apply` stays available but is not needed.)
 
 Each migrated user gets ONE open, unscoped `legacy_migration` batch in the legacy currency. No `woo_wallet_transactions` row is written for the
-migration (TeraWallet's history already contains it; a row would double count).
+migration (the legacy wallet's history already contains it; a row would double count).
 
 ### Legacy mirror currency rule
 After every wallet change Dr Wallet sets user meta `_current_woo_wallet_balance` to the sum of the user's balances **in the legacy currency**
@@ -221,15 +239,14 @@ internals because their function/option names were not confirmed. On a site with
 hook the filter (e.g. `add_filter( 'dr_wallet_fox_currencies', fn() => array( 'EGP' => '1', 'USD' => '0.02' ) );`) or implement `readFromPlugin()`; check the
 Settings tab shows the same USD→EGP rate as FOX's own settings, and that the semantics (rate relative to which base) match. Until then `fox` falls back to manual.
 
-### Running the migration from the admin
-1. Back up the database. Make sure TeraWallet is deactivated (Dr Wallet does nothing while it is active).
-2. Settings > Migration > **Dry run**: read users scanned / to migrate / amount / already migrated / drift. Nothing is written.
-3. Tick the confirmation box and press **Apply** (safe to repeat). **Reconcile** lists users whose legacy balance field differs from their batches (report only).
-4. Every wallet write also migrates that user's legacy balance first (`Migration::ensureUser`, same transaction), so an early write can never overwrite
+### Migration in the admin
+1. The migration runs automatically in the background (WP-Cron). Settings > Migration shows its status.
+2. **Dry run** reads users scanned / to migrate / amount / already migrated / drift and writes nothing. **Reconcile** lists users whose legacy balance field differs from their batches (report only).
+3. Every wallet write also migrates that user's legacy balance first (`Migration::ensureUser`, same transaction), so an early write can never overwrite
    or double count a legacy balance. A user who already had batches but no migration marker (written by Phase 1 code before this fix) is reported as
    "skipped (already has batches)" and never re-migrated from the mirror; review those by hand.
 
-## Parity with the live TeraWallet site
+## Parity with the live legacy wallet site
 
 ### Top-up settings (Settings > Top-up gate)
 - **Minimum / maximum** (`dr_wallet_topup_min` default `1`, `dr_wallet_topup_max` default `100000`): same number in every currency (no conversion), min must be <= max, enforced on submit.
@@ -275,7 +292,7 @@ Administrators (`manage_woocommerce`) see the content free; one audit row `sell_
 WooCommerce > Dr Wallet > Wallets: read-only, capability checked, 50 per page, search by username/email, sort by remaining USD or EGP. Wallet users = anyone with a batch or a ledger row.
 Remaining = active unexpired batches per currency. **Total deposits** = credit rows of `woo_wallet_transactions` (every source) except mode `wallet_migration`; **total spent** = debit rows with mode `wallet_payment`;
 both per currency from one grouped query on the page's user ids (columns found with `SHOW COLUMNS`; without a `mode` column they fall back to the batches table without `legacy_migration` and to spend usages).
-Native TeraWallet rows have no mode, so old TeraWallet debits are not in "spent". Status: **Active** = some spendable balance, else **Empty**. A user whose legacy balance is not yet migrated shows 0 remaining.
+Native legacy wallet rows have no mode, so old legacy wallet debits are not in "spent". Status: **Active** = some spendable balance, else **Empty**. A user whose legacy balance is not yet migrated shows 0 remaining.
 
 ## Development
 
@@ -291,8 +308,8 @@ The ledger logic is tested against an in-memory `BatchStore`; the `WpdbStore` an
 - Parity features: gateway filtering on the real order-pay page, coupon refusal in a real cart (a fee-only top-up order has no line items, so WooCommerce coupons discount nothing on it; the guard and the full-amount credit are in place for carts/orders that do carry a discount), cookies on real traffic, shortcode rendering and the Wallets queries on real MySQL are not covered by automated tests; the decisions, keys, validation and ledger operations are.
 
 - `WpdbStore`, the DB transaction/locking behaviour and the WooCommerce checkout/gateway code are not covered by automated tests.
-- The `woo_wallet_transactions` columns are discovered at runtime (`SHOW COLUMNS`) and unknown columns are skipped; TeraWallet's
-  `transaction_meta` table is never written. Verify the history page of your TeraWallet version shows the new rows.
+- The `woo_wallet_transactions` columns are discovered at runtime (`SHOW COLUMNS`) and unknown columns are skipped; the legacy wallet's
+  `transaction_meta` table is never written. Verify the history page of your legacy wallet version shows the new rows.
 - Checkout fee base excludes taxes (the negative fee is non-taxable); tax on a partially wallet-paid order is paid with the other gateway.
 - A wallet spend can fail if the allocated batch changed between checkout and payment; the order is then put on hold with a note.
 - Cancel/refund returns the wallet part in the original batch currency as a new batch; WooCommerce partial refund objects are not handled yet.

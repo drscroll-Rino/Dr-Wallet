@@ -1,7 +1,7 @@
 <?php
 /**
  * Activation / deactivation / schema. Creates OUR tables only (never touches
- * the TeraWallet tables).
+ * the legacy wallet tables).
  *
  * @package DrWallet
  */
@@ -25,6 +25,7 @@ final class Installer {
 
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( Expiry::HOOK );
+		wp_clear_scheduled_hook( Plugin::MIGRATION_HOOK );
 	}
 
 	/** Run on plugins_loaded so updates and manual file drops self-heal. */

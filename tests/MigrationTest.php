@@ -48,7 +48,7 @@ class MigrationTest extends TestCase {
 		}
 		$this->assertSame( '100.00', $f->ledger->balance( 1, 'USD' )->toDecimalString( 2 ) );
 		$this->assertSame( '25.50', $f->ledger->balance( 3, 'USD' )->toDecimalString( 2 ) );
-		$this->assertSame( array(), $f->store->transactions ); // TeraWallet history already has these, no double count.
+		$this->assertSame( array(), $f->store->transactions ); // legacy wallet history already has these, no double count.
 		$this->assertSame( array( 'credit_legacy_migration', 'credit_legacy_migration' ), array_column( $f->store->audit, 'action' ) );
 		$this->assertSame( '25.5', $f->store->meta[3] );
 		$this->assertArrayHasKey( 'migration:user:3', $f->store->operations );
@@ -104,5 +104,21 @@ class MigrationTest extends TestCase {
 		$this->assertSame( array( 'EGP' => '500.00' ), $r['totals'] );
 		$this->assertSame( '500.00', $f->ledger->balance( 1, 'EGP' )->toDecimalString( 2 ) );
 		$this->assertSame( '500', $f->store->meta[1] );
+	}
+
+	public function test_batches_finish_in_several_runs_and_are_idempotent() {
+		$f = new Factory();
+		$f->store->meta = array( 1 => '10', 2 => '20', 3 => '30' );
+		$m  = new Migration( $f->ledger, $f->store );
+		$r1 = $m->run( false, 2 );
+		$this->assertSame( 2, $r1['migrated'] );
+		$this->assertTrue( $r1['more'] );
+		$r2 = $m->run( false, 2 );
+		$this->assertSame( 1, $r2['migrated'] );
+		$this->assertFalse( $r2['more'] );
+		$r3 = $m->run( false, 2 );
+		$this->assertSame( 0, $r3['migrated'] );
+		$this->assertFalse( $r3['more'] );
+		$this->assertCount( 3, $f->store->batches );
 	}
 }

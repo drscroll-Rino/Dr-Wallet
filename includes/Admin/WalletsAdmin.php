@@ -52,7 +52,7 @@ class WalletsAdmin {
 			echo '<input type="hidden" name="wsort" value="' . esc_attr( $sort['key'] ) . '" />';
 		}
 		echo '<input type="text" name="wq" value="' . esc_attr( $q ) . '" placeholder="' . esc_attr__( 'Username or email', 'dr-wallet' ) . '" /> <button class="button">' . esc_html__( 'Search', 'dr-wallet' ) . '</button></form>';
-		echo '<p class="description">' . esc_html__( 'Remaining = spendable balance now. Total deposits = every credit except the migration of an old balance. Total spent = payments made from the wallet. A user whose old TeraWallet balance is not migrated yet shows 0 until their first wallet operation or the migration.', 'dr-wallet' ) . '</p></div>';
+		echo '<p class="description">' . esc_html__( 'Remaining = spendable balance now. Total deposits = every credit except the migration of an old balance. Total spent = payments made from the wallet. A user whose old legacy wallet balance is not migrated yet shows 0 until their first wallet operation or the migration.', 'dr-wallet' ) . '</p></div>';
 
 		echo '<table class="widefat striped drw-table"><thead><tr>'
 			. '<th>' . esc_html__( 'Username', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Email', 'dr-wallet' ) . '</th>'
@@ -190,7 +190,7 @@ class WalletsAdmin {
 		return $out;
 	}
 
-	/** @return string[] Column names of the TeraWallet ledger table (SHOW COLUMNS), empty when it is missing. */
+	/** @return string[] Column names of the legacy wallet ledger table (SHOW COLUMNS), empty when it is missing. */
 	private function legacy_columns(): array {
 		$cols = $this->db()->get_col( 'SHOW COLUMNS FROM ' . Tables::legacy_transactions(), 0 );
 		return is_array( $cols ) ? array_map( 'strval', $cols ) : array();

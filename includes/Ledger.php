@@ -771,7 +771,7 @@ class Ledger {
 	}
 
 	/**
-	 * Make sure the user's legacy TeraWallet balance is migrated (idempotent).
+	 * Make sure the user's legacy balance is migrated (idempotent).
 	 * Inside a ledger transaction it joins it; otherwise it runs its own atomic operation
 	 * under key `migration:user:{id}`. Prefer Migration::ensureUser().
 	 *
@@ -832,7 +832,7 @@ class Ledger {
 				$balance,
 				'legacy_migration',
 				array(
-					'details'          => 'Migrated from TeraWallet',
+					'details'          => 'Migrated from the legacy wallet',
 					'skip_transaction' => true,
 					'actor_id'         => 0,
 				),
@@ -889,7 +889,7 @@ class Ledger {
 				$this->txUsers = array();
 				return $existing;
 			}
-			// Legacy TeraWallet balance must become a batch BEFORE the first write for the user,
+			// Legacy legacy wallet balance must become a batch BEFORE the first write for the user,
 			// otherwise the mirror overwrite would lose it (and a later migration would double count).
 			foreach ( $userIds as $uid ) {
 				$this->migrateLegacyInTx( $uid, $now );
