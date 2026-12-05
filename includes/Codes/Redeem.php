@@ -406,8 +406,10 @@ class Redeem {
 		if ( ! empty( $existing ) ) {
 			return (int) $existing[0];
 		}
-		$product = wc_get_product( (int) $code['rules']['product_id'] );
-		if ( ! $product || 'publish' !== $product->get_status() ) {
+		// A chosen variation wins; older codes only have product_id. Stock is deliberately not checked (the total is 0).
+		$product = wc_get_product( GiftProduct::targetId( $code['rules'] ) );
+		$parent  = ( $product && $product->get_parent_id() > 0 ) ? wc_get_product( $product->get_parent_id() ) : null;
+		if ( ! $product || 'publish' !== $product->get_status() || ( $product->get_parent_id() > 0 && ( ! $parent || 'publish' !== $parent->get_status() ) ) ) {
 			throw new \RuntimeException( 'Gift card product is unavailable.' );
 		}
 		$order = wc_create_order( array( 'customer_id' => $uid, 'status' => 'pending', 'created_via' => 'dr-wallet-gift' ) );

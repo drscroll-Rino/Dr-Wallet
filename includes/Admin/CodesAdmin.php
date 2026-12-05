@@ -14,6 +14,7 @@ namespace DrWallet\Admin;
 
 use DrWallet\Codes\CodeRules;
 use DrWallet\Codes\CodeService;
+use DrWallet\Codes\GiftProduct;
 use DrWallet\Currency;
 use DrWallet\FeatureGate;
 use DrWallet\Features;
@@ -35,6 +36,8 @@ class CodesAdmin {
 	private static $errors = array();
 	/** @var array Posted input to refill the form after an error. */
 	private static $old = array();
+	/** @var string[] Field errors by form field name, shown under the field. */
+	private static $fieldErrors = array();
 
 	public function __construct( CodeService $svc, callable $resolveUser ) {
 		$this->svc         = $svc;
@@ -44,6 +47,7 @@ class CodesAdmin {
 	public function register(): void {
 		add_action( 'admin_post_dr_wallet_code_toggle', array( $this, 'handle_toggle' ) );
 		add_action( 'admin_post_dr_wallet_code_edit', array( $this, 'handle_edit' ) );
+		add_action( 'wp_ajax_dr_wallet_gift_product', array( $this, 'ajax_gift_product' ) );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -130,6 +134,10 @@ class CodesAdmin {
 			'The expiry must be after the start date.'                    => __( 'The expiry must be after the start date.', 'dr-wallet' ),
 			'Choose an existing customer.'                                => __( 'Choose an existing customer.', 'dr-wallet' ),
 			'A gift card needs a product.'                                => __( 'A gift card needs a product.', 'dr-wallet' ),
+			'The chosen product was not found.'                           => __( 'The chosen product was not found.', 'dr-wallet' ),
+			'The chosen product is not published.'                        => __( 'The chosen product is not published.', 'dr-wallet' ),
+			'Choose a specific variation of this product.'                => __( 'Choose a specific variation of this product.', 'dr-wallet' ),
+			'This product type cannot be used for a gift card.'           => __( 'This product type cannot be used for a gift card.', 'dr-wallet' ),
 			'Choose product groups and define them.'                      => __( 'Choose product groups and define them.', 'dr-wallet' ),
 			'List at least one ID for the chosen restriction.'            => __( 'List at least one ID for the chosen restriction.', 'dr-wallet' ),
 			'Enter the order number (1 or more).'                         => __( 'Enter the order number (1 or more).', 'dr-wallet' ),
@@ -165,7 +173,10 @@ class CodesAdmin {
 		if ( isset( $_POST['notes'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$raw['notes'] = sanitize_textarea_field( wp_unslash( $_POST['notes'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		}
-		self::$old = $raw;
+		self::$old = $raw; // The form is refilled with everything that was typed, even fields the type ignores.
+
+		// Only the fields of the chosen type count; a hidden field of another type can never change the result.
+		$raw = CodeFormFields::filter( $this->s( $raw, 'type' ), $this->s( $raw, 'discount_kind' ), $raw );
 
 		$token = isset( $raw['token'] ) ? sanitize_key( $raw['token'] ) : '';
 		if ( '' === $token || get_transient( 'dr_wallet_codetoken_' . $token ) ) {
@@ -200,10 +211,20 @@ class CodesAdmin {
 				'order_rule'           => $this->s( $raw, 'order_rule' ),
 				'nth'                  => $this->s( $raw, 'nth', '0' ),
 				'ordinals'             => CodeRules::parseList( $this->s( $raw, 'ordinals' ) ),
-				'product_id'           => $this->s( $raw, 'product_id', '0' ),
+				'product_id'           => 0,
+				'variation_id'         => 0,
 			),
 		);
 		$errors = array();
+		if ( 'gift_card_game' === $in['type'] ) {
+			$gift = GiftProduct::resolve( GiftProduct::parsePicker( isset( $raw['product_id'] ) ? $raw['product_id'] : '' ), $this->giftInfo( GiftProduct::parsePicker( isset( $raw['product_id'] ) ? $raw['product_id'] : '' ) ) );
+			if ( ! empty( $gift['errors'] ) ) {
+				self::$fieldErrors['product_id'] = $this->tr( $gift['errors'][0] );
+				$errors[]                        = $gift['errors'][0];
+			}
+			$in['rules']['product_id']   = $gift['product_id'];
+			$in['rules']['variation_id'] = $gift['variation_id'];
+		}
 		if ( ! FeatureGate::codesAllowed( Features::all(), $in['type'] ) && FeatureGate::codesAllowed( Features::all() ) ) {
 			self::$errors[] = __( 'This code type is switched off (Settings > Features). No code was created.', 'dr-wallet' );
 			return;

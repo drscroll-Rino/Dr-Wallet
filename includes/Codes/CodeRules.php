@@ -5,7 +5,8 @@
  * Keys (all optional): batch_expiry_days, usage_limit_per_user, target (cart|product),
  * apply_to (all|categories|products|groups), mode (include|exclude), ids (int[] ; group names for `groups`),
  * groups (name => product ids), min_amount, max_amount, min_items, max_items,
- * order_rule (any|nth_order|specific_orders), nth, ordinals, product_id (gift cards).
+ * order_rule (any|nth_order|specific_orders), nth, ordinals, product_id + variation_id (gift cards; variation_id 0 = plain
+ * product, and codes made before it existed have none).
  *
  * @package DrWallet
  */
