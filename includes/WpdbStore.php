@@ -1,0 +1,281 @@
+<?php
+/**
+ * $wpdb implementation of BatchStore.
+ *
+ * Rules: every value goes through $wpdb->prepare() / $wpdb->insert() / ->update();
+ * table names come from Tables (which derive from $wpdb->prefix). The TeraWallet
+ * table is only INSERTed into; its column set is discovered once with SHOW COLUMNS
+ * and our row is trimmed/mapped to what exists. TeraWallet's transaction_meta table
+ * is deliberately never written.
+ *
+ * @package DrWallet
+ */
+
+namespace DrWallet;
+
+class WpdbStore implements BatchStore {
+
+	const MIRROR_META = '_current_woo_wallet_balance';
+
+	/** @var bool */
+	private $inTx = false;
+
+	/** @var int[] Users whose mirror meta was touched in the open transaction. */
+	private $touched = array();
+
+	/** @var string[]|null Cached column names of woo_wallet_transactions. */
+	private $legacyColumns = null;
+
+	private function db(): \wpdb {
+		global $wpdb;
+		return $wpdb;
+	}
+
+	private function fail( string $what ): void {
+		throw new \RuntimeException( 'Dr Wallet database error (' . $what . '): ' . $this->db()->last_error );
+	}
+
+	public function begin(): void {
+		if ( false === $this->db()->query( 'START TRANSACTION' ) ) {
+			$this->fail( 'begin' );
+		}
+		$this->inTx    = true;
+		$this->touched = array();
+	}
+
+	public function commit(): void {
+		$this->inTx = false;
+		if ( false === $this->db()->query( 'COMMIT' ) ) {
+			$this->fail( 'commit' );
+		}
+		$this->touched = array();
+	}
+
+	public function rollback(): void {
+		$this->inTx = false;
+		$this->db()->query( 'ROLLBACK' );
+		// update_user_meta wrote to the object cache; drop what the rolled-back transaction cached.
+		foreach ( $this->touched as $uid ) {
+			wp_cache_delete( $uid, 'user_meta' );
+		}
+		$this->touched = array();
+	}
+
+	public function lockUser( int $userId ): void {
+		$db = $this->db();
+		$db->get_col( $db->prepare( 'SELECT id FROM ' . Tables::batches() . ' WHERE user_id = %d FOR UPDATE', $userId ) );
+		if ( '' !== $db->last_error ) {
+			$this->fail( 'lock' );
+		}
+	}
+
+	public function findOperation( string $key ): ?array {
+		$db  = $this->db();
+		$row = $db->get_var( $db->prepare( 'SELECT payload FROM ' . Tables::operations() . ' WHERE idempotency_key = %s FOR UPDATE', $key ) );
+		if ( null === $row ) {
+			return null;
+		}
+		$decoded = json_decode( (string) $row, true );
+		return is_array( $decoded ) ? $decoded : array();
+	}
+
+	public function reserveOperation( string $key, string $operation, int $userId, string $now ): bool {
+		$db   = $this->db();
+		$rows = $db->query(
+			$db->prepare(
+				'INSERT IGNORE INTO ' . Tables::operations() . ' (idempotency_key, operation, user_id, payload, created_at) VALUES (%s, %s, %d, %s, %s)',
+				$key,
+				$operation,
+				$userId,
+				'',
+				$now
+			)
+		);
+		if ( false === $rows ) {
+			$this->fail( 'reserve' );
+		}
+		return $rows > 0;
+	}
+
+	public function completeOperation( string $key, array $result ): void {
+		$ok = $this->db()->update( Tables::operations(), array( 'payload' => wp_json_encode( $result ) ), array( 'idempotency_key' => $key ) );
+		if ( false === $ok ) {
+			$this->fail( 'complete operation' );
+		}
+	}
+
+	public function getBatch( int $id ): ?array {
+		$db  = $this->db();
+		$row = $db->get_row( $db->prepare( 'SELECT * FROM ' . Tables::batches() . ' WHERE id = %d' . ( $this->inTx ? ' FOR UPDATE' : '' ), $id ), ARRAY_A );
+		return $row ? $this->batch( $row ) : null;
+	}
+
+	public function activeBatches( int $userId, ?string $currency, string $now ): array {
+		$db   = $this->db();
+		$lock = $this->inTx ? ' FOR UPDATE' : '';
+		$base = 'SELECT * FROM ' . Tables::batches() . ' WHERE user_id = %d AND status = %s AND remaining > 0 AND (expires_at IS NULL OR expires_at > %s)';
+		if ( null === $currency ) {
+			$sql = $db->prepare( $base . ' ORDER BY id ASC' . $lock, $userId, 'active', $now );
+		} else {
+			$sql = $db->prepare( $base . ' AND currency = %s ORDER BY id ASC' . $lock, $userId, 'active', $now, $currency );
+		}
+		return array_map( array( $this, 'batch' ), (array) $db->get_results( $sql, ARRAY_A ) );
+	}
+
+	public function insertBatch( array $data ): int {
+		$data['scope'] = Scope::encode( $data['scope'] );
+		if ( false === $this->db()->insert( Tables::batches(), $data ) ) {
+			$this->fail( 'insert batch' );
+		}
+		return (int) $this->db()->insert_id;
+	}
+
+	public function updateBatch( int $id, string $remaining, string $status ): void {
+		$ok = $this->db()->update(
+			Tables::batches(),
+			array(
+				'remaining' => $remaining,
+				'status'    => $status,
+			),
+			array( 'id' => $id ),
+			array( '%s', '%s' ),
+			array( '%d' )
+		);
+		if ( false === $ok ) {
+			$this->fail( 'update batch' );
+		}
+	}
+
+	public function insertUsage( array $data ): int {
+		if ( false === $this->db()->insert( Tables::usages(), $data ) ) {
+			$this->fail( 'insert usage' );
+		}
+		return (int) $this->db()->insert_id;
+	}
+
+	public function insertTransaction( array $data ): int {
+		$cols = $this->legacy_columns();
+		if ( ! in_array( 'category', $cols, true ) && in_array( 'type', $cols, true ) ) {
+			$data['type'] = $data['category']; // Older TeraWallet schema names it `type`.
+		}
+		$data['blog_id'] = get_current_blog_id();
+		$data['deleted'] = 0;
+		$row             = array_intersect_key( $data, array_flip( $cols ) );
+		if ( false === $this->db()->insert( Tables::legacy_transactions(), $row ) ) {
+			$this->fail( 'insert transaction' );
+		}
+		return (int) $this->db()->insert_id;
+	}
+
+	public function dueBatches( string $now, int $limit ): array {
+		$db = $this->db();
+		$sql = $db->prepare(
+			'SELECT * FROM ' . Tables::batches() . ' WHERE status = %s AND expires_at IS NOT NULL AND expires_at <= %s ORDER BY id ASC LIMIT %d',
+			'active',
+			$now,
+			$limit
+		);
+		return array_map( array( $this, 'batch' ), (array) $db->get_results( $sql, ARRAY_A ) );
+	}
+
+	public function batchesToNotify( string $now, string $until, int $limit ): array {
+		$db  = $this->db();
+		$sql = $db->prepare(
+			'SELECT * FROM ' . Tables::batches() . ' WHERE status = %s AND remaining > 0 AND expiry_notified_at IS NULL AND expires_at > %s AND expires_at <= %s ORDER BY expires_at ASC, id ASC LIMIT %d',
+			'active',
+			$now,
+			$until,
+			$limit
+		);
+		return array_map( array( $this, 'batch' ), (array) $db->get_results( $sql, ARRAY_A ) );
+	}
+
+	public function markNotified( int $batchId, string $now ): void {
+		$ok = $this->db()->update( Tables::batches(), array( 'expiry_notified_at' => $now ), array( 'id' => $batchId ), array( '%s' ), array( '%d' ) );
+		if ( false === $ok ) {
+			$this->fail( 'mark notified' );
+		}
+	}
+
+	public function insertWithdrawal( array $data ): int {
+		if ( false === $this->db()->insert( Tables::withdrawals(), $data ) ) {
+			$this->fail( 'insert withdrawal' );
+		}
+		return (int) $this->db()->insert_id;
+	}
+
+	public function getWithdrawal( int $id, bool $forUpdate ): ?array {
+		$db  = $this->db();
+		$row = $db->get_row( $db->prepare( 'SELECT * FROM ' . Tables::withdrawals() . ' WHERE id = %d' . ( $forUpdate ? ' FOR UPDATE' : '' ), $id ), ARRAY_A );
+		return $row ? $row : null;
+	}
+
+	public function updateWithdrawal( int $id, array $fields ): void {
+		if ( false === $this->db()->update( Tables::withdrawals(), $fields, array( 'id' => $id ), null, array( '%d' ) ) ) {
+			$this->fail( 'update withdrawal' );
+		}
+	}
+
+	public function setMirror( int $userId, string $value ): void {
+		update_user_meta( $userId, self::MIRROR_META, $value );
+		$this->touched[] = $userId;
+	}
+
+	public function getMirror( int $userId ): ?string {
+		$v = get_user_meta( $userId, self::MIRROR_META, true );
+		return ( '' === $v || false === $v ) ? null : (string) $v;
+	}
+
+	public function insertAudit( array $row ): void {
+		$row['payload'] = wp_json_encode( $row['payload'] );
+		$row['ip']      = Util::client_ip();
+		if ( false === $this->db()->insert( Tables::audit(), $row ) ) {
+			$this->fail( 'insert audit' );
+		}
+	}
+
+	public function usersWithLegacyBalance(): array {
+		$db   = $this->db();
+		$rows = (array) $db->get_results(
+			$db->prepare( 'SELECT user_id, meta_value FROM ' . $db->usermeta . " WHERE meta_key = %s AND meta_value <> ''", self::MIRROR_META ),
+			ARRAY_A
+		);
+		$out  = array();
+		foreach ( $rows as $r ) {
+			$out[ (int) $r['user_id'] ] = (string) $r['meta_value'];
+		}
+		return $out;
+	}
+
+	public function userIdsWithBatches(): array {
+		$db = $this->db();
+		return array_map( 'intval', (array) $db->get_col( 'SELECT DISTINCT user_id FROM ' . Tables::batches() . ' ORDER BY user_id ASC' ) );
+	}
+
+	public function hasBatches( int $userId ): bool {
+		$db = $this->db();
+		return null !== $db->get_var( $db->prepare( 'SELECT id FROM ' . Tables::batches() . ' WHERE user_id = %d LIMIT 1', $userId ) );
+	}
+
+	/** Normalise a DB row into the BatchStore batch shape. */
+	private function batch( array $r ): array {
+		$r['id']              = (int) $r['id'];
+		$r['user_id']         = (int) $r['user_id'];
+		$r['scope']           = Scope::decode( isset( $r['scope'] ) ? $r['scope'] : null );
+		$r['notify_customer'] = (int) $r['notify_customer'];
+		return $r;
+	}
+
+	/** @return string[] */
+	private function legacy_columns(): array {
+		if ( null === $this->legacyColumns ) {
+			$db   = $this->db();
+			$cols = $db->get_col( 'SHOW COLUMNS FROM ' . Tables::legacy_transactions(), 0 );
+			if ( empty( $cols ) ) {
+				$this->fail( 'woo_wallet_transactions table not found' );
+			}
+			$this->legacyColumns = array_map( 'strval', $cols );
+		}
+		return $this->legacyColumns;
+	}
+}

@@ -1,0 +1,180 @@
+<?php
+/**
+ * Normalisation and validation of the per-code `rules` JSON. Pure.
+ *
+ * Keys (all optional): batch_expiry_days, usage_limit_per_user, target (cart|product),
+ * apply_to (all|categories|products|groups), mode (include|exclude), ids (int[] ; group names for `groups`),
+ * groups (name => product ids), min_amount, max_amount, min_items, max_items,
+ * order_rule (any|nth_order|specific_orders), nth, ordinals, product_id (gift cards).
+ *
+ * @package DrWallet
+ */
+
+namespace DrWallet\Codes;
+
+use DrWallet\Converter;
+use DrWallet\Money;
+
+final class CodeRules {
+
+	const TYPES       = array( 'wallet_credit', 'cart_discount', 'gift_card_game' );
+	const STATUSES    = array( 'active', 'disabled', 'used_up' );
+	const KINDS       = array( 'percent', 'fixed' );
+	const TARGETS     = array( 'cart', 'product' );
+	const APPLY_TO    = array( 'all', 'categories', 'products', 'groups' );
+	const MODES       = array( 'include', 'exclude' );
+	const ORDER_RULES = array( 'any', 'nth_order', 'specific_orders' );
+
+	/** @return array Fully populated rules (unknown keys dropped, bad values replaced by safe defaults). */
+	public static function normalize( $raw ): array {
+		if ( is_string( $raw ) ) {
+			$raw = json_decode( $raw, true );
+		}
+		$raw = is_array( $raw ) ? $raw : array();
+		$get = static function ( $k, $d = null ) use ( $raw ) {
+			return array_key_exists( $k, $raw ) ? $raw[ $k ] : $d;
+		};
+
+		$applyTo = (string) $get( 'apply_to', 'all' );
+		$groups  = array();
+		foreach ( (array) $get( 'groups', array() ) as $name => $ids ) {
+			$name = trim( (string) $name );
+			if ( '' !== $name ) {
+				$groups[ $name ] = self::ints( $ids );
+			}
+		}
+		$ids = 'groups' === $applyTo
+			? array_values( array_filter( array_map( 'strval', (array) $get( 'ids', array() ) ), 'strlen' ) )
+			: self::ints( $get( 'ids', array() ) );
+
+		return array(
+			'batch_expiry_days'    => max( 0, (int) $get( 'batch_expiry_days', 0 ) ),
+			'usage_limit_per_user' => max( 0, (int) $get( 'usage_limit_per_user', 0 ) ),
+			'target'               => in_array( $get( 'target' ), self::TARGETS, true ) ? $get( 'target' ) : 'cart',
+			'apply_to'             => in_array( $applyTo, self::APPLY_TO, true ) ? $applyTo : 'all',
+			'mode'                 => in_array( $get( 'mode' ), self::MODES, true ) ? $get( 'mode' ) : 'include',
+			'ids'                  => $ids,
+			'groups'               => $groups,
+			'min_amount'           => self::amount( $get( 'min_amount', '0' ) ),
+			'max_amount'           => self::amount( $get( 'max_amount', '0' ) ),
+			'min_items'            => max( 0, (int) $get( 'min_items', 0 ) ),
+			'max_items'            => max( 0, (int) $get( 'max_items', 0 ) ),
+			'order_rule'           => in_array( $get( 'order_rule' ), self::ORDER_RULES, true ) ? $get( 'order_rule' ) : 'any',
+			'nth'                  => max( 0, (int) $get( 'nth', 0 ) ),
+			'ordinals'             => self::ints( $get( 'ordinals', array() ) ),
+			'product_id'           => max( 0, (int) $get( 'product_id', 0 ) ),
+		);
+	}
+
+	/**
+	 * Cross-field validation for the admin form. Messages are English literals (translated by the screen).
+	 *
+	 * @param array $rules Normalised rules.
+	 * @return string[]
+	 */
+	public static function validate( string $type, array $rules ): array {
+		$e = array();
+		if ( 'gift_card_game' === $type && $rules['product_id'] <= 0 ) {
+			$e[] = 'A gift card needs a product.';
+		}
+		if ( 'cart_discount' === $type ) {
+			if ( 'groups' === $rules['apply_to'] ) {
+				if ( empty( $rules['ids'] ) || empty( $rules['groups'] ) ) {
+					$e[] = 'Choose product groups and define them.';
+				}
+				foreach ( $rules['ids'] as $name ) {
+					if ( ! isset( $rules['groups'][ $name ] ) ) {
+						$e[] = 'Choose product groups and define them.';
+						break;
+					}
+				}
+			} elseif ( 'all' !== $rules['apply_to'] && empty( $rules['ids'] ) ) {
+				$e[] = 'List at least one ID for the chosen restriction.';
+			}
+			if ( 'nth_order' === $rules['order_rule'] && $rules['nth'] < 1 ) {
+				$e[] = 'Enter the order number (1 or more).';
+			}
+			if ( 'specific_orders' === $rules['order_rule'] && empty( $rules['ordinals'] ) ) {
+				$e[] = 'Enter at least one order number.';
+			}
+			$min = Money::fromDecimalString( $rules['min_amount'] );
+			$max = Money::fromDecimalString( $rules['max_amount'] );
+			if ( $max->isPositive() && $min->compare( $max ) > 0 ) {
+				$e[] = 'The minimum amount cannot exceed the maximum.';
+			}
+			if ( $rules['max_items'] > 0 && $rules['min_items'] > $rules['max_items'] ) {
+				$e[] = 'The minimum items cannot exceed the maximum.';
+			}
+		}
+		return array_values( array_unique( $e ) );
+	}
+
+	/** Groups a product belongs to, by name. @return string[] */
+	public static function groupsForProduct( array $rules, int $productId, int $variationId = 0 ): array {
+		$out = array();
+		foreach ( $rules['groups'] as $name => $ids ) {
+			if ( in_array( $productId, $ids, true ) || ( $variationId > 0 && in_array( $variationId, $ids, true ) ) ) {
+				$out[] = (string) $name;
+			}
+		}
+		return $out;
+	}
+
+	/** min/max amounts are stored in the code currency; convert them to the cart currency (half-up, 2 decimals). */
+	public static function toCartCurrency( array $rules, Converter $converter, string $from, string $to ): array {
+		foreach ( array( 'min_amount', 'max_amount' ) as $k ) {
+			$m = Money::fromDecimalString( $rules[ $k ] );
+			if ( $m->isPositive() ) {
+				$rules[ $k ] = $converter->convert( $m, $from, $to )->toDecimalString( 8 );
+			}
+		}
+		return $rules;
+	}
+
+	/**
+	 * "vip: 1, 2, 3" per line -> array('vip' => array(1,2,3)). Lines without a name or any valid id are dropped.
+	 *
+	 * @return array<string,int[]>
+	 */
+	public static function parseGroups( string $text ): array {
+		$out = array();
+		foreach ( preg_split( '/\R/', $text ) as $line ) {
+			$parts = explode( ':', $line, 2 );
+			if ( 2 !== count( $parts ) ) {
+				continue;
+			}
+			$name = trim( $parts[0] );
+			$ids  = self::ints( preg_split( '/[\s,;]+/', $parts[1], -1, PREG_SPLIT_NO_EMPTY ) );
+			if ( '' !== $name && ! empty( $ids ) ) {
+				$out[ substr( $name, 0, 60 ) ] = $ids;
+			}
+		}
+		return $out;
+	}
+
+	/** @return string[] Comma/space separated tokens. */
+	public static function parseList( string $text ): array {
+		return array_values( array_unique( preg_split( '/[\s,;]+/', $text, -1, PREG_SPLIT_NO_EMPTY ) ) );
+	}
+
+	/** @return int[] positive, unique, ordered. */
+	private static function ints( $v ): array {
+		$out = array();
+		foreach ( (array) $v as $x ) {
+			if ( is_numeric( $x ) && (int) $x > 0 ) {
+				$out[ (int) $x ] = (int) $x;
+			}
+		}
+		return array_values( $out );
+	}
+
+	/** Non-negative decimal string, '0' when invalid. */
+	private static function amount( $v ): string {
+		try {
+			$m = Money::fromNumeric( (string) $v );
+		} catch ( \InvalidArgumentException $e ) {
+			return '0';
+		}
+		return $m->isNegative() ? '0' : $m->toDecimalString( 8 );
+	}
+}

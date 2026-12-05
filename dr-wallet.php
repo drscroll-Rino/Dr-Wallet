@@ -1,0 +1,52 @@
+<?php
+/**
+ * Plugin Name:       Dr Wallet
+ * Description:       Batch-based multi-currency (USD/EGP) wallet for WooCommerce. Replaces TeraWallet and keeps its data.
+ * Version:           0.1.0
+ * Requires at least: 6.4
+ * Requires PHP:      7.4
+ * Author:            Gamezawy
+ * License:           Proprietary
+ * Text Domain:       dr-wallet
+ * Domain Path:       /languages
+ * WC requires at least: 8.0
+ * WC tested up to:   9.4
+ *
+ * @package DrWallet
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'DR_WALLET_VERSION', '0.1.0' );
+define( 'DR_WALLET_FILE', __FILE__ );
+define( 'DR_WALLET_DIR', plugin_dir_path( __FILE__ ) );
+
+// PSR-4 autoloader (vendor/ is not shipped; composer is only needed for tests).
+spl_autoload_register(
+	static function ( $class ) {
+		$prefix = 'DrWallet\\';
+		if ( 0 !== strpos( $class, $prefix ) ) {
+			return;
+		}
+		$file = DR_WALLET_DIR . 'includes/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
+		if ( is_readable( $file ) ) {
+			require_once $file;
+		}
+	}
+);
+
+register_activation_hook( __FILE__, array( 'DrWallet\\Installer', 'activate' ) );
+register_deactivation_hook( __FILE__, array( 'DrWallet\\Installer', 'deactivate' ) );
+
+// WooCommerce HPOS (custom order tables) compatibility: orders are only touched through the CRUD API.
+add_action(
+	'before_woocommerce_init',
+	static function () {
+		if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', DR_WALLET_FILE, true );
+		}
+	}
+);
+
+// Priority 20: WooCommerce and TeraWallet (if present) have loaded their files by now.
+add_action( 'plugins_loaded', array( 'DrWallet\\Plugin', 'boot' ), 20 );

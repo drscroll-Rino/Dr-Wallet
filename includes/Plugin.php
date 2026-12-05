@@ -1,0 +1,202 @@
+<?php
+/**
+ * Bootstrap / wiring.
+ *
+ * @package DrWallet
+ */
+
+namespace DrWallet;
+
+final class Plugin {
+
+	/** @var Ledger|null */
+	private static $ledger = null;
+	/** @var BatchStore|null */
+	private static $store = null;
+	/** @var Checkout|null */
+	private static $checkout = null;
+	/** @var Codes\CodeService|null */
+	private static $codes = null;
+	/** @var Rules\RuleService|null */
+	private static $rules = null;
+	/** @var Api\Keys|null */
+	private static $apiKeys = null;
+	/** @var Api\Handler|null */
+	private static $apiHandler = null;
+
+	/** Entry point, hooked on plugins_loaded (priority 20, after WooCommerce and TeraWallet have loaded). */
+	public static function boot(): void {
+		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
+
+		if ( self::terawallet_active() ) {
+			add_action( 'admin_notices', array( __CLASS__, 'notice_terawallet' ) );
+			return; // Never double-process wallet operations.
+		}
+		if ( ! class_exists( 'WooCommerce' ) ) {
+			add_action( 'admin_notices', array( __CLASS__, 'notice_woocommerce' ) );
+			return;
+		}
+
+		Installer::maybe_upgrade();
+
+		add_filter( 'woocommerce_payment_gateways', array( __CLASS__, 'register_gateway' ) );
+		add_action( Expiry::HOOK, array( __CLASS__, 'run_expiry' ) );
+		self::checkout()->register();
+		( new Topup( self::ledger() ) )->register();
+		( new Codes\Redeem( self::codes() ) )->register();
+		( new Rules\Hooks( self::rules()->store(), self::ledger() ) )->register();
+		( new Api\Rest( array( __CLASS__, 'api_handler' ) ) )->register();
+		if ( is_admin() ) {
+			( new Admin\Admin() )->register();
+		}
+
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'dr-wallet', CLI::class );
+		}
+	}
+
+	public static function load_textdomain(): void {
+		load_plugin_textdomain( 'dr-wallet', false, dirname( plugin_basename( DR_WALLET_FILE ) ) . '/languages' );
+	}
+
+	public static function terawallet_active(): bool {
+		return function_exists( 'woo_wallet' )
+			|| class_exists( 'WooWallet', false )
+			|| class_exists( 'Woo_Wallet_Wallet', false )
+			|| defined( 'WOO_WALLET_PLUGIN_FILE' );
+	}
+
+	public static function store(): BatchStore {
+		if ( null === self::$store ) {
+			self::$store = new WpdbStore();
+		}
+		return self::$store;
+	}
+
+	public static function ledger(): Ledger {
+		if ( null === self::$ledger ) {
+			self::$ledger = new Ledger( self::store() );
+		}
+		return self::$ledger;
+	}
+
+	public static function checkout(): Checkout {
+		if ( null === self::$checkout ) {
+			self::$checkout = new Checkout( self::ledger(), self::store() );
+		}
+		return self::$checkout;
+	}
+
+	public static function codes(): Codes\CodeService {
+		if ( null === self::$codes ) {
+			self::$codes = new Codes\CodeService( self::ledger(), new Codes\WpdbCodeStore() );
+		}
+		return self::$codes;
+	}
+
+	public static function rules(): Rules\RuleService {
+		if ( null === self::$rules ) {
+			self::$rules = new Rules\RuleService( self::ledger(), new Rules\WpdbRuleStore() );
+		}
+		return self::$rules;
+	}
+
+	public static function api_keys(): Api\Keys {
+		if ( null === self::$apiKeys ) {
+			self::$apiKeys = new Api\Keys(
+				new Api\WpdbKeyStore(),
+				array( Api\SiteSecret::class, 'get' ),
+				static function () {
+					return gmdate( 'Y-m-d H:i:s' );
+				}
+			);
+		}
+		return self::$apiKeys;
+	}
+
+	public static function api_handler(): Api\Handler {
+		if ( null === self::$apiHandler ) {
+			self::$apiHandler = new Api\Handler(
+				array(
+					'features'    => static function () {
+						return Features::enabled( 'api' );
+					},
+					'keys'        => self::api_keys(),
+					'cache'       => new Api\TransientCache(),
+					'clock'       => 'time',
+					'rate_limit'  => array( Settings::class, 'api_rate_limit' ),
+					'ledger'      => self::ledger(),
+					'store'       => self::store(),
+					'tx_reader'   => new Api\WpdbTransactionReader(),
+					'user_exists' => static function ( int $id ) {
+						return false !== get_userdata( $id );
+					},
+					'notifier'    => array( Api\Notifier::class, 'send' ),
+					'logger'      => static function ( string $msg ) {
+						error_log( 'Dr Wallet API: ' . $msg ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+					},
+				)
+			);
+		}
+		return self::$apiHandler;
+	}
+
+	public static function migration(): Migration {
+		return new Migration( self::ledger(), self::store() );
+	}
+
+	/** @param string[] $gateways Registered gateway classes. */
+	public static function register_gateway( $gateways ) {
+		$gateways[] = Gateway::class;
+		return $gateways;
+	}
+
+	/** Hourly cron callback. */
+	public static function run_expiry(): void {
+		$expiry = new Expiry(
+			self::ledger(),
+			self::store(),
+			array( 'notifier' => array( __CLASS__, 'send_expiry_notice' ) )
+		);
+		$expiry->run();
+	}
+
+	/**
+	 * Email one expiry notice. Returns true when wp_mail accepted it.
+	 *
+	 * @param array $batch Batch row.
+	 */
+	public static function send_expiry_notice( array $batch ): bool {
+		$user = get_userdata( (int) $batch['user_id'] );
+		if ( ! $user || ! is_email( $user->user_email ) ) {
+			return false;
+		}
+		$amount  = Money::fromDecimalString( (string) $batch['remaining'] )->toDecimalString( 2 ) . ' ' . $batch['currency'];
+		$when    = get_date_from_gmt( (string) $batch['expires_at'], get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) );
+		/* translators: %s: amount with currency code. */
+		$subject = sprintf( __( 'Your wallet balance of %s expires soon', 'dr-wallet' ), $amount );
+		/* translators: 1: customer name, 2: amount, 3: expiry date, 4: site name. */
+		$body = sprintf(
+			__( "Hello %1\$s,\n\n%2\$s of your wallet balance will expire on %3\$s.\nUse it before then on your next order at %4\$s.", 'dr-wallet' ),
+			$user->display_name,
+			$amount,
+			$when,
+			wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES )
+		);
+		return (bool) wp_mail( $user->user_email, $subject, $body );
+	}
+
+	public static function notice_terawallet(): void {
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+		echo '<div class="notice notice-error"><p>' . esc_html__( 'Dr Wallet is disabled because TeraWallet is still active. Deactivate TeraWallet (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances.', 'dr-wallet' ) . '</p></div>';
+	}
+
+	public static function notice_woocommerce(): void {
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+		echo '<div class="notice notice-error"><p>' . esc_html__( 'Dr Wallet requires WooCommerce to be installed and active.', 'dr-wallet' ) . '</p></div>';
+	}
+}

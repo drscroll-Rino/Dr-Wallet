@@ -1,0 +1,118 @@
+<?php
+/**
+ * Pure allocation of wallet batches to an order. No WordPress, no database.
+ *
+ * Spending order: batches WITH an expiry first (soonest first), then open
+ * batches; ties by older id. Deterministic; never over-allocates a batch.
+ *
+ * @package DrWallet
+ */
+
+namespace DrWallet;
+
+final class Allocator {
+
+	/** @var Converter */
+	private $converter;
+
+	public function __construct( Converter $converter ) {
+		$this->converter = $converter;
+	}
+
+	/**
+	 * Sort batches into spending order (total order, so the result is deterministic).
+	 *
+	 * @param array[] $batches Rows with id, expires_at.
+	 * @return array[]
+	 */
+	public static function sort( array $batches ): array {
+		usort(
+			$batches,
+			static function ( $a, $b ) {
+				$ea = isset( $a['expires_at'] ) ? $a['expires_at'] : null;
+				$eb = isset( $b['expires_at'] ) ? $b['expires_at'] : null;
+				if ( null === $ea && null !== $eb ) {
+					return 1;
+				}
+				if ( null !== $ea && null === $eb ) {
+					return -1;
+				}
+				if ( null !== $ea && $ea !== $eb ) {
+					return strcmp( (string) $ea, (string) $eb );
+				}
+				return ( (int) $a['id'] ) <=> ( (int) $b['id'] );
+			}
+		);
+		return $batches;
+	}
+
+	/**
+	 * @param array[]     $batches       Rows: id, currency, remaining, expires_at, scope[, status].
+	 * @param string      $orderCurrency Currency of the order.
+	 * @param Money       $maxToCover    Amount (order currency) the wallet may cover at most.
+	 * @param Eligibility $eligibility   Eligible-amount calculator.
+	 * @param string|null $now           UTC 'Y-m-d H:i:s'; batches expiring at/before it are skipped.
+	 */
+	public function allocate( array $batches, string $orderCurrency, Money $maxToCover, Eligibility $eligibility, ?string $now = null ): Allocation {
+		$orderCurrency = Currency::normalize( $orderCurrency );
+		$covered       = Money::zero();
+		$lines         = array();
+
+		foreach ( self::sort( $batches ) as $b ) {
+			$need = $maxToCover->sub( $covered );
+			if ( ! $need->isPositive() ) {
+				break;
+			}
+			if ( isset( $b['status'] ) && 'active' !== $b['status'] ) {
+				continue;
+			}
+			if ( null !== $now && ! empty( $b['expires_at'] ) && strcmp( (string) $b['expires_at'], $now ) <= 0 ) {
+				continue;
+			}
+			$remaining = Money::from( $b['remaining'] );
+			if ( ! $remaining->isPositive() ) {
+				continue;
+			}
+			$currency = Currency::normalize( (string) $b['currency'] );
+			if ( ! $this->converter->canConvert( $orderCurrency, $currency ) ) {
+				continue; // No rate: a cross-currency batch is simply not usable.
+			}
+			$scope = Scope::decode( isset( $b['scope'] ) ? $b['scope'] : null );
+			$cap   = Money::min( $need, $eligibility->eligible( $scope ) );
+			if ( ! $cap->isPositive() ) {
+				continue;
+			}
+
+			// Batch debit first; order-currency coverage is derived from it.
+			$needInBatch = $this->converter->convert( $cap, $orderCurrency, $currency );
+			$debit       = Money::min( $remaining, $needInBatch );
+			if ( $currency === $orderCurrency ) {
+				// Whole cents only, so the cart fee (2 decimals) equals exactly what is debited.
+				$debit       = $debit->floor2();
+				$orderAmount = $debit;
+			} else {
+				// Coverage is truncated (never rounded up): it can never be worth more than the debit.
+				$orderAmount = $this->converter->convert( $debit, $currency, $orderCurrency, true );
+			}
+			if ( ! $debit->isPositive() ) {
+				continue;
+			}
+			$orderAmount = Money::min( $orderAmount, $cap )->floor2(); // never above the need; whole cents.
+			if ( ! $orderAmount->isPositive() ) {
+				continue;
+			}
+
+			$eligibility->consume( $scope, $orderAmount );
+			$covered = $covered->add( $orderAmount );
+			$lines[] = array(
+				'batch_id'     => (int) $b['id'],
+				'currency'     => $currency,
+				'batch_amount' => $debit,
+				'order_amount' => $orderAmount,
+			);
+		}
+
+		$rate = $this->converter->rate();
+		return new Allocation( $orderCurrency, $lines, null === $rate ? '' : $rate->toPlainString() );
+	}
+}

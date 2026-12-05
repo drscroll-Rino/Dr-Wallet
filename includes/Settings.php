@@ -1,0 +1,149 @@
+<?php
+/**
+ * Typed access to plugin options (all prefixed `dr_wallet_`).
+ *
+ * @package DrWallet
+ */
+
+namespace DrWallet;
+
+final class Settings {
+
+	/** @return array<string,mixed> Option defaults, applied on activation if missing. */
+	public static function defaults(): array {
+		return array(
+			'dr_wallet_usd_egp_rate'            => '',
+			'dr_wallet_legacy_currency'         => '',
+			'dr_wallet_features'                => Features::defaults(),
+			'dr_wallet_expiry_notice_hours'     => 48,
+			'dr_wallet_cashback_type'           => 'percent',
+			'dr_wallet_cashback_value'          => '0',
+			'dr_wallet_cashback_max'            => '0',
+			'dr_wallet_cashback_expiry_days'    => 0,
+			'dr_wallet_refund_expiry_days'      => 0,
+			'dr_wallet_rate_source'             => '',
+			'dr_wallet_withdraw_min'            => '0',
+			'dr_wallet_topup_mode'              => 'closed',
+			'dr_wallet_topup_users'             => array(),
+			'dr_wallet_topup_max'               => '10000',
+			'dr_wallet_topup_expiry_days'       => 0,
+			'dr_wallet_code_attempts_max'       => 10,
+			'dr_wallet_rule_types'              => array(),
+			'dr_wallet_api_rate_limit'          => 120,
+		);
+	}
+
+	/**
+	 * Pure parser: EGP per 1 USD, null if unset or <= 0.
+	 *
+	 * @param mixed $raw Raw option value.
+	 */
+	public static function parseRate( $raw ): ?Money {
+		if ( ! is_string( $raw ) && ! is_int( $raw ) && ! is_float( $raw ) ) {
+			return null;
+		}
+		try {
+			$m = Money::fromNumeric( (string) $raw );
+		} catch ( \InvalidArgumentException $e ) {
+			return null;
+		}
+		return $m->isPositive() ? $m : null;
+	}
+
+	/** The FOX provider (null reader result => unavailable). */
+	public static function fox_provider(): Rates\FoxRateProvider {
+		return new Rates\FoxRateProvider();
+	}
+
+	/** Requested rate source: stored `fox`|`manual`, else fox when available, else manual. */
+	public static function rate_source(): string {
+		return Rates\RateResolver::defaultSource( get_option( 'dr_wallet_rate_source', '' ), self::fox_provider()->available() );
+	}
+
+	/**
+	 * Rate in force right now and where it came from.
+	 *
+	 * @return array{rate:?Money,source:?string,requested:string}
+	 */
+	public static function rate_info(): array {
+		$requested = self::rate_source();
+		$res       = Rates\RateResolver::resolve(
+			$requested,
+			self::fox_provider(),
+			new Rates\ManualRateProvider( get_option( 'dr_wallet_usd_egp_rate', '' ) )
+		);
+		$res['requested'] = $requested;
+		return $res;
+	}
+
+	/** EGP per 1 USD from the selected source (fox -> manual fallback), null when none is available. */
+	public static function usd_egp_rate(): ?Money {
+		return self::rate_info()['rate'];
+	}
+
+	public static function withdraw_min(): string {
+		return (string) get_option( 'dr_wallet_withdraw_min', '0' );
+	}
+
+	/** @return array{mode:string,users:int[]} */
+	public static function topup_gate(): array {
+		$mode  = (string) get_option( 'dr_wallet_topup_mode', 'closed' );
+		$users = get_option( 'dr_wallet_topup_users', array() );
+		return array(
+			'mode'  => $mode,
+			'users' => is_array( $users ) ? array_values( array_filter( array_map( 'intval', $users ) ) ) : array(),
+		);
+	}
+
+	public static function topup_max(): string {
+		return (string) get_option( 'dr_wallet_topup_max', '10000' );
+	}
+
+	public static function topup_expiry_days(): int {
+		return max( 0, (int) get_option( 'dr_wallet_topup_expiry_days', 0 ) );
+	}
+
+	/** Failed code attempts allowed per IP and per user inside 15 minutes. */
+	public static function code_attempts_max(): int {
+		return max( 1, min( 1000, (int) get_option( 'dr_wallet_code_attempts_max', 10 ) ) );
+	}
+
+	/** API requests allowed per key and minute (default 120). */
+	public static function api_rate_limit(): int {
+		return max( 1, min( 10000, (int) get_option( 'dr_wallet_api_rate_limit', 120 ) ) );
+	}
+
+	/** Converter bound to the rate at this very moment. */
+	public static function converter(): Converter {
+		return new Converter( self::usd_egp_rate() );
+	}
+
+	/** Currency mirrored into the legacy `_current_woo_wallet_balance` meta. */
+	public static function legacy_currency(): string {
+		$stored = strtoupper( (string) get_option( 'dr_wallet_legacy_currency', '' ) );
+		if ( Currency::isSupported( $stored ) ) {
+			return $stored;
+		}
+		$store = function_exists( 'get_woocommerce_currency' ) ? strtoupper( (string) get_woocommerce_currency() ) : '';
+		return Currency::isSupported( $store ) ? $store : Currency::USD;
+	}
+
+	public static function expiry_notice_hours(): int {
+		return max( 1, (int) get_option( 'dr_wallet_expiry_notice_hours', 48 ) );
+	}
+
+	public static function refund_expiry_days(): int {
+		return max( 0, (int) get_option( 'dr_wallet_refund_expiry_days', 0 ) );
+	}
+
+	/** @return array{type:string,value:string,max:string,expiry_days:int} */
+	public static function cashback(): array {
+		$type = (string) get_option( 'dr_wallet_cashback_type', 'percent' );
+		return array(
+			'type'        => in_array( $type, array( 'percent', 'fixed' ), true ) ? $type : 'percent',
+			'value'       => (string) get_option( 'dr_wallet_cashback_value', '0' ),
+			'max'         => (string) get_option( 'dr_wallet_cashback_max', '0' ),
+			'expiry_days' => max( 0, (int) get_option( 'dr_wallet_cashback_expiry_days', 0 ) ),
+		);
+	}
+}
