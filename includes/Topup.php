@@ -286,7 +286,10 @@ class Topup {
 			$currency = Currency::normalize( (string) $meta['currency'] );
 			$total    = Money::fromNumeric( (string) $order->get_total() );
 			$userId   = (int) $order->get_user_id();
-			if ( $userId <= 0 || (int) $meta['user_id'] !== $userId || 'ok' !== TopupPolicy::totalCheck( $amount, $fee, $total, ! empty( $meta['coupons'] ) ) || strtoupper( (string) $order->get_currency() ) !== $currency ) {
+			// A lower total is accepted only when coupons were allowed AND the order really carries a coupon
+			// (an order edited down by hand, or a partial payment, is never credited the full amount).
+			$coupons  = ! empty( $meta['coupons'] ) && method_exists( $order, 'get_coupon_codes' ) && ! empty( $order->get_coupon_codes() );
+			if ( $userId <= 0 || (int) $meta['user_id'] !== $userId || 'ok' !== TopupPolicy::totalCheck( $amount, $fee, $total, $coupons ) || strtoupper( (string) $order->get_currency() ) !== $currency ) {
 				$order->add_order_note( __( 'Wallet top-up NOT credited: order data does not match the requested top-up. Review manually.', 'dr-wallet' ) );
 				return;
 			}
