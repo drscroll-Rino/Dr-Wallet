@@ -77,7 +77,8 @@ final class AdjustForm {
 
 		$products = array_merge( self::listify( isset( $in['scope_products'] ) ? $in['scope_products'] : array() ), self::listify( self::s( $in, 'scope_product_ids' ) ) );
 		$catsRaw  = isset( $in['scope_categories'] ) ? $in['scope_categories'] : array();
-		$scope    = Scope::fromInput( $products, $catsRaw );
+		// Only plain positive integers count ("12abc" or "1e3" must not become product 12 or 1000).
+		$scope    = Scope::fromInput( self::digits( $products ), self::digits( self::listify( $catsRaw ) ) );
 		// Scope ids were entered but none is valid: refuse instead of silently widening to "no scope"
 		// (an unscoped credit, or a deduct that may hit every batch).
 		if ( null === $scope ) {
@@ -129,6 +130,17 @@ final class AdjustForm {
 
 	private static function s( array $in, string $k ): string {
 		return isset( $in[ $k ] ) && is_scalar( $in[ $k ] ) ? trim( (string) $in[ $k ] ) : '';
+	}
+
+	/** @return string[] The tokens that are plain digit strings (the rest is dropped). */
+	private static function digits( array $list ): array {
+		$out = array();
+		foreach ( $list as $tok ) {
+			if ( is_scalar( $tok ) && ctype_digit( trim( (string) $tok ) ) ) {
+				$out[] = trim( (string) $tok );
+			}
+		}
+		return $out;
 	}
 
 	/** @param mixed $raw @return array */

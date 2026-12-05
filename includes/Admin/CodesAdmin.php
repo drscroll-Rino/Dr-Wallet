@@ -139,6 +139,7 @@ class CodesAdmin {
 			'Choose a specific variation of this product.'                => __( 'Choose a specific variation of this product.', 'dr-wallet' ),
 			'This product type cannot be used for a gift card.'           => __( 'This product type cannot be used for a gift card.', 'dr-wallet' ),
 			'Choose product groups and define them.'                      => __( 'Choose product groups and define them.', 'dr-wallet' ),
+			'Give each product group a name.'                             => __( 'Give each product group a name.', 'dr-wallet' ),
 			'List at least one ID for the chosen restriction.'            => __( 'List at least one ID for the chosen restriction.', 'dr-wallet' ),
 			'Enter the order number (1 or more).'                         => __( 'Enter the order number (1 or more).', 'dr-wallet' ),
 			'Enter at least one order number.'                            => __( 'Enter at least one order number.', 'dr-wallet' ),
@@ -215,6 +216,10 @@ class CodesAdmin {
 			),
 		);
 		$errors = array();
+		if ( 'cart_discount' === $in['type'] && 'groups' === $val && CodeScopeInput::hasUnnamedGroup( $raw ) ) {
+			self::$fieldErrors['group_name'] = $this->tr( 'Give each product group a name.' );
+			$errors[]                        = 'Give each product group a name.';
+		}
 		if ( 'gift_card_game' === $in['type'] ) {
 			$chosen = GiftProduct::parsePicker( isset( $raw['product_id'] ) ? $raw['product_id'] : '' );
 			$gift   = GiftProduct::resolve( $chosen, $this->giftInfo( $chosen ) );
@@ -651,8 +656,8 @@ class CodesAdmin {
 			$sel( 'currency', array_combine( array_merge( array( '' ), Currency::all() ), array_merge( array( '-' ), Currency::all() ) ), $v( 'currency', 'USD' ) );
 		}, array(
 			'wallet_credit' => __( 'The wallet batch is created in THIS currency (no conversion).', 'dr-wallet' ),
-			'cart_discount' => __( 'Fixed discount: converted to the cart currency at use.', 'dr-wallet' ),
-		), array( 'kinds' => 'fixed' ) );
+			'cart_discount' => __( 'Fixed discount: converted to the cart currency at use. Percent discount: used only for the min/max amount rules; leave "-" to use the cart currency.', 'dr-wallet' ),
+		) );
 		$row( 'product_id', __( 'Game product', 'dr-wallet' ), function () use ( $products, $chosenGift, $giftOos ) {
 			echo '<div data-drw-picker data-ajax="' . esc_url( admin_url( 'admin-ajax.php' ) ) . '" data-nonce="' . esc_attr( wp_create_nonce( 'dr_wallet_gift_product' ) ) . '">';
 			$products( 'product_id', $chosenGift > 0 ? array( $chosenGift ) : array(), false );

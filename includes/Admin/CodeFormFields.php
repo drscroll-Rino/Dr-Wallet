@@ -28,20 +28,17 @@ final class CodeFormFields {
 	/**
 	 * Fields of one type.
 	 *
-	 * @param string $kind Discount kind ('percent'|'fixed'|''). A percent discount has no currency; '' keeps every
-	 *                     discount field (used before the kind is known, and without JavaScript).
+	 * @param string $kind Discount kind ('percent'|'fixed'|''). Both kinds keep the currency: a fixed discount is in
+	 *                     it, and a percent discount uses it (optional) for the min/max amount rules.
 	 * @return string[] Empty for an unknown type.
 	 */
 	public static function for( string $type, string $kind = '' ): array {
+		unset( $kind ); // Kept for callers; no discount field depends on the kind.
 		switch ( $type ) {
 			case 'wallet_credit':
 				return array_merge( self::COMMON, self::WALLET );
 			case 'cart_discount':
-				$f = array_merge( self::COMMON, self::DISCOUNT );
-				if ( 'percent' === $kind ) {
-					$f = array_values( array_diff( $f, array( 'currency' ) ) );
-				}
-				return $f;
+				return array_merge( self::COMMON, self::DISCOUNT );
 			case 'gift_card_game':
 				return array_merge( self::COMMON, self::GIFT );
 		}

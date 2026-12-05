@@ -43,10 +43,9 @@ final class CodeScopeInput {
 		$names = isset( $raw['group_name'] ) && is_array( $raw['group_name'] ) ? $raw['group_name'] : array();
 		$prods = isset( $raw['group_products'] ) && is_array( $raw['group_products'] ) ? $raw['group_products'] : array();
 		foreach ( array_slice( $names, 0, self::MAX_GROUPS, true ) as $i => $name ) {
-			$name = is_scalar( $name ) ? trim( preg_replace( '/[\x00-\x1F\x7F]+/', ' ', (string) $name ) ) : '';
+			$name = self::name( $name );
 			$ids  = self::ints( isset( $prods[ $i ] ) ? $prods[ $i ] : array() );
 			if ( '' !== $name && ! empty( $ids ) ) {
-				$name         = substr( $name, 0, 60 );
 				$out[ $name ] = self::merge( isset( $out[ $name ] ) ? $out[ $name ] : array(), $ids );
 			}
 		}
@@ -75,6 +74,29 @@ final class CodeScopeInput {
 				return array_values( array_unique( array_merge( $names, CodeRules::parseList( $legacy ) ) ) );
 		}
 		return array();
+	}
+
+	/**
+	 * A picker group that has products but no name. It cannot be stored (groups are keyed by name), and dropping it
+	 * silently would widen an "exclude" code, so the form refuses it.
+	 *
+	 * @param array $raw Posted input.
+	 */
+	public static function hasUnnamedGroup( array $raw ): bool {
+		$names = isset( $raw['group_name'] ) && is_array( $raw['group_name'] ) ? $raw['group_name'] : array();
+		$prods = isset( $raw['group_products'] ) && is_array( $raw['group_products'] ) ? $raw['group_products'] : array();
+		foreach ( array_slice( $prods, 0, self::MAX_GROUPS, true ) as $i => $ids ) {
+			if ( ! empty( self::ints( $ids ) ) && '' === self::name( isset( $names[ $i ] ) ? $names[ $i ] : '' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Group name: control characters removed, trimmed, at most 60 characters (multibyte safe). */
+	private static function name( $name ): string {
+		$name = is_scalar( $name ) ? trim( (string) preg_replace( '/[\x00-\x1F\x7F]+/', ' ', (string) $name ) ) : '';
+		return function_exists( 'mb_substr' ) ? trim( mb_substr( $name, 0, 60, 'UTF-8' ) ) : trim( substr( $name, 0, 60 ) );
 	}
 
 	/** @return int[] */

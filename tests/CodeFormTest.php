@@ -38,7 +38,8 @@ class CodeFormTest extends TestCase {
 		}
 		$this->assertNotContains( 'product_id', $disc );
 		$this->assertNotContains( 'batch_expiry_days', $disc );
-		$this->assertNotContains( 'currency', CodeFormFields::for( 'cart_discount', 'percent' ) );
+		// A percent discount keeps its (optional) currency: the min/max amount rules are in it.
+		$this->assertContains( 'currency', CodeFormFields::for( 'cart_discount', 'percent' ) );
 		$this->assertContains( 'currency', CodeFormFields::for( 'cart_discount', 'fixed' ) );
 		$this->assertSame( array(), CodeFormFields::for( 'nope' ) );
 		$this->assertSame( 'wallet_credit cart_discount', CodeFormFields::typesFor( 'value' ) );
@@ -50,7 +51,7 @@ class CodeFormTest extends TestCase {
 		$out = CodeFormFields::filter( 'gift_card_game', 'fixed', $raw );
 		$this->assertSame( array( 'type' => 'gift_card_game', 'token' => 't', 'product_id' => '7', 'max_uses' => '2' ), $out );
 		$this->assertArrayNotHasKey( 'batch_expiry_days', CodeFormFields::filter( 'cart_discount', 'percent', $raw ) );
-		$this->assertArrayNotHasKey( 'currency', CodeFormFields::filter( 'cart_discount', 'percent', $raw ) );
+		$this->assertArrayHasKey( 'currency', CodeFormFields::filter( 'cart_discount', 'percent', $raw ) );
 		$this->assertArrayNotHasKey( 'product_id', CodeFormFields::filter( 'wallet_credit', '', $raw ) );
 		$this->assertArrayNotHasKey( 'max_uses', CodeFormFields::filter( 'nope', '', $raw ) );
 	}
@@ -171,5 +172,28 @@ class CodeFormTest extends TestCase {
 		// Older posts with the text field still work and merge.
 		$r = AdjustForm::parse( $base + array( 'scope_products' => array( '8' ), 'scope_product_ids' => '9, 10' ), '2026-01-01 00:00:00', 'UTC', $lookup );
 		$this->assertSame( array( 8, 9, 10 ), $r['data']['scope']['products'] );
+	}
+
+	public function test_unnamed_group_is_refused_and_long_names_stay_utf8(): void {
+		$this->assertTrue( CodeScopeInput::hasUnnamedGroup( array( 'group_name' => array( 'vip', ' ' ), 'group_products' => array( array( '1' ), array( '2' ) ) ) ) );
+		$this->assertFalse( CodeScopeInput::hasUnnamedGroup( array( 'group_name' => array( 'vip', '' ), 'group_products' => array( array( '1' ), array() ) ) ) );
+		$long = str_repeat( 'مجموعة', 20 );
+		$g    = CodeScopeInput::groups( array( 'group_name' => array( $long ), 'group_products' => array( array( '4' ) ) ) );
+		$name = (string) array_keys( $g )[0];
+		$this->assertSame( 1, preg_match( '//u', $name ) );
+		$this->assertSame( 60, mb_strlen( $name, 'UTF-8' ) );
+		$legacy = CodeRules::parseGroups( $long . ': 4' );
+		$this->assertSame( 1, preg_match( '//u', (string) array_keys( $legacy )[0] ) );
+	}
+
+	public function test_balance_scope_ids_must_be_plain_integers(): void {
+		$base   = array( 'user' => 'bob', 'op' => 'deduct', 'currency' => 'usd', 'amount' => '5', 'reason' => 'x', 'expiry_mode' => 'open', 'token' => 'abcdef123456' );
+		$lookup = static function ( $t ) {
+			return 'bob' === $t ? 7 : null;
+		};
+		$r = AdjustForm::parse( $base + array( 'scope_product_ids' => '12abc, 1e3' ), '2026-01-01 00:00:00', 'UTC', $lookup );
+		$this->assertArrayHasKey( 'scope', $r['errors'] );
+		$r = AdjustForm::parse( $base + array( 'scope_products' => array( '8', '9x' ) ), '2026-01-01 00:00:00', 'UTC', $lookup );
+		$this->assertSame( array( 'products' => array( 8 ), 'categories' => array() ), $r['data']['scope'] );
 	}
 }

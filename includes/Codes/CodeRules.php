@@ -148,7 +148,7 @@ final class CodeRules {
 			$name = trim( $parts[0] );
 			$ids  = self::ints( preg_split( '/[\s,;]+/', $parts[1], -1, PREG_SPLIT_NO_EMPTY ) );
 			if ( '' !== $name && ! empty( $ids ) ) {
-				$out[ substr( $name, 0, 60 ) ] = $ids;
+				$out[ function_exists( 'mb_substr' ) ? mb_substr( $name, 0, 60, 'UTF-8' ) : substr( $name, 0, 60 ) ] = $ids;
 			}
 		}
 		return $out;

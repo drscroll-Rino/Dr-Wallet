@@ -412,6 +412,10 @@ class Redeem {
 		if ( ! $product || 'publish' !== $product->get_status() || ( $product->get_parent_id() > 0 && ( ! $parent || 'publish' !== $parent->get_status() ) ) ) {
 			throw new \RuntimeException( 'Gift card product is unavailable.' );
 		}
+		// A stored variation must still be a variation of the stored product.
+		if ( ! empty( $code['rules']['variation_id'] ) && ( ! $product->is_type( 'variation' ) || (int) $product->get_parent_id() !== (int) $code['rules']['product_id'] ) ) {
+			throw new \RuntimeException( 'Gift card product is unavailable.' );
+		}
 		$order = wc_create_order( array( 'customer_id' => $uid, 'status' => 'pending', 'created_via' => 'dr-wallet-gift' ) );
 		if ( is_wp_error( $order ) ) {
 			throw new \RuntimeException( $order->get_error_message() );

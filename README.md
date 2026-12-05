@@ -108,7 +108,7 @@ The IP is `REMOTE_ADDR`; behind a reverse proxy make sure WordPress sees the rea
 - **`wallet_credit`**: credits a new `coupon` batch. **The credit is made in the code's own currency (USD or EGP) with no conversion**, whatever currencies the customer holds.
   The batch expires after `rules.batch_expiry_days` (0 = open). Requires: active, inside `valid_from`/`valid_until`, user matches `locked_user_id` if set, uses left.
   Runs through `Ledger::atomicOp()` (migration marker first, then the code row is locked `FOR UPDATE`, re-validated, the batch credited and `used_count` incremented in ONE transaction;
-  `used_up` is set when `max_uses` is reached). Idempotency key `code:{id}:user:{user}` when `usage_limit_per_user` = 1, otherwise `code:{id}:usage:{n}` (n = uses + 1, re-checked under the lock; a stale n is retried).
+  `used_up` is set when `max_uses` is reached). Idempotency key `code:{id}:user:{user}` when `usage_limit_per_user` = 1 (cart discount codes only; the form no longer sets this for wallet credit codes, which always use `code:{id}:usage:{n}`), otherwise `code:{id}:usage:{n}` (n = uses + 1, re-checked under the lock; a stale n is retried).
 - **`cart_discount`**: a negative cart fee ("Discount code") added on `woocommerce_cart_calculate_fees` at priority 10, i.e. before the Phase 1 wallet fee (20), so the wallet only covers what is left.
   No WooCommerce coupon post is created. Entering the code only remembers its **id** in the WC session; the amount and eligibility are recomputed from server state on every cart calculation
   and again when the order is created (`woocommerce_checkout_order_processed`), where the use is consumed (`applied_discount`, key `code:{id}:order:{order}`, order meta `_dr_wallet_code`).

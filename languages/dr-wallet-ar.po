@@ -794,6 +794,9 @@ msgstr "بطاقة الهدية تحتاج إلى منتج."
 msgid "Choose product groups and define them."
 msgstr "اختر مجموعات المنتجات وعرّفها."
 
+msgid "Give each product group a name."
+msgstr "أعطِ كل مجموعة منتجات اسمًا."
+
 msgid "List at least one ID for the chosen restriction."
 msgstr "أدخل معرّفاً واحداً على الأقل للقيد المختار."
 
@@ -2306,8 +2309,8 @@ msgstr "نسبة مئوية (0-100) أو مبلغ ثابت حسب نوع الخ�
 msgid "The wallet batch is created in THIS currency (no conversion)."
 msgstr "دفعة المحفظة تُنشأ بهذه العملة (بدون تحويل)."
 
-msgid "Fixed discount: converted to the cart currency at use."
-msgstr "الخصم الثابت: يُحوَّل إلى عملة السلة عند الاستخدام."
+msgid "Fixed discount: converted to the cart currency at use. Percent discount: used only for the min/max amount rules; leave \"-\" to use the cart currency."
+msgstr "الخصم الثابت: يُحوَّل إلى عملة السلة عند الاستخدام. الخصم بالنسبة: تُستخدم العملة فقط في قواعد الحد الأدنى/الأقصى للمبلغ؛ اترك \"-\" لاستخدام عملة السلة."
 
 msgid "The chosen product was not found."
 msgstr "المنتج المختار غير موجود."

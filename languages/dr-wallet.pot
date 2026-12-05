@@ -789,6 +789,9 @@ msgstr ""
 msgid "Choose product groups and define them."
 msgstr ""
 
+msgid "Give each product group a name."
+msgstr ""
+
 msgid "List at least one ID for the chosen restriction."
 msgstr ""
 
@@ -2332,7 +2335,7 @@ msgstr ""
 msgid "The wallet batch is created in THIS currency (no conversion)."
 msgstr ""
 
-msgid "Fixed discount: converted to the cart currency at use."
+msgid "Fixed discount: converted to the cart currency at use. Percent discount: used only for the min/max amount rules; leave \"-\" to use the cart currency."
 msgstr ""
 
 msgid "The chosen product was not found."
