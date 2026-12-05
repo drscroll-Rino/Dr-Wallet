@@ -64,6 +64,7 @@ final class CodeRules {
 			'nth'                  => max( 0, (int) $get( 'nth', 0 ) ),
 			'ordinals'             => self::ints( $get( 'ordinals', array() ) ),
 			'product_id'           => max( 0, (int) $get( 'product_id', 0 ) ),
+			'variation_id'         => max( 0, (int) $get( 'variation_id', 0 ) ),
 		);
 	}
 

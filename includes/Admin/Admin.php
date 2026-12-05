@@ -547,9 +547,13 @@ class Admin {
 
 		echo '<div class="drw-row"><label>' . esc_html__( 'Scope (optional)', 'dr-wallet' ) . '</label><div class="drw-scope">';
 		echo '<p class="description">' . esc_html__( 'Add: the balance can only pay for these products/categories. Deduct: only batches whose scope is fully inside this selection are debited; leave empty to debit any batch.', 'dr-wallet' ) . '</p>';
-		echo '<select class="wc-product-search" multiple="multiple" name="scope_products[]" data-placeholder="' . esc_attr__( 'Search products…', 'dr-wallet' ) . '" data-action="woocommerce_json_search_products_and_variations"></select>';
-		echo '<p><input type="text" name="scope_product_ids" value="' . esc_attr( $v( 'scope_product_ids' ) ) . '" placeholder="' . esc_attr__( 'or product IDs, comma separated', 'dr-wallet' ) . '" /></p>';
-		echo '<select name="scope_categories[]" multiple="multiple" size="6" class="drw-multi">';
+		echo '<select class="wc-product-search" multiple="multiple" name="scope_products[]" data-placeholder="' . esc_attr__( 'Search products or variations…', 'dr-wallet' ) . '" data-action="woocommerce_json_search_products_and_variations">';
+		foreach ( CodeScopeInput::ints( isset( $old['scope_products'] ) ? $old['scope_products'] : array() ) as $pid ) {
+			$p = wc_get_product( $pid );
+			printf( '<option value="%d" selected="selected">%s</option>', (int) $pid, esc_html( $p ? rawurldecode( wp_strip_all_tags( $p->get_formatted_name() ) ) : '#' . $pid ) );
+		}
+		echo '</select>';
+		echo '<select name="scope_categories[]" multiple="multiple" class="wc-enhanced-select" data-placeholder="' . esc_attr__( 'Search categories…', 'dr-wallet' ) . '">';
 		foreach ( $cats as $t ) {
 			printf( '<option value="%d"%s>%s</option>', (int) $t->term_id, selected( in_array( (int) $t->term_id, $selCats, true ), true, false ), esc_html( $t->name ) );
 		}

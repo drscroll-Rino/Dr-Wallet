@@ -18,7 +18,6 @@
 .drw-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-end: 8px; }
 .drw-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; margin-block-end: 14px; }
 .drw-row > label:first-child { flex: 0 0 220px; font-weight: 500; padding-block-start: 6px; }
-.drw-row input[type="text"], .drw-row textarea, .drw-row select { min-inline-size: 280px; }
 .drw-multi { min-block-size: 110px; }
 .drw-err { display: block; color: #b32d2e; margin-block-start: 4px; }
 .drw-form .description { color: var(--drw-muted); margin-block: 4px 0; }
@@ -36,7 +35,7 @@
 @media (max-width: 782px) { .drw-switches li > label { flex-basis: 100%; } }
 
 /* Scope picker: the three controls stack one under another, same width. */
-.drw-scope { display: flex; flex-direction: column; align-items: stretch; gap: 8px; max-inline-size: 420px; }
+.drw-scope { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .drw-scope > p { margin: 0; }
 .drw-scope select, .drw-scope input[type="text"] { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; margin: 0; }
 .drw-scope .select2-container { inline-size: 100% !important; }
@@ -50,3 +49,17 @@
 .drw-subnav a { padding-block: 6px; padding-inline: 12px; border-radius: 6px; margin-inline-end: 0; color: #1d2327; font-size: 14px; font-weight: 500; text-decoration: none; }
 .drw-subnav a:hover { background: #f0f6fc; color: var(--drw-accent); }
 .drw-subnav a.is-active { background: #f0f6fc; color: var(--drw-accent); font-weight: 600; box-shadow: 0 0 0 1px #c5d9ed; }
+
+/* Form boxes and fields: one width, one spacing and one look everywhere (code form, balance form, pickers). */
+.drw-box { background: var(--drw-bg); border: 1px solid var(--drw-border); border-radius: 8px; padding: 12px 16px; margin-block-end: 16px; }
+.drw-box > h3 { margin-block: 0 12px; font-size: 14px; }
+.drw-row > div { flex: 1 1 320px; min-inline-size: 0; max-inline-size: 520px; }
+.drw-form .drw-row input[type="text"], .drw-form .drw-row input[type="number"], .drw-form .drw-row input[type="datetime-local"],
+.drw-form .drw-row textarea, .drw-form .drw-row select { inline-size: 100%; max-inline-size: 520px; min-inline-size: 0; box-sizing: border-box; margin: 0; }
+.drw-form .drw-row .select2-container { inline-size: 100% !important; max-inline-size: 520px; }
+.drw-pair { display: flex; gap: 8px; }
+.drw-pair select { flex: 1 1 0; }
+.drw-groups { display: flex; flex-direction: column; gap: 8px; }
+.drw-group { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--drw-border); border-radius: 6px; background: #f6f7f7; }
+.drw-warn { color: #8a4b00; }
+.drw-row.drw-hidden, .drw-form .button.drw-hidden, .drw-box.drw-hidden, .drw-group.drw-hidden, .drw-form .description.drw-hidden { display: none; }

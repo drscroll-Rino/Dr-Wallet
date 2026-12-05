@@ -330,12 +330,6 @@ msgstr ""
 msgid "Add: the balance can only pay for these products/categories. Deduct: only batches whose scope is fully inside this selection are debited; leave empty to debit any batch."
 msgstr ""
 
-msgid "Search products…"
-msgstr ""
-
-msgid "or product IDs, comma separated"
-msgstr ""
-
 msgid "Notify the customer by email"
 msgstr ""
 
@@ -924,12 +918,6 @@ msgstr ""
 msgid "More than one: the codes are downloaded once as a CSV file and are not kept anywhere."
 msgstr ""
 
-msgid "Wallet credit: amount. Discount: percent (0-100) or fixed amount. Not used by gift cards."
-msgstr ""
-
-msgid "Wallet credit: the wallet batch is created in THIS currency (no conversion). Fixed discount: converted to the cart currency at use. Percent discount: used only for the min/max amount rules; leave \"-\" to use the cart currency."
-msgstr ""
-
 msgid "Discount kind"
 msgstr ""
 
@@ -945,9 +933,6 @@ msgstr ""
 msgid "Uses per customer (0 = no limit)"
 msgstr ""
 
-msgid "Wallet credit with 1: a customer can redeem it once (idempotent)."
-msgstr ""
-
 msgid "Visible to admins only. Do not write the code here."
 msgstr ""
 
@@ -958,12 +943,6 @@ msgid "Credit expires after (days, 0 = open)"
 msgstr ""
 
 msgid "Gift card options"
-msgstr ""
-
-msgid "Game product ID"
-msgstr ""
-
-msgid "The order uses the product's own price; the code is a voucher for it."
 msgstr ""
 
 msgid "Order discount rules"
@@ -991,15 +970,6 @@ msgid "Include"
 msgstr ""
 
 msgid "Exclude"
-msgstr ""
-
-msgid "IDs (or group names)"
-msgstr ""
-
-msgid "Comma separated category or product IDs; for groups, the group names."
-msgstr ""
-
-msgid "One group per line: name: product IDs."
 msgstr ""
 
 msgid "Minimum eligible subtotal (code currency)"
@@ -2312,4 +2282,67 @@ msgid "finished"
 msgstr ""
 
 msgid "running in the background"
+msgstr ""
+
+msgid "Game product"
+msgstr ""
+
+msgid "Variation"
+msgstr ""
+
+msgid "SKU"
+msgstr ""
+
+msgid "not found"
+msgstr ""
+
+msgid "Variation #%1$d (product #%2$d)"
+msgstr ""
+
+msgid "Search products or variations…"
+msgstr ""
+
+msgid "Search categories…"
+msgstr ""
+
+msgid "Group name"
+msgstr ""
+
+msgid "Add another group"
+msgstr ""
+
+msgid "Search by name or SKU. Variations and out-of-stock products are included."
+msgstr ""
+
+msgid "Each group has a name and the products in it. The code is limited to (or excludes) the products of all the groups listed."
+msgstr ""
+
+msgid "Search by name or SKU, or pick a variation. The order uses the product's own price; the code is a voucher for it."
+msgstr ""
+
+msgid "This product is out of stock. The gift order is still created (the total is 0) and stock is not checked when the code is redeemed."
+msgstr ""
+
+msgid "The amount added to the customer's wallet."
+msgstr ""
+
+msgid "A percent (0-100) or a fixed amount, depending on the discount kind."
+msgstr ""
+
+msgid "The wallet batch is created in THIS currency (no conversion)."
+msgstr ""
+
+msgid "Fixed discount: converted to the cart currency at use."
+msgstr ""
+
+msgid "The chosen product was not found."
+msgstr ""
+
+msgid "The chosen product is not published."
+msgstr ""
+
+msgid "Choose a specific variation of this product."
+msgstr ""
+
+msgid "This product type cannot be used for a gift card."
 msgstr ""

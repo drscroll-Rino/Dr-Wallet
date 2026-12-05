@@ -18,7 +18,8 @@ final class CodeFormFields {
 	const WALLET = array( 'value', 'currency', 'batch_expiry_days' );
 
 	const DISCOUNT = array(
-		'discount_kind', 'value', 'currency', 'usage_limit_per_user', 'target', 'apply_to', 'mode', 'ids', 'groups',
+		'discount_kind', 'value', 'currency', 'usage_limit_per_user', 'target', 'apply_to', 'mode',
+		'ids', 'ids_products', 'ids_categories', 'groups', 'group_name', 'group_products',
 		'min_amount', 'max_amount', 'min_items', 'max_items', 'order_rule', 'nth', 'ordinals',
 	);
 
