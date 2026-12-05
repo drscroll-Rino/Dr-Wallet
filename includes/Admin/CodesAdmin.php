@@ -15,6 +15,8 @@ namespace DrWallet\Admin;
 use DrWallet\Codes\CodeRules;
 use DrWallet\Codes\CodeService;
 use DrWallet\Currency;
+use DrWallet\FeatureGate;
+use DrWallet\Features;
 use DrWallet\Money;
 use DrWallet\NotAuthorized;
 
@@ -150,6 +152,10 @@ class CodesAdmin {
 			$this->deny();
 		}
 		check_admin_referer( 'dr_wallet_code_create' );
+		if ( ! FeatureGate::codesAllowed( Features::all() ) ) { // Off: no new codes; listing, detail and disabling stay available.
+			self::$errors[] = __( 'Codes are switched off (Settings > Features). No code was created.', 'dr-wallet' );
+			return;
+		}
 
 		$raw = map_deep( wp_unslash( $_POST ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification -- verified above.
 		$raw = is_array( $raw ) ? $raw : array();
@@ -198,6 +204,10 @@ class CodesAdmin {
 			),
 		);
 		$errors = array();
+		if ( ! FeatureGate::codesAllowed( Features::all(), $in['type'] ) && FeatureGate::codesAllowed( Features::all() ) ) {
+			self::$errors[] = __( 'This code type is switched off (Settings > Features). No code was created.', 'dr-wallet' );
+			return;
+		}
 		$lock   = $this->s( $raw, 'locked_user' );
 		if ( '' !== $lock ) {
 			$uid = call_user_func( $this->resolveUser, $lock );
@@ -335,6 +345,9 @@ class CodesAdmin {
 			}
 			echo '</div>';
 		}
+		if ( ! FeatureGate::codesAllowed( Features::all() ) ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Codes are switched OFF (Settings > Features). Customers cannot redeem or apply codes and new codes cannot be created. Existing codes are kept; you can still review and disable them.', 'dr-wallet' ) . '</p></div>';
+		}
 		$view = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : 'list'; // phpcs:ignore WordPress.Security.NonceVerification
 		$id   = isset( $_GET['code'] ) ? absint( $_GET['code'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
 		echo '<p class="drw-subnav"><a href="' . esc_url( $this->url() ) . '" class="' . esc_attr( 'list' === $view && ! $id ? 'is-active' : '' ) . '">' . esc_html__( 'All codes', 'dr-wallet' ) . '</a><a href="' . esc_url( $this->url( array( 'view' => 'new' ) ) ) . '" class="' . esc_attr( 'new' === $view ? 'is-active' : '' ) . '">' . esc_html__( 'Create codes', 'dr-wallet' ) . '</a></p>';
@@ -469,6 +482,9 @@ class CodesAdmin {
 	}
 
 	private function form(): void {
+		if ( ! FeatureGate::codesAllowed( Features::all() ) ) {
+			return; // Creation is off while codes are off (the notice above says why).
+		}
 		$old = self::$old;
 		$v   = function ( $k, $d = '' ) use ( $old ) {
 			return isset( $old[ $k ] ) && is_scalar( $old[ $k ] ) ? (string) $old[ $k ] : $d;

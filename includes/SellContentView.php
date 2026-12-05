@@ -39,7 +39,7 @@ class SellContentView {
 
 	private function enabled(): bool {
 		$cfg = Settings::action( 'sell' );
-		return Features::enabled( 'actions' ) && $cfg['enabled'];
+		return FeatureGate::sellContentAllowed( Features::all(), $cfg['enabled'] );
 	}
 
 	/** @param string $content Post content (unchanged). */

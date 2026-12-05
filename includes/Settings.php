@@ -115,14 +115,34 @@ final class Settings {
 		return is_array( $v ) ? array_values( array_unique( array_filter( array_map( 'strval', $v ) ) ) ) : array();
 	}
 
+	/**
+	 * Feature map where the two top-up switches fall back to their legacy options: sites saved before the switches existed
+	 * keep the old value until the Settings form is saved once (the form writes both).
+	 *
+	 * @return array<string,bool>
+	 */
+	private static function featureMap(): array {
+		$stored = get_option( Features::OPTION, array() );
+		$map    = Features::all();
+		foreach ( array(
+			'topup_coupons'        => 'dr_wallet_topup_allow_coupons',
+			'topup_gateway_charge' => 'dr_wallet_topup_gateway_charge',
+		) as $key => $legacy ) {
+			if ( ! ( is_array( $stored ) && array_key_exists( $key, $stored ) ) ) {
+				$map[ $key ] = (bool) (int) get_option( $legacy, 0 );
+			}
+		}
+		return $map;
+	}
+
 	public static function topup_allow_coupons(): bool {
-		return (bool) (int) get_option( 'dr_wallet_topup_allow_coupons', 0 );
+		return FeatureGate::topupCouponsAllowed( self::featureMap() );
 	}
 
 	/** @return array{enabled:bool,percent:string,fixed:string} */
 	public static function topup_fee(): array {
 		return array(
-			'enabled' => (bool) (int) get_option( 'dr_wallet_topup_gateway_charge', 0 ),
+			'enabled' => FeatureGate::topupGatewayChargeAllowed( self::featureMap() ),
 			'percent' => (string) get_option( 'dr_wallet_topup_fee_percent', '0' ),
 			'fixed'   => (string) get_option( 'dr_wallet_topup_fee_fixed', '0' ),
 		);

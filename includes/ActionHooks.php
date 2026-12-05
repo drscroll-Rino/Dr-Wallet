@@ -36,6 +36,11 @@ class ActionHooks {
 		return Features::enabled( 'actions' );
 	}
 
+	/** Referral switch: `actions` master AND the referral action switch (cookie capture, rewards, My Account box). */
+	private function referrals_on(): bool {
+		return FeatureGate::referralsAllowed( Features::all(), (bool) Settings::action( 'referral' )['enabled'] );
+	}
+
 	private function log( string $what, \Throwable $e ): void {
 		error_log( 'Dr Wallet: ' . $what . ' failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 	}
@@ -75,8 +80,7 @@ class ActionHooks {
 	}
 
 	private function referral_for( int $newUser ): void {
-		$cfg = Settings::action( 'referral' );
-		if ( ! $cfg['enabled'] || empty( $_COOKIE[ Referrals::COOKIE ] ) ) {
+		if ( ! $this->referrals_on() || empty( $_COOKIE[ Referrals::COOKIE ] ) ) {
 			return;
 		}
 		$referrer = Referrals::decodeCookie( sanitize_text_field( wp_unslash( $_COOKIE[ Referrals::COOKIE ] ) ), $this->secret() );
@@ -158,7 +162,7 @@ class ActionHooks {
 
 	/** Remember the first valid `?dr_ref=` for 30 days (a later link does not replace it). */
 	private function capture_referral(): void {
-		if ( ! isset( $_GET[ Referrals::QUERY_VAR ] ) || ! Settings::action( 'referral' )['enabled'] ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! isset( $_GET[ Referrals::QUERY_VAR ] ) || ! $this->referrals_on() ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return;
 		}
 		if ( ! empty( $_COOKIE[ Referrals::COOKIE ] ) && Referrals::decodeCookie( sanitize_text_field( wp_unslash( $_COOKIE[ Referrals::COOKIE ] ) ), $this->secret() ) > 0 ) {
@@ -206,7 +210,7 @@ class ActionHooks {
 	/** Referral code and link on the My Account dashboard. */
 	public function render_referral_box(): void {
 		$uid = get_current_user_id();
-		if ( $uid <= 0 || ! $this->on() || ! Settings::action( 'referral' )['enabled'] ) {
+		if ( $uid <= 0 || ! $this->referrals_on() ) {
 			return;
 		}
 		$code = (string) get_user_meta( $uid, self::META_REF_CODE, true );

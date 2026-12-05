@@ -21,13 +21,42 @@ final class SettingsValidator {
 		$v   = array();
 		$err = array();
 
-		// Feature toggles: an absent checkbox means off.
+		// Feature toggles: an absent checkbox means off; a value other than 0/1 is an error and nothing is saved.
 		$feat = array();
 		$sent = isset( $in['features'] ) && is_array( $in['features'] ) ? $in['features'] : array();
 		foreach ( array_keys( Features::defaults() ) as $k ) {
-			$feat[ $k ] = isset( $sent[ $k ] ) && '1' === (string) $sent[ $k ];
+			$feat[ $k ] = false;
+			if ( ! array_key_exists( $k, $sent ) ) {
+				continue;
+			}
+			if ( ! is_scalar( $sent[ $k ] ) || ! in_array( (string) $sent[ $k ], array( '', '0', '1' ), true ) ) {
+				$err[ 'features_' . $k ] = 'A feature switch must be 0 or 1.';
+				continue;
+			}
+			$feat[ $k ] = '1' === (string) $sent[ $k ];
 		}
-		$v['dr_wallet_features'] = $feat;
+		// Older forms posted these two as separate checkboxes: still honoured.
+		$feat['topup_coupons']        = $feat['topup_coupons'] || 1 === self::flag( $in, 'topup_allow_coupons' );
+		$feat['topup_gateway_charge'] = $feat['topup_gateway_charge'] || 1 === self::flag( $in, 'topup_gateway_charge' );
+		$v['dr_wallet_features']      = $feat;
+
+		// Per-type discount rule switches (only when the form carries them, so other callers never reset them).
+		if ( array_key_exists( 'rule_types_form', $in ) ) {
+			$sentTypes = isset( $in['rule_types'] ) && is_array( $in['rule_types'] ) ? $in['rule_types'] : array();
+			$types     = array();
+			foreach ( Rules\RuleConfig::TYPES as $t ) {
+				$types[ $t ] = false;
+				if ( ! array_key_exists( $t, $sentTypes ) ) {
+					continue;
+				}
+				if ( ! is_scalar( $sentTypes[ $t ] ) || ! in_array( (string) $sentTypes[ $t ], array( '', '0', '1' ), true ) ) {
+					$err[ 'rule_types_' . $t ] = 'A feature switch must be 0 or 1.';
+					continue;
+				}
+				$types[ $t ] = '1' === (string) $sentTypes[ $t ];
+			}
+			$v['dr_wallet_rule_types'] = $types;
+		}
 
 		// Top-up gate.
 		$mode = self::str( $in, 'topup_mode', 'closed' );
@@ -159,8 +188,8 @@ final class SettingsValidator {
 			$err['topup_gateways'] = 'Unknown or not allowed payment gateways: ' . implode( ', ', $badGw );
 		}
 		$v['dr_wallet_topup_gateways']       = array_values( empty( $badGw ) ? $ids : array() );
-		$v['dr_wallet_topup_allow_coupons']  = self::flag( $in, 'topup_allow_coupons' );
-		$v['dr_wallet_topup_gateway_charge'] = self::flag( $in, 'topup_gateway_charge' );
+		$v['dr_wallet_topup_allow_coupons']  = $feat['topup_coupons'] ? 1 : 0; // Mirrors the feature switch (legacy option).
+		$v['dr_wallet_topup_gateway_charge'] = $feat['topup_gateway_charge'] ? 1 : 0;
 		$pct                                 = self::decimal( self::str( $in, 'topup_fee_percent', '0' ) );
 		if ( null === $pct || $pct->compare( Money::from( '100' ) ) > 0 ) {
 			$err['topup_fee_percent'] = 'The gateway charge percentage must be between 0 and 100.';

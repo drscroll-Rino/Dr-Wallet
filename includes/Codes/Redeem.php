@@ -11,6 +11,8 @@
 
 namespace DrWallet\Codes;
 
+use DrWallet\FeatureGate;
+use DrWallet\Features;
 use DrWallet\Money;
 use DrWallet\Settings;
 use DrWallet\Util;
@@ -95,8 +97,8 @@ class Redeem {
 
 	/** @param array $items My Account menu. */
 	public function menu_item( $items ) {
-		if ( ! is_user_logged_in() ) {
-			return $items;
+		if ( ! is_user_logged_in() || ! $this->allowed() ) {
+			return $items; // Codes off: no "Redeem a code" entry.
 		}
 		$new = array();
 		foreach ( $items as $k => $label ) {
@@ -109,6 +111,15 @@ class Redeem {
 			$new[ self::ENDPOINT ] = __( 'Redeem a code', 'dr-wallet' );
 		}
 		return $new;
+	}
+
+	/**
+	 * Is the codes system (or one code type) switched on right now? Read on every call so a changed switch applies at once.
+	 *
+	 * @param string|null $type wallet_credit|cart_discount|gift_card_game, null = the master switch only.
+	 */
+	private function allowed( ?string $type = null ): bool {
+		return FeatureGate::codesAllowed( Features::all(), $type );
 	}
 
 	private function throttle(): AttemptThrottle {
@@ -131,6 +142,10 @@ class Redeem {
 		if ( ! is_user_logged_in() ) {
 			return;
 		}
+		if ( ! $this->allowed() ) {
+			echo '<p>' . esc_html__( 'Codes are not available right now.', 'dr-wallet' ) . '</p>';
+			return;
+		}
 		echo '<form method="post" class="dr-wallet-redeem-form">';
 		wp_nonce_field( self::ACTION, self::NONCE );
 		echo '<input type="hidden" name="dr_wallet_redeem_action" value="1" />';
@@ -144,6 +159,10 @@ class Redeem {
 
 	public function handle_redeem(): void {
 		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) || empty( $_POST['dr_wallet_redeem_action'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
+		}
+		if ( ! $this->allowed() ) { // Off: refuse before reading anything else; nothing is looked up or written.
+			wc_add_notice( __( 'Codes are not available right now.', 'dr-wallet' ), 'error' );
 			return;
 		}
 		if ( ! is_user_logged_in() ) {
@@ -174,8 +193,8 @@ class Redeem {
 			wc_add_notice( __( 'Could not process the code. Please try again.', 'dr-wallet' ), 'error' );
 			return;
 		}
-		if ( null === $row ) {
-			$invalid();
+		if ( null === $row || ! $this->allowed( (string) $row['type'] ) ) {
+			$invalid(); // A switched-off code type answers like any unknown code.
 			return;
 		}
 		try {
@@ -229,6 +248,9 @@ class Redeem {
 		WC()->session->set( self::SESSION_DISCOUNT, null );
 		if ( is_admin() && ! wp_doing_ajax() ) {
 			return;
+		}
+		if ( ! $this->allowed( 'cart_discount' ) ) {
+			return; // Off: no discount code is applied (a saved code stays saved).
 		}
 		$codeId = (int) WC()->session->get( self::SESSION_CODE );
 		$uid    = get_current_user_id();
@@ -430,6 +452,10 @@ class Redeem {
 
 	/** @param mixed $orderId Endpoint value (order id). */
 	public function render_gift( $orderId = 0 ): void {
+		if ( ! $this->allowed( 'gift_card_game' ) ) {
+			echo '<p>' . esc_html__( 'Gift cards are not available right now.', 'dr-wallet' ) . '</p>';
+			return;
+		}
 		$order = is_user_logged_in() ? $this->gift_order( absint( $orderId ) ) : null;
 		if ( ! $order ) {
 			echo '<p>' . esc_html__( 'Order not found.', 'dr-wallet' ) . '</p>';
@@ -462,6 +488,10 @@ class Redeem {
 
 	public function handle_gift(): void {
 		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) || empty( $_POST['dr_wallet_gift_action'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
+		}
+		if ( ! $this->allowed( 'gift_card_game' ) ) { // Off: the code is not consumed and the order is left as it is.
+			wc_add_notice( __( 'Gift cards are not available right now.', 'dr-wallet' ), 'error' );
 			return;
 		}
 		if ( ! is_user_logged_in() ) {
