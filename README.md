@@ -72,7 +72,7 @@ One code system, three types, all in `{prefix}dr_wallet_codes` (+ `{prefix}dr_wa
 ### Code format and the one-time plaintext
 - A code is 20 bytes from `random_bytes` (160 bits) shown as 32 characters of a look-alike-free base32 alphabet in 8 dash-separated groups (`ABCD-EFGH-...`).
 - **Only a hash is stored**: `hash_hmac('sha256', normalisedCode, secret)`. The secret is generated once with `random_bytes` and kept in option
-  `dr_wallet_code_secret` (autoload off). **Back it up with the database: without it no existing code can be matched.**
+  `dr_wallet_code_secret` (autoload off), unless the constant `DR_WALLET_CODE_SECRET` is defined in `wp-config.php`; the constant takes precedence and keeps the secret out of database backups. To move an existing site, copy the current option value into the constant **before** deploying, otherwise no existing code can be matched. Without the constant, **back the option up with the database: without it no existing code can be matched.**
 - Normalisation (trim, uppercase, strip spaces and dashes) happens before hashing, so case and dashes do not matter. Lookup is by hash, then compared again with `hash_equals`.
 - The plaintext exists only in the request that creates it. One code is printed in that response (no redirect, no transient, not in the audit log, not in the stored
   operation result). A batch (1-500) is streamed in that same response as `text/csv` (`dr-wallet-codes-<UTC timestamp>.csv`, columns `id,code`). Nothing keeps it afterwards;
