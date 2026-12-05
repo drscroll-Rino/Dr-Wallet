@@ -14,6 +14,9 @@ namespace DrWallet;
 
 class Migration {
 
+	/** The automatic job stops retrying a user after this many failed batches. */
+	const MAX_ATTEMPTS = 3;
+
 	/** @var Ledger */
 	private $ledger;
 	/** @var BatchStore */
@@ -26,13 +29,15 @@ class Migration {
 
 	/**
 	 * @param bool $dryRun True (default) computes the report and writes nothing.
-	 * @param int  $limit  Apply mode only: stop after this many users were attempted (0 = no limit). `more` tells the caller
+	 * @param int   $limit Apply mode only: stop after this many users were attempted (0 = no limit). `more` tells the caller
 	 *                     that users may remain, so the automatic job runs again.
+	 * @param int[] $skip  User ids not to attempt (the automatic job's users that failed too often); counted in skipped_failed.
 	 * @return array Report: dry_run, more, legacy_currency, scanned, to_migrate, migrated,
-	 *               already_migrated, skipped_non_positive, totals (per currency, of users to migrate),
+	 *               already_migrated, skipped_non_positive, skipped_failed, totals (per currency, of users to migrate),
 	 *               errors, drift.
 	 */
-	public function run( bool $dryRun = true, int $limit = 0 ): array {
+	public function run( bool $dryRun = true, int $limit = 0, array $skip = array() ): array {
+		$skip   = array_flip( array_map( 'intval', $skip ) );
 		$cur    = $this->ledger->legacyCurrency();
 		$total  = Money::zero();
 		$report = array(
@@ -45,6 +50,7 @@ class Migration {
 			'already_migrated'     => 0,
 			'skipped_non_positive' => 0,
 			'skipped_has_batches'  => 0,
+			'skipped_failed'       => 0,
 			'totals'               => array(),
 			'errors'               => array(),
 			'drift'                => array(),
@@ -75,6 +81,10 @@ class Migration {
 				++$report['skipped_has_batches'];
 				continue;
 			}
+			if ( isset( $skip[ $userId ] ) ) {
+				++$report['skipped_failed'];
+				continue;
+			}
 			if ( ! $dryRun && $limit > 0 && $report['migrated'] + count( $report['errors'] ) >= $limit ) {
 				$report['more'] = true; // A later batch picks up from here (migrated users are skipped by their marker).
 				break;
@@ -92,7 +102,7 @@ class Migration {
 					'legacy_migration',
 					array(
 						'idempotency_key'  => $key,
-						'details'          => 'Migrated from legacy wallet',
+						'details'          => 'Migrated from the legacy wallet',
 						'skip_transaction' => true,
 						'actor_id'         => 0,
 					)
@@ -105,6 +115,43 @@ class Migration {
 		$report['totals'][ $cur ] = $total->toDecimalString( 2 );
 		$report['drift']          = $this->drift();
 		return $report;
+	}
+
+	/**
+	 * Pure: the automatic job's failure counts after one batch. Each user in $errors gains one attempt; users that reached
+	 * MAX_ATTEMPTS are skipped by later batches (so one broken user can never keep the job running forever). They still
+	 * migrate lazily on their next wallet write (Ledger::migrateLegacyUser), or through `wp dr-wallet migrate --apply`.
+	 *
+	 * @param array<int,int>    $failures User id => failed attempts so far.
+	 * @param array<int,string> $errors   The batch report's errors (user id => message).
+	 * @return array<int,int>
+	 */
+	public static function nextFailures( array $failures, array $errors ): array {
+		$out = array();
+		foreach ( $failures as $uid => $n ) {
+			$out[ (int) $uid ] = (int) $n;
+		}
+		foreach ( array_keys( $errors ) as $uid ) {
+			$uid         = (int) $uid;
+			$out[ $uid ] = ( isset( $out[ $uid ] ) ? $out[ $uid ] : 0 ) + 1;
+		}
+		return $out;
+	}
+
+	/**
+	 * Pure: user ids the automatic job must not attempt again.
+	 *
+	 * @param array<int,int> $failures User id => failed attempts.
+	 * @return int[]
+	 */
+	public static function givenUp( array $failures ): array {
+		$out = array();
+		foreach ( $failures as $uid => $n ) {
+			if ( (int) $n >= self::MAX_ATTEMPTS ) {
+				$out[] = (int) $uid;
+			}
+		}
+		return $out;
 	}
 
 	/**

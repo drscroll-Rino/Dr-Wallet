@@ -35,9 +35,13 @@ final class SettingsValidator {
 			}
 			$feat[ $k ] = '1' === (string) $sent[ $k ];
 		}
-		// Older forms posted these two as separate checkboxes: still honoured.
-		$feat['topup_coupons']        = $feat['topup_coupons'] || 1 === self::flag( $in, 'topup_allow_coupons' );
-		$feat['topup_gateway_charge'] = $feat['topup_gateway_charge'] || 1 === self::flag( $in, 'topup_gateway_charge' );
+		// Older forms posted these two as separate checkboxes: still honoured, but only when the Features panel itself was
+		// not posted (its `rule_types_form` marker); otherwise an unticked panel switch is final and a stray legacy field
+		// cannot turn it back on.
+		if ( ! array_key_exists( 'rule_types_form', $in ) ) {
+			$feat['topup_coupons']        = $feat['topup_coupons'] || 1 === self::flag( $in, 'topup_allow_coupons' );
+			$feat['topup_gateway_charge'] = $feat['topup_gateway_charge'] || 1 === self::flag( $in, 'topup_gateway_charge' );
+		}
 		$v['dr_wallet_features']      = $feat;
 
 		// Per-type discount rule switches (only when the form carries them, so other callers never reset them).
@@ -202,6 +206,13 @@ final class SettingsValidator {
 			$fixed                  = Money::zero();
 		}
 		$v['dr_wallet_topup_fee_fixed'] = $fixed->toPlainString() ?: '0';
+
+		// Wallet action switches (Features panel): absent = off, anything other than 0/1/empty is an error.
+		foreach ( array( 'act_signup', 'act_review', 'act_visit', 'act_referral', 'act_sell' ) as $sw ) {
+			if ( array_key_exists( $sw, $in ) && ( ! is_scalar( $in[ $sw ] ) || ! in_array( (string) $in[ $sw ], array( '', '0', '1' ), true ) ) ) {
+				$err[ $sw ] = 'A feature switch must be 0 or 1.';
+			}
+		}
 
 		// Wallet actions.
 		foreach ( array( 'signup', 'review', 'visit', 'referral' ) as $act ) {

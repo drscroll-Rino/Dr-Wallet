@@ -188,7 +188,7 @@ API writes are audited with the actor `api:{key_id}` (numeric actor 0).
 ## Migration from the legacy wallet
 
 1. Take a DB backup, then deactivate the legacy wallet plugin (Dr Wallet does nothing while it is active) and activate Dr Wallet (creates its own tables only).
-2. Migration runs by itself: a background (cron) job moves users that still hold a legacy balance, 100 per batch, one minute apart, until none is left. Safe to repeat: users with an existing `migration:user:{id}` operation are skipped.
+2. Migration runs by itself: a background (cron) job moves users that still hold a legacy balance, 100 per batch, one minute apart, until none is left. Safe to repeat: users with an existing `migration:user:{id}` operation are skipped. A user whose migration fails is retried on later runs at most 3 times, then skipped by the job (logged); it still migrates on its next wallet write or with `wp dr-wallet migrate --apply`.
 3. To follow it: `wp dr-wallet migrate --dry-run` (writes nothing) or the Dry run button in Settings > Migration; `wp dr-wallet reconcile` lists users whose `_current_woo_wallet_balance` differs from their batch total. Reports never adjust anything. (`wp dr-wallet migrate --apply` stays available but is not needed.)
 
 Each migrated user gets ONE open, unscoped `legacy_migration` batch in the legacy currency. No `woo_wallet_transactions` row is written for the

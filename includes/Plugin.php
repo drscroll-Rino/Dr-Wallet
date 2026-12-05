@@ -27,6 +27,7 @@ final class Plugin {
 	const MIGRATION_HOOK = 'dr_wallet_migrate_batch';
 	const MIGRATION_DONE = 'dr_wallet_migration_done';
 	const MIGRATION_SIZE = 100;
+	const MIGRATION_FAILURES = 'dr_wallet_migration_failures';
 
 	/** Entry point, hooked on plugins_loaded (priority 20, after WooCommerce and the legacy wallet plugin have loaded). */
 	public static function boot(): void {
@@ -159,16 +160,25 @@ final class Plugin {
 
 	/**
 	 * Cron callback: migrate the next batch of users that still hold a legacy balance. Safe to repeat (each user has an
-	 * idempotency marker). Runs again in a minute while `more` is set; otherwise it marks itself done. A failure is logged
-	 * and retried on the next cycle.
+	 * idempotency marker). Runs again in a minute while `more` is set. A user that fails is retried on later cycles, at
+	 * most Migration::MAX_ATTEMPTS times, then skipped (and logged), so the job always finishes and marks itself done.
 	 */
 	public static function run_migration_batch(): void {
+		$failures = get_option( self::MIGRATION_FAILURES, array() );
+		$failures = is_array( $failures ) ? $failures : array();
 		try {
-			$report = self::migration()->run( false, self::MIGRATION_SIZE );
+			$report = self::migration()->run( false, self::MIGRATION_SIZE, Migration::givenUp( $failures ) );
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: migration batch failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 			wp_schedule_single_event( time() + 300, self::MIGRATION_HOOK );
 			return;
+		}
+		if ( ! empty( $report['errors'] ) ) {
+			$failures = Migration::nextFailures( $failures, $report['errors'] );
+			update_option( self::MIGRATION_FAILURES, $failures, false );
+			foreach ( $report['errors'] as $uid => $msg ) {
+				error_log( 'Dr Wallet: migrating user ' . (int) $uid . ' failed (attempt ' . (int) $failures[ (int) $uid ] . '): ' . $msg ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			}
 		}
 		if ( ! empty( $report['more'] ) || ! empty( $report['errors'] ) ) {
 			wp_schedule_single_event( time() + ( empty( $report['more'] ) ? 900 : 60 ), self::MIGRATION_HOOK );

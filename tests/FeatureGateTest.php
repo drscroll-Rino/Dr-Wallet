@@ -112,4 +112,19 @@ class FeatureGateTest extends TestCase {
 		$bad = $this->validate( array( 'rule_types_form' => '1', 'rule_types' => array( 'bogo' => 'x' ) ) );
 		$this->assertArrayHasKey( 'rule_types_bogo', $bad['errors'] );
 	}
+
+	public function test_legacy_topup_fields_cannot_override_the_features_panel() {
+		$r = $this->validate( array( 'rule_types_form' => '1', 'topup_allow_coupons' => '1', 'topup_gateway_charge' => '1' ) );
+		$this->assertFalse( $r['values']['dr_wallet_features']['topup_coupons'] );
+		$this->assertFalse( $r['values']['dr_wallet_features']['topup_gateway_charge'] );
+		$this->assertSame( 0, $r['values']['dr_wallet_topup_allow_coupons'] );
+		$this->assertSame( 0, $r['values']['dr_wallet_topup_gateway_charge'] );
+	}
+
+	public function test_action_switches_reject_junk() {
+		foreach ( array( 'act_signup', 'act_review', 'act_visit', 'act_referral', 'act_sell' ) as $k ) {
+			$this->assertArrayHasKey( $k, $this->validate( array( $k => 'yes' ) )['errors'], $k );
+			$this->assertArrayNotHasKey( $k, $this->validate( array( $k => '0' ) )['errors'], $k );
+		}
+	}
 }

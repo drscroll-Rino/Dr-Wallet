@@ -889,7 +889,7 @@ class Ledger {
 				$this->txUsers = array();
 				return $existing;
 			}
-			// Legacy legacy wallet balance must become a batch BEFORE the first write for the user,
+			// The legacy wallet balance must become a batch BEFORE the first write for the user,
 			// otherwise the mirror overwrite would lose it (and a later migration would double count).
 			foreach ( $userIds as $uid ) {
 				$this->migrateLegacyInTx( $uid, $now );
