@@ -111,6 +111,41 @@ Capability `manage_woocommerce` first, then nonce, then input, on every action. 
 disable/enable; edit only `valid_until` and `max_uses` (never below uses made; value, type and currency are immutable); per-code usage log (customer, time, order, event).
 Create/disable/enable/edit and every redemption write an audit row in the same transaction.
 
+## Discount rules
+
+Admin-configured automatic discounts (WooCommerce > Dr Wallet > Rules), stored in `{prefix}dr_wallet_rules` (DB version 3). They are our own rule set: nothing is imported from another plugin.
+Master switch: feature `discount_rules` (Settings > Features, default ON); each type also has its own switch on the Rules tab (option `dr_wallet_rule_types`). All amounts are in the **store (order) currency**; no conversion is done.
+
+### Types
+1. **Percent / fixed discount** on the whole store, a category, products, or a named group of products (`name: id, id` lists in the rule). Percent 0-100; fixed = an amount taken once off the eligible lines (never above them); optional maximum discount.
+2. **Quantity tiers** on a product / category / group: `min quantity:value` rows (strictly increasing). The server sums the quantity of ALL matching cart lines and applies the highest tier reached, as a percent or a fixed amount per unit. The product page shows the tier table (read-only, built from the stored rule: active window, matching product, customer-level conditions; checkout-time conditions are ignored for the preview).
+3. **Cart tiers** on the cart subtotal, the number of distinct products (`min_items`) or the total quantity (`min_qty`); percent or fixed; optional cap. Tier thresholds use the cart's pre-rule values.
+4. **BOGO** - buy X of set A, get Y of set B (or the same set) free or at a percent off. **Cheapest free**: units are ordered by (unit price, cart order, unit number). One application reserves the X most expensive unused units of A, then rewards the Y cheapest unused units of B; it repeats while both can be filled (optional "maximum times"). With A = B this is "the cheapest units are free". Percent rewards are rounded half-up per rewarded unit.
+5. **Bundle** at a fixed price: `N` units of a set, or specific `product id:qty` rows in one order. It applies as many times as the cart holds complete bundles; the cheapest matching units are consumed; the discount is (value of the consumed units - bundle price x times); **leftover units are not discounted**; no discount when the bundle is not cheaper.
+6. **Free shipping**: shipping cost 0 when conditions match (optional minimum cart subtotal). Applied through `woocommerce_package_rates`: the rule lists shipping **method ids** (flat_rate, free_shipping, local_pickup, plugin methods); selected methods' rates get cost 0 and no shipping tax; **no method selected = every rate of the package**. It is evaluated on the whole cart and the package destination. The outcome is stamped into the shipping package so WooCommerce's cached rates are rebuilt when it changes.
+
+### Date and time windows (every rule)
+Evaluated in the **WordPress time zone** (`wp_timezone()`); `starts_at` / `ends_at` are site-time wall-clock values. `starts_at` is **inclusive**, `ends_at` is **exclusive** (live on `[starts, ends)`). `days_of_week` 0 = Sunday ... 6 = Saturday, none = every day. `time_from` inclusive, `time_to` exclusive; `time_from > time_to` crosses midnight and then the day of week is the day the window **started** (Friday 22:00-02:00 runs until Saturday 02:00). Both times or none. Pure and tested: `Windows::isActive($rule, DateTimeImmutable $now)`; the zone of `$now` decides, never PHP's default zone.
+
+### Conditions (optional, AND-ed)
+User role(s); specific customers (ids) or logged-in only / guests only; first order only (zero completed orders; a guest cannot be verified, so it fails); lifetime spend >= X (sum of completed order totals in the store currency, one prepared query, cached per request; refunds are not subtracted); payment method(s); shipping country (+ optional cities, case-insensitive) of the cart's shipping destination; wallet balance >= X in USD or EGP (Ledger balance read, no writes); only when paying with the Dr Wallet gateway (`dr_wallet`).
+Unknown data fails closed (no discount rather than a wrong one).
+
+**Payment-based conditions are evaluated at checkout.** They look at the gateway chosen so far (WooCommerce session `chosen_payment_method`, updated by the checkout AJAX before totals are calculated). While no gateway is chosen (cart page, first checkout render) the rule is **not applied** (reason `condition_payment_unknown`); a small script re-runs `update_checkout` when the customer changes the gateway, so the discount appears or disappears as they pick. The totals are recalculated again when the order is placed.
+
+### Engine, stacking and the order of application
+`Rules\Engine::evaluate(CartSnapshot, Customer, Context): Result` is pure (no WordPress, no clock). Rules run by priority (lower first, then id). Gates, first failure is the recorded reason: `disabled`, `invalid_config`, `type_disabled`, `outside_window`, `code_applied`, `condition_*`, `not_stackable`, then the type math (`no_match`, `below_min_tier`, `bogo_not_met`, `bundle_incomplete`, `bundle_not_cheaper`, `below_min_subtotal`, `zero_discount`).
+- **Stacking**: once a non-stackable rule applied, later non-stackable rules are skipped (`not_stackable`); stackable rules combine. A later rule works on what is LEFT of each line (line total minus earlier discounts), so no line goes below zero and no rule exceeds its eligible base. Free-shipping rules take part in the same chain.
+- **Rounding**: half-up to 2 decimals per line; fixed amounts and caps are spread proportionally in whole cents; a rule's total is the sum of its line discounts, so no cent is created or lost.
+- **Codes (Phase 3)**: per rule `combine_with_codes` (default 0). With a code applied and the flag at 0 the rule is skipped with `code_applied`. With 1, the rules together never take more than the cart holds after the code.
+- **How it reaches WooCommerce**: every applied rule becomes ONE negative, non-taxable cart fee "Discount: <rule name>" with exactly the engine's rule total; prices and line totals are never changed, so cart total = items + shipping + fees. Rebuilt on every `woocommerce_cart_calculate_fees`. Fee priorities: **10** discount code, **12** rules, **20** wallet balance (so the wallet only covers what is left).
+
+### Checkout vs order time
+Everything is computed at checkout (cart calculation). When the order is created (`woocommerce_checkout_create_order`) the last calculated result is stored on the order as `_dr_wallet_rules` (JSON: currency, total, rules `id/name/type/amount`, free-shipping rule ids). **The order is never evaluated again**; WooCommerce recalculates the cart when the order is submitted, so the stored record matches the fees on the order.
+
+### Admin
+List (name, type, enable/disable per row with its own nonce, priority inputs, window summary, status: active now / scheduled / expired / outside hours / disabled), create/edit per type, delete with a confirmation box. Every field is validated (percent 0-100, amounts >= 0, tiers strictly increasing, `ends_at >= starts_at`, HH:MM times, country codes from WooCommerce, gateway ids / roles / shipping methods that exist); **nothing is saved if any field fails**. Capability `manage_woocommerce` first, then nonce, then input. Create / update / enable / disable / priority / delete / type-switch changes write an audit row in the same ledger transaction. **Test a cart**: sample lines `product id, qty, price`, a customer id, payment method, destination, optional "pretend it is" time and a simulated code amount; shows applied / skipped rules with reasons through the same pure engine; read-only.
+
 ## Migration from TeraWallet
 
 1. Take a DB backup. Keep TeraWallet **active** until step 4 only if you need it; it must be deactivated before Dr Wallet processes anything.
@@ -197,3 +232,6 @@ The ledger logic is tested against an in-memory `BatchStore`; the `WpdbStore` an
 - Phase 3: the My Account endpoints, cart fee, order creation / status hooks, CSV download and real MySQL row locking are not covered by automated tests (no WordPress/WooCommerce/MySQL here);
   the rules (hashing, rate limiter, validity, discount math, gift flow, redemption through the ledger with the in-memory store) are. The in-memory test store has no cross-store rollback.
 - Rate limiting uses transients (read-modify-write, not atomic): a burst can slip a few extra attempts through. With a persistent object cache the counters live there.
+- Phase 4 (discount rules): the WooCommerce glue (fees, shipping rates filter, order meta, product page table, the gateway-change script), the real order queries behind first-order / lifetime spend, and the admin screens are not covered by automated tests; the engine, windows, conditions, validation, form parsing and the audit service are.
+  Rules are NOT supported on the block-based Cart/Checkout unless the store still fires the classic `woocommerce_cart_calculate_fees` hook (it does, in the standard block checkout, but the gateway-change recalculation script targets the classic checkout form only); test it on your theme.
+  Discounts are negative non-taxable fees, so tax is not reduced by them (same as the wallet fee). Stores with a price-decimals setting other than 2 are not supported. Lifetime spend ignores refunds. Free shipping is judged on the whole cart even when the cart is split into several packages. With a discount code applied, the free-shipping decision reads the code state of the previous cart pass.

@@ -28,6 +28,7 @@ final class Settings {
 			'dr_wallet_topup_max'               => '10000',
 			'dr_wallet_topup_expiry_days'       => 0,
 			'dr_wallet_code_attempts_max'       => 10,
+			'dr_wallet_rule_types'              => array(),
 		);
 	}
 

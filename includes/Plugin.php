@@ -17,6 +17,8 @@ final class Plugin {
 	private static $checkout = null;
 	/** @var Codes\CodeService|null */
 	private static $codes = null;
+	/** @var Rules\RuleService|null */
+	private static $rules = null;
 
 	/** Entry point, hooked on plugins_loaded (priority 20, after WooCommerce and TeraWallet have loaded). */
 	public static function boot(): void {
@@ -38,6 +40,7 @@ final class Plugin {
 		self::checkout()->register();
 		( new Topup( self::ledger() ) )->register();
 		( new Codes\Redeem( self::codes() ) )->register();
+		( new Rules\Hooks( self::rules()->store(), self::ledger() ) )->register();
 		if ( is_admin() ) {
 			( new Admin\Admin() )->register();
 		}
@@ -84,6 +87,13 @@ final class Plugin {
 			self::$codes = new Codes\CodeService( self::ledger(), new Codes\WpdbCodeStore() );
 		}
 		return self::$codes;
+	}
+
+	public static function rules(): Rules\RuleService {
+		if ( null === self::$rules ) {
+			self::$rules = new Rules\RuleService( self::ledger(), new Rules\WpdbRuleStore() );
+		}
+		return self::$rules;
 	}
 
 	public static function migration(): Migration {

@@ -38,6 +38,7 @@ class Admin {
 			add_action( 'admin_post_dr_wallet_' . $a, array( $this, 'handle_' . $a ) );
 		}
 		$this->codes()->register();
+		$this->rules()->register();
 	}
 
 	public function menu(): void {
@@ -62,6 +63,16 @@ class Admin {
 			$this->codes = new CodesAdmin( Plugin::codes(), array( $this, 'resolveUser' ) );
 		}
 		return $this->codes;
+	}
+
+	/** @var RulesAdmin|null */
+	private $rulesAdmin = null;
+
+	private function rules(): RulesAdmin {
+		if ( null === $this->rulesAdmin ) {
+			$this->rulesAdmin = new RulesAdmin( Plugin::rules(), Plugin::ledger() );
+		}
+		return $this->rulesAdmin;
 	}
 
 	public function assets( $hook ): void {
@@ -203,6 +214,7 @@ class Admin {
 			'customers'   => __( 'Customers', 'dr-wallet' ),
 			'withdrawals' => __( 'Withdrawals', 'dr-wallet' ),
 			'codes'       => __( 'Codes', 'dr-wallet' ),
+			'rules'       => __( 'Rules', 'dr-wallet' ),
 			'audit'       => __( 'Audit log', 'dr-wallet' ),
 			'settings'    => __( 'Settings', 'dr-wallet' ),
 		);
@@ -225,6 +237,10 @@ class Admin {
 
 	private function tab_codes(): void {
 		$this->codes()->render();
+	}
+
+	private function tab_rules(): void {
+		$this->rules()->render();
 	}
 
 	private function tab_overview(): void {
@@ -534,6 +550,7 @@ class Admin {
 			'expiry'         => __( 'Balance expiry', 'dr-wallet' ),
 			'expiry_notice'  => __( 'Expiry notice emails', 'dr-wallet' ),
 			'topup'          => __( 'Customer top-up (locked by default)', 'dr-wallet' ),
+			'discount_rules' => __( 'Discount rules (master switch)', 'dr-wallet' ),
 		);
 		$row = function ( $label, $field, $input, $help = '' ) use ( $e ) {
 			echo '<div class="drw-row"><label>' . esc_html( $label ) . '</label><div>' . $input . $e( $field ) . ( '' !== $help ? '<p class="description">' . esc_html( $help ) . '</p>' : '' ) . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- inputs built with esc_attr below.

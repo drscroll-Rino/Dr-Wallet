@@ -1052,3 +1052,729 @@ msgstr ""
 
 msgid "Default 10."
 msgstr ""
+
+msgid "Discount rules (master switch)"
+msgstr ""
+
+msgid "Percent / fixed discount"
+msgstr ""
+
+msgid "Quantity tiers"
+msgstr ""
+
+msgid "Cart tiers"
+msgstr ""
+
+msgid "Buy X get Y (BOGO)"
+msgstr ""
+
+msgid "Bundle at a fixed price"
+msgstr ""
+
+msgid "Free shipping"
+msgstr ""
+
+msgid "The rule is disabled."
+msgstr ""
+
+msgid "The stored settings are not valid; edit and save the rule."
+msgstr ""
+
+msgid "This rule type is switched off."
+msgstr ""
+
+msgid "Outside its date / day / time window."
+msgstr ""
+
+msgid "A discount code is applied and the rule does not combine with codes."
+msgstr ""
+
+msgid "Condition: logged-in / guest audience not met."
+msgstr ""
+
+msgid "Condition: user role not met."
+msgstr ""
+
+msgid "Condition: not one of the chosen customers."
+msgstr ""
+
+msgid "Condition: not a first order (or history unknown)."
+msgstr ""
+
+msgid "Condition: lifetime spend below the minimum."
+msgstr ""
+
+msgid "Condition: no payment method chosen yet."
+msgstr ""
+
+msgid "Condition: payment method does not match."
+msgstr ""
+
+msgid "Condition: not paying with the wallet gateway."
+msgstr ""
+
+msgid "Condition: shipping country does not match."
+msgstr ""
+
+msgid "Condition: shipping city does not match."
+msgstr ""
+
+msgid "Condition: wallet balance below the minimum."
+msgstr ""
+
+msgid "A non-stackable rule already applied."
+msgstr ""
+
+msgid "No cart line matches."
+msgstr ""
+
+msgid "The cart has not reached the first tier."
+msgstr ""
+
+msgid "Not enough items for a buy-X-get-Y."
+msgstr ""
+
+msgid "The cart does not hold a complete bundle."
+msgstr ""
+
+msgid "The bundle price is not lower than the items."
+msgstr ""
+
+msgid "Cart subtotal below the minimum."
+msgstr ""
+
+msgid "The discount comes to nothing."
+msgstr ""
+
+msgid "Calculation error."
+msgstr ""
+
+msgid "scheduled"
+msgstr ""
+
+msgid "expired"
+msgstr ""
+
+msgid "outside the allowed days or hours"
+msgstr ""
+
+msgid "Enter a rule name (up to 120 characters)."
+msgstr ""
+
+msgid "Choose a rule type."
+msgstr ""
+
+msgid "Priority must be a whole number from 0 to 9999."
+msgstr ""
+
+msgid "The end must not be before the start."
+msgstr ""
+
+msgid "Choose valid days of the week."
+msgstr ""
+
+msgid "Enter both times, or none."
+msgstr ""
+
+msgid "Times must be valid HH:MM values."
+msgstr ""
+
+msgid "The start and end time must differ."
+msgstr ""
+
+msgid "Choose what the tiers are based on."
+msgstr ""
+
+msgid "Choose free or percent for the reward."
+msgstr ""
+
+msgid "Choose how the bundle is made."
+msgstr ""
+
+msgid "Unknown shipping method."
+msgstr ""
+
+msgid "Choose who the rule is for."
+msgstr ""
+
+msgid "Unknown role."
+msgstr ""
+
+msgid "Unknown payment method."
+msgstr ""
+
+msgid "Unknown country code."
+msgstr ""
+
+msgid "Choose a valid currency for the wallet condition."
+msgstr ""
+
+msgid "Each tier needs a minimum and a value."
+msgstr ""
+
+msgid "Tier minimums must be whole numbers of 1 or more."
+msgstr ""
+
+msgid "Tier minimums must be amounts greater than 0."
+msgstr ""
+
+msgid "Tier minimums must be strictly increasing."
+msgstr ""
+
+msgid "Add at least one tier."
+msgstr ""
+
+msgid "Each bundle product needs a product ID and a quantity of 1 or more."
+msgstr ""
+
+msgid "Add at least one bundle product."
+msgstr ""
+
+msgid "Choose the discount kind."
+msgstr ""
+
+msgid "A percentage must be between 0 and 100."
+msgstr ""
+
+msgid "Enter a valid amount (0 or more, up to 8 decimals)."
+msgstr ""
+
+msgid "Enter a whole number of 1 or more."
+msgstr ""
+
+msgid "Enter a whole number, 0 or more."
+msgstr ""
+
+msgid "Choose what the rule applies to."
+msgstr ""
+
+msgid "List at least one valid ID for the chosen target."
+msgstr ""
+
+msgid "IDs must be positive whole numbers separated by commas."
+msgstr ""
+
+msgid "Each sample line must be \"product id, quantity, price\"."
+msgstr ""
+
+msgid "Enter at least one sample line."
+msgstr ""
+
+msgid "At most 50 sample lines."
+msgstr ""
+
+msgid "Rule not found."
+msgstr ""
+
+msgid "The rule was NOT saved. Please fix the problems listed in the form."
+msgstr ""
+
+msgid "Rule saved."
+msgstr ""
+
+msgid "The rule could not be saved."
+msgstr ""
+
+msgid "Rule enabled."
+msgstr ""
+
+msgid "Rule disabled."
+msgstr ""
+
+msgid "Could not change the rule."
+msgstr ""
+
+msgid "Tick the confirmation box to delete a rule."
+msgstr ""
+
+msgid "Rule deleted."
+msgstr ""
+
+msgid "Could not delete the rule."
+msgstr ""
+
+msgid "Priorities saved."
+msgstr ""
+
+msgid "Nothing changed."
+msgstr ""
+
+msgid "Could not save the priorities."
+msgstr ""
+
+msgid "Rule types saved."
+msgstr ""
+
+msgid "Could not save the rule types."
+msgstr ""
+
+msgid "Sun"
+msgstr ""
+
+msgid "Mon"
+msgstr ""
+
+msgid "Tue"
+msgstr ""
+
+msgid "Wed"
+msgstr ""
+
+msgid "Thu"
+msgstr ""
+
+msgid "Fri"
+msgstr ""
+
+msgid "Sat"
+msgstr ""
+
+msgid "Always"
+msgstr ""
+
+msgid "Active now"
+msgstr ""
+
+msgid "Scheduled"
+msgstr ""
+
+msgid "Expired"
+msgstr ""
+
+msgid "Outside hours"
+msgstr ""
+
+msgid "Discount rules"
+msgstr ""
+
+msgid "Discount rules are switched OFF (Settings > Features). Nothing below is applied to carts."
+msgstr ""
+
+msgid "Add a rule:"
+msgstr ""
+
+msgid "Test a cart"
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "Priority"
+msgstr ""
+
+msgid "Window"
+msgstr ""
+
+msgid "No rules yet."
+msgstr ""
+
+msgid "Enable"
+msgstr ""
+
+msgid "Disable"
+msgstr ""
+
+msgid "Confirm"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Save priorities"
+msgstr ""
+
+msgid "Lower numbers run first. Times are in the site time zone."
+msgstr ""
+
+msgid "Rule types"
+msgstr ""
+
+msgid "Save rule types"
+msgstr ""
+
+msgid "Whole store (all products)"
+msgstr ""
+
+msgid "A category (or categories)"
+msgstr ""
+
+msgid "A product (or several)"
+msgstr ""
+
+msgid "A named group of products"
+msgstr ""
+
+msgid "Applies to"
+msgstr ""
+
+msgid "IDs or group names"
+msgstr ""
+
+msgid "Category or product IDs, comma separated; for a group: the group names."
+msgstr ""
+
+msgid "Group definitions"
+msgstr ""
+
+msgid "One per line, e.g. \"summer: 12, 15, 18\". Only used for groups."
+msgstr ""
+
+msgid "Edit rule"
+msgstr ""
+
+msgid "New rule"
+msgstr ""
+
+msgid "Shown on the cart line \"Discount: name\" and in the order record."
+msgstr ""
+
+msgid "Lower numbers are applied first."
+msgstr ""
+
+msgid "Stacking"
+msgstr ""
+
+msgid "Stackable: can combine with other rules"
+msgstr ""
+
+msgid "Once a non-stackable rule applied, later non-stackable rules are skipped."
+msgstr ""
+
+msgid "Discount codes"
+msgstr ""
+
+msgid "Combine with a discount code"
+msgstr ""
+
+msgid "Off: the rule is skipped while a discount code is applied."
+msgstr ""
+
+msgid "Fixed amount (store currency)"
+msgstr ""
+
+msgid "Kind"
+msgstr ""
+
+msgid "Percent 0-100, or an amount taken once off the eligible items."
+msgstr ""
+
+msgid "Maximum discount (0 = none)"
+msgstr ""
+
+msgid "Fixed amount per unit"
+msgstr ""
+
+msgid "Tiers"
+msgstr ""
+
+msgid "One per line: \"minimum quantity:value\", e.g. \"5:10\". Quantities must increase. The total quantity of the matching cart lines picks the tier."
+msgstr ""
+
+msgid "Tiers are based on"
+msgstr ""
+
+msgid "Cart subtotal"
+msgstr ""
+
+msgid "Number of distinct items"
+msgstr ""
+
+msgid "Total quantity"
+msgstr ""
+
+msgid "One per line: \"minimum:value\", e.g. \"100:5\". Minimums must increase."
+msgstr ""
+
+msgid "Buy"
+msgstr ""
+
+msgid "Buy quantity (X)"
+msgstr ""
+
+msgid "Get"
+msgstr ""
+
+msgid "Same products"
+msgstr ""
+
+msgid "The reward comes from the same set as the purchase"
+msgstr ""
+
+msgid "Get quantity (Y)"
+msgstr ""
+
+msgid "Reward"
+msgstr ""
+
+msgid "Free"
+msgstr ""
+
+msgid "Percent off"
+msgstr ""
+
+msgid "Only for the percent reward. The cheapest eligible units are rewarded."
+msgstr ""
+
+msgid "Maximum times (0 = no limit)"
+msgstr ""
+
+msgid "Bundle made of"
+msgstr ""
+
+msgid "N units of a set of products"
+msgstr ""
+
+msgid "Specific products in one order"
+msgstr ""
+
+msgid "Units per bundle (N)"
+msgstr ""
+
+msgid "Set mode only."
+msgstr ""
+
+msgid "Products mode only. One per line: \"product id:quantity\", e.g. \"12:2\"."
+msgstr ""
+
+msgid "Bundle price"
+msgstr ""
+
+msgid "Price of one bundle in the store currency. Applied as many times as the cart allows; leftovers are not discounted."
+msgstr ""
+
+msgid "Minimum subtotal (0 = none)"
+msgstr ""
+
+msgid "Shipping methods"
+msgstr ""
+
+msgid "Rates of these methods cost 0. Select none to cover every rate."
+msgstr ""
+
+msgid "When"
+msgstr ""
+
+msgid "Starts"
+msgstr ""
+
+msgid "Site time zone. Included."
+msgstr ""
+
+msgid "Ends"
+msgstr ""
+
+msgid "Site time zone. The rule stops at this moment."
+msgstr ""
+
+msgid "Sunday"
+msgstr ""
+
+msgid "Monday"
+msgstr ""
+
+msgid "Tuesday"
+msgstr ""
+
+msgid "Wednesday"
+msgstr ""
+
+msgid "Thursday"
+msgstr ""
+
+msgid "Friday"
+msgstr ""
+
+msgid "Saturday"
+msgstr ""
+
+msgid "Days"
+msgstr ""
+
+msgid "None ticked = every day. For a window that crosses midnight the day is the day it starts."
+msgstr ""
+
+msgid "From time"
+msgstr ""
+
+msgid "Included. Leave both times empty for all day."
+msgstr ""
+
+msgid "To time"
+msgstr ""
+
+msgid "Not included. A time earlier than \"from\" crosses midnight."
+msgstr ""
+
+msgid "Conditions (all must hold)"
+msgstr ""
+
+msgid "Everyone"
+msgstr ""
+
+msgid "Logged-in customers only"
+msgstr ""
+
+msgid "Guests only"
+msgstr ""
+
+msgid "User roles"
+msgstr ""
+
+msgid "Any of the selected roles. None = no restriction."
+msgstr ""
+
+msgid "Specific customers"
+msgstr ""
+
+msgid "User IDs, comma separated. Empty = no restriction."
+msgstr ""
+
+msgid "First order"
+msgstr ""
+
+msgid "Only customers with no completed order"
+msgstr ""
+
+msgid "Lifetime spend at least"
+msgstr ""
+
+msgid "Sum of completed orders in the store currency. Empty = no restriction."
+msgstr ""
+
+msgid "Payment methods"
+msgstr ""
+
+msgid "Checked on the gateway chosen at checkout. Until one is chosen the rule does not apply; it is applied again when the customer picks it."
+msgstr ""
+
+msgid "Wallet payment"
+msgstr ""
+
+msgid "Only when paying with the Dr Wallet gateway"
+msgstr ""
+
+msgid "Same rule: evaluated on the gateway chosen at checkout."
+msgstr ""
+
+msgid "Shipping countries"
+msgstr ""
+
+msgid "Shipping cities"
+msgstr ""
+
+msgid "Optional, one per line. Compared case-insensitively."
+msgstr ""
+
+msgid "Wallet balance at least"
+msgstr ""
+
+msgid "Empty = no restriction."
+msgstr ""
+
+msgid "Save rule"
+msgstr ""
+
+msgid "Back to the list"
+msgstr ""
+
+msgid "Read-only: runs every stored rule (also disabled ones, shown as skipped) over a sample cart. Nothing is saved or applied."
+msgstr ""
+
+msgid "Cart lines"
+msgstr ""
+
+msgid "One per line: \"product id, quantity, unit price\". Categories are read from the real product."
+msgstr ""
+
+msgid "Customer ID"
+msgstr ""
+
+msgid "0 or empty = guest."
+msgstr ""
+
+msgid "(none chosen yet)"
+msgstr ""
+
+msgid "Payment method"
+msgstr ""
+
+msgid "Shipping country"
+msgstr ""
+
+msgid "Shipping city"
+msgstr ""
+
+msgid "Discount code taking"
+msgstr ""
+
+msgid "Optional: simulate a discount code that takes this amount."
+msgstr ""
+
+msgid "Pretend it is"
+msgstr ""
+
+msgid "Optional, site time zone. Empty = now."
+msgstr ""
+
+msgid "Run the test"
+msgstr ""
+
+msgid "Result"
+msgstr ""
+
+msgid "Evaluated at %1$s (site time). Subtotal %2$s, total discount %3$s %4$s."
+msgstr ""
+
+msgid "Applied rules"
+msgstr ""
+
+msgid "Rule"
+msgstr ""
+
+msgid "Per line"
+msgstr ""
+
+msgid "None."
+msgstr ""
+
+msgid "Free shipping:"
+msgstr ""
+
+msgid "yes"
+msgstr ""
+
+msgid "no"
+msgstr ""
+
+msgid "Skipped rules"
+msgstr ""
+
+msgid "Why"
+msgstr ""
+
+msgid "A wallet top-up cannot be paid with the wallet."
+msgstr ""
+
+msgid "Discount: %s"
+msgstr ""
+
+msgid "Quantity"
+msgstr ""
+
+msgid "Discount"
+msgstr ""
+
+msgid "%d or more"
+msgstr ""
+
+msgid "%s%% off"
+msgstr ""
+
+msgid "%s off each"
+msgstr ""
+
+msgid "The discount is calculated in your cart from the total quantity."
+msgstr ""

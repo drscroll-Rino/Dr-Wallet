@@ -28,6 +28,7 @@ final class Features {
 			'withdrawals'    => false,
 			'expiry'         => true,
 			'expiry_notice'  => true,
+			'discount_rules' => true,
 		);
 	}
 

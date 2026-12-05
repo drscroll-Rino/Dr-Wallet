@@ -1057,3 +1057,729 @@ msgstr "المحاولات الفاشلة المسموحة للكود (لكل IP
 
 msgid "Default 10."
 msgstr "الافتراضي 10."
+
+msgid "Discount rules (master switch)"
+msgstr "قواعد الخصم (المفتاح الرئيسي)"
+
+msgid "Percent / fixed discount"
+msgstr "خصم بنسبة مئوية / مبلغ ثابت"
+
+msgid "Quantity tiers"
+msgstr "شرائح الكمية"
+
+msgid "Cart tiers"
+msgstr "شرائح السلة"
+
+msgid "Buy X get Y (BOGO)"
+msgstr "اشترِ X واحصل على Y (BOGO)"
+
+msgid "Bundle at a fixed price"
+msgstr "باقة بسعر ثابت"
+
+msgid "Free shipping"
+msgstr "شحن مجاني"
+
+msgid "The rule is disabled."
+msgstr "القاعدة معطّلة."
+
+msgid "The stored settings are not valid; edit and save the rule."
+msgstr "الإعدادات المحفوظة غير صالحة؛ عدّل القاعدة واحفظها."
+
+msgid "This rule type is switched off."
+msgstr "نوع القاعدة هذا متوقف."
+
+msgid "Outside its date / day / time window."
+msgstr "خارج نافذة التاريخ / اليوم / الوقت الخاصة بها."
+
+msgid "A discount code is applied and the rule does not combine with codes."
+msgstr "يوجد كود خصم مطبّق والقاعدة لا تجتمع مع الأكواد."
+
+msgid "Condition: logged-in / guest audience not met."
+msgstr "الشرط: فئة العملاء (مسجّل / زائر) غير متحققة."
+
+msgid "Condition: user role not met."
+msgstr "الشرط: دور المستخدم غير متحقق."
+
+msgid "Condition: not one of the chosen customers."
+msgstr "الشرط: ليس من العملاء المحددين."
+
+msgid "Condition: not a first order (or history unknown)."
+msgstr "الشرط: ليس الطلب الأول (أو السجل غير معروف)."
+
+msgid "Condition: lifetime spend below the minimum."
+msgstr "الشرط: إجمالي الإنفاق أقل من الحد الأدنى."
+
+msgid "Condition: no payment method chosen yet."
+msgstr "الشرط: لم يتم اختيار وسيلة دفع بعد."
+
+msgid "Condition: payment method does not match."
+msgstr "الشرط: وسيلة الدفع غير مطابقة."
+
+msgid "Condition: not paying with the wallet gateway."
+msgstr "الشرط: الدفع ليس عبر بوابة المحفظة."
+
+msgid "Condition: shipping country does not match."
+msgstr "الشرط: دولة الشحن غير مطابقة."
+
+msgid "Condition: shipping city does not match."
+msgstr "الشرط: مدينة الشحن غير مطابقة."
+
+msgid "Condition: wallet balance below the minimum."
+msgstr "الشرط: رصيد المحفظة أقل من الحد الأدنى."
+
+msgid "A non-stackable rule already applied."
+msgstr "تم تطبيق قاعدة غير قابلة للتجميع بالفعل."
+
+msgid "No cart line matches."
+msgstr "لا يوجد بند في السلة مطابق."
+
+msgid "The cart has not reached the first tier."
+msgstr "لم تصل السلة إلى الشريحة الأولى."
+
+msgid "Not enough items for a buy-X-get-Y."
+msgstr "عدد المنتجات لا يكفي لعرض اشترِ X واحصل على Y."
+
+msgid "The cart does not hold a complete bundle."
+msgstr "السلة لا تحتوي على باقة كاملة."
+
+msgid "The bundle price is not lower than the items."
+msgstr "سعر الباقة ليس أقل من سعر المنتجات."
+
+msgid "Cart subtotal below the minimum."
+msgstr "إجمالي السلة الفرعي أقل من الحد الأدنى."
+
+msgid "The discount comes to nothing."
+msgstr "قيمة الخصم تساوي صفرًا."
+
+msgid "Calculation error."
+msgstr "خطأ في الحساب."
+
+msgid "scheduled"
+msgstr "مجدولة"
+
+msgid "expired"
+msgstr "منتهية"
+
+msgid "outside the allowed days or hours"
+msgstr "خارج الأيام أو الساعات المسموحة"
+
+msgid "Enter a rule name (up to 120 characters)."
+msgstr "أدخل اسم القاعدة (حتى 120 حرفًا)."
+
+msgid "Choose a rule type."
+msgstr "اختر نوع القاعدة."
+
+msgid "Priority must be a whole number from 0 to 9999."
+msgstr "يجب أن تكون الأولوية عددًا صحيحًا من 0 إلى 9999."
+
+msgid "The end must not be before the start."
+msgstr "يجب ألا تسبق النهاية البداية."
+
+msgid "Choose valid days of the week."
+msgstr "اختر أيام أسبوع صحيحة."
+
+msgid "Enter both times, or none."
+msgstr "أدخل الوقتين معًا أو اتركهما فارغين."
+
+msgid "Times must be valid HH:MM values."
+msgstr "يجب أن تكون الأوقات بصيغة HH:MM صحيحة."
+
+msgid "The start and end time must differ."
+msgstr "يجب أن يختلف وقت البداية عن وقت النهاية."
+
+msgid "Choose what the tiers are based on."
+msgstr "اختر أساس الشرائح."
+
+msgid "Choose free or percent for the reward."
+msgstr "اختر مجانًا أو نسبة مئوية للمكافأة."
+
+msgid "Choose how the bundle is made."
+msgstr "اختر طريقة تكوين الباقة."
+
+msgid "Unknown shipping method."
+msgstr "طريقة شحن غير معروفة."
+
+msgid "Choose who the rule is for."
+msgstr "اختر الفئة التي تخصها القاعدة."
+
+msgid "Unknown role."
+msgstr "دور غير معروف."
+
+msgid "Unknown payment method."
+msgstr "وسيلة دفع غير معروفة."
+
+msgid "Unknown country code."
+msgstr "رمز دولة غير معروف."
+
+msgid "Choose a valid currency for the wallet condition."
+msgstr "اختر عملة صالحة لشرط المحفظة."
+
+msgid "Each tier needs a minimum and a value."
+msgstr "كل شريحة تحتاج إلى حد أدنى وقيمة."
+
+msgid "Tier minimums must be whole numbers of 1 or more."
+msgstr "يجب أن تكون الحدود الدنيا للشرائح أعدادًا صحيحة 1 أو أكثر."
+
+msgid "Tier minimums must be amounts greater than 0."
+msgstr "يجب أن تكون الحدود الدنيا للشرائح مبالغ أكبر من 0."
+
+msgid "Tier minimums must be strictly increasing."
+msgstr "يجب أن تتزايد الحدود الدنيا للشرائح تزايدًا صارمًا."
+
+msgid "Add at least one tier."
+msgstr "أضف شريحة واحدة على الأقل."
+
+msgid "Each bundle product needs a product ID and a quantity of 1 or more."
+msgstr "كل منتج في الباقة يحتاج إلى رقم منتج وكمية 1 أو أكثر."
+
+msgid "Add at least one bundle product."
+msgstr "أضف منتجًا واحدًا على الأقل إلى الباقة."
+
+msgid "Choose the discount kind."
+msgstr "اختر نوع الخصم."
+
+msgid "A percentage must be between 0 and 100."
+msgstr "يجب أن تكون النسبة المئوية بين 0 و100."
+
+msgid "Enter a valid amount (0 or more, up to 8 decimals)."
+msgstr "أدخل مبلغًا صحيحًا (0 أو أكثر، حتى 8 خانات عشرية)."
+
+msgid "Enter a whole number of 1 or more."
+msgstr "أدخل عددًا صحيحًا 1 أو أكثر."
+
+msgid "Enter a whole number, 0 or more."
+msgstr "أدخل عددًا صحيحًا 0 أو أكثر."
+
+msgid "Choose what the rule applies to."
+msgstr "اختر ما تنطبق عليه القاعدة."
+
+msgid "List at least one valid ID for the chosen target."
+msgstr "اذكر معرّفًا صحيحًا واحدًا على الأقل للهدف المختار."
+
+msgid "IDs must be positive whole numbers separated by commas."
+msgstr "يجب أن تكون المعرّفات أعدادًا صحيحة موجبة مفصولة بفواصل."
+
+msgid "Each sample line must be \"product id, quantity, price\"."
+msgstr "يجب أن يكون كل سطر تجريبي بصيغة \"رقم المنتج، الكمية، السعر\"."
+
+msgid "Enter at least one sample line."
+msgstr "أدخل سطرًا تجريبيًا واحدًا على الأقل."
+
+msgid "At most 50 sample lines."
+msgstr "50 سطرًا تجريبيًا كحد أقصى."
+
+msgid "Rule not found."
+msgstr "القاعدة غير موجودة."
+
+msgid "The rule was NOT saved. Please fix the problems listed in the form."
+msgstr "لم تُحفظ القاعدة. يرجى إصلاح المشكلات الموضحة في النموذج."
+
+msgid "Rule saved."
+msgstr "تم حفظ القاعدة."
+
+msgid "The rule could not be saved."
+msgstr "تعذّر حفظ القاعدة."
+
+msgid "Rule enabled."
+msgstr "تم تفعيل القاعدة."
+
+msgid "Rule disabled."
+msgstr "تم تعطيل القاعدة."
+
+msgid "Could not change the rule."
+msgstr "تعذّر تغيير القاعدة."
+
+msgid "Tick the confirmation box to delete a rule."
+msgstr "ضع علامة في خانة التأكيد لحذف القاعدة."
+
+msgid "Rule deleted."
+msgstr "تم حذف القاعدة."
+
+msgid "Could not delete the rule."
+msgstr "تعذّر حذف القاعدة."
+
+msgid "Priorities saved."
+msgstr "تم حفظ الأولويات."
+
+msgid "Nothing changed."
+msgstr "لم يتغير شيء."
+
+msgid "Could not save the priorities."
+msgstr "تعذّر حفظ الأولويات."
+
+msgid "Rule types saved."
+msgstr "تم حفظ أنواع القواعد."
+
+msgid "Could not save the rule types."
+msgstr "تعذّر حفظ أنواع القواعد."
+
+msgid "Sun"
+msgstr "الأحد"
+
+msgid "Mon"
+msgstr "الاثنين"
+
+msgid "Tue"
+msgstr "الثلاثاء"
+
+msgid "Wed"
+msgstr "الأربعاء"
+
+msgid "Thu"
+msgstr "الخميس"
+
+msgid "Fri"
+msgstr "الجمعة"
+
+msgid "Sat"
+msgstr "السبت"
+
+msgid "Always"
+msgstr "دائمًا"
+
+msgid "Active now"
+msgstr "فعّالة الآن"
+
+msgid "Scheduled"
+msgstr "مجدولة"
+
+msgid "Expired"
+msgstr "منتهية"
+
+msgid "Outside hours"
+msgstr "خارج الساعات"
+
+msgid "Discount rules"
+msgstr "قواعد الخصم"
+
+msgid "Discount rules are switched OFF (Settings > Features). Nothing below is applied to carts."
+msgstr "قواعد الخصم متوقفة (الإعدادات > الميزات). لا يُطبَّق شيء مما يلي على السلال."
+
+msgid "Add a rule:"
+msgstr "أضف قاعدة:"
+
+msgid "Test a cart"
+msgstr "اختبار سلة"
+
+msgid "Name"
+msgstr "الاسم"
+
+msgid "Enabled"
+msgstr "مفعّلة"
+
+msgid "Priority"
+msgstr "الأولوية"
+
+msgid "Window"
+msgstr "النافذة الزمنية"
+
+msgid "No rules yet."
+msgstr "لا توجد قواعد بعد."
+
+msgid "Enable"
+msgstr "تفعيل"
+
+msgid "Disable"
+msgstr "تعطيل"
+
+msgid "Confirm"
+msgstr "تأكيد"
+
+msgid "Delete"
+msgstr "حذف"
+
+msgid "Save priorities"
+msgstr "حفظ الأولويات"
+
+msgid "Lower numbers run first. Times are in the site time zone."
+msgstr "الأرقام الأصغر تُنفَّذ أولًا. الأوقات بتوقيت الموقع."
+
+msgid "Rule types"
+msgstr "أنواع القواعد"
+
+msgid "Save rule types"
+msgstr "حفظ أنواع القواعد"
+
+msgid "Whole store (all products)"
+msgstr "المتجر بالكامل (كل المنتجات)"
+
+msgid "A category (or categories)"
+msgstr "تصنيف (أو عدة تصنيفات)"
+
+msgid "A product (or several)"
+msgstr "منتج (أو عدة منتجات)"
+
+msgid "A named group of products"
+msgstr "مجموعة منتجات مسمّاة"
+
+msgid "Applies to"
+msgstr "تنطبق على"
+
+msgid "IDs or group names"
+msgstr "المعرّفات أو أسماء المجموعات"
+
+msgid "Category or product IDs, comma separated; for a group: the group names."
+msgstr "معرّفات التصنيفات أو المنتجات مفصولة بفواصل؛ وللمجموعة: أسماء المجموعات."
+
+msgid "Group definitions"
+msgstr "تعريف المجموعات"
+
+msgid "One per line, e.g. \"summer: 12, 15, 18\". Only used for groups."
+msgstr "واحدة في كل سطر، مثل \"summer: 12, 15, 18\". تُستخدم للمجموعات فقط."
+
+msgid "Edit rule"
+msgstr "تعديل القاعدة"
+
+msgid "New rule"
+msgstr "قاعدة جديدة"
+
+msgid "Shown on the cart line \"Discount: name\" and in the order record."
+msgstr "يظهر في سطر السلة \"خصم: الاسم\" وفي سجل الطلب."
+
+msgid "Lower numbers are applied first."
+msgstr "الأرقام الأصغر تُطبَّق أولًا."
+
+msgid "Stacking"
+msgstr "التجميع"
+
+msgid "Stackable: can combine with other rules"
+msgstr "قابلة للتجميع: يمكن دمجها مع قواعد أخرى"
+
+msgid "Once a non-stackable rule applied, later non-stackable rules are skipped."
+msgstr "بعد تطبيق قاعدة غير قابلة للتجميع، تُتخطى القواعد اللاحقة غير القابلة للتجميع."
+
+msgid "Discount codes"
+msgstr "أكواد الخصم"
+
+msgid "Combine with a discount code"
+msgstr "الدمج مع كود خصم"
+
+msgid "Off: the rule is skipped while a discount code is applied."
+msgstr "متوقف: تُتخطى القاعدة أثناء تطبيق كود خصم."
+
+msgid "Fixed amount (store currency)"
+msgstr "مبلغ ثابت (بعملة المتجر)"
+
+msgid "Kind"
+msgstr "النوع"
+
+msgid "Percent 0-100, or an amount taken once off the eligible items."
+msgstr "نسبة من 0 إلى 100، أو مبلغ يُخصم مرة واحدة من المنتجات المؤهلة."
+
+msgid "Maximum discount (0 = none)"
+msgstr "الحد الأقصى للخصم (0 = بلا حد)"
+
+msgid "Fixed amount per unit"
+msgstr "مبلغ ثابت لكل وحدة"
+
+msgid "Tiers"
+msgstr "الشرائح"
+
+msgid "One per line: \"minimum quantity:value\", e.g. \"5:10\". Quantities must increase. The total quantity of the matching cart lines picks the tier."
+msgstr "واحدة في كل سطر: \"الحد الأدنى للكمية:القيمة\"، مثل \"5:10\". يجب أن تتزايد الكميات. إجمالي كمية بنود السلة المطابقة يحدد الشريحة."
+
+msgid "Tiers are based on"
+msgstr "تعتمد الشرائح على"
+
+msgid "Cart subtotal"
+msgstr "إجمالي السلة الفرعي"
+
+msgid "Number of distinct items"
+msgstr "عدد المنتجات المختلفة"
+
+msgid "Total quantity"
+msgstr "إجمالي الكمية"
+
+msgid "One per line: \"minimum:value\", e.g. \"100:5\". Minimums must increase."
+msgstr "واحدة في كل سطر: \"الحد الأدنى:القيمة\"، مثل \"100:5\". يجب أن تتزايد الحدود الدنيا."
+
+msgid "Buy"
+msgstr "الشراء"
+
+msgid "Buy quantity (X)"
+msgstr "كمية الشراء (X)"
+
+msgid "Get"
+msgstr "الحصول"
+
+msgid "Same products"
+msgstr "المنتجات نفسها"
+
+msgid "The reward comes from the same set as the purchase"
+msgstr "المكافأة من المجموعة نفسها التي تم شراؤها"
+
+msgid "Get quantity (Y)"
+msgstr "كمية الحصول (Y)"
+
+msgid "Reward"
+msgstr "المكافأة"
+
+msgid "Free"
+msgstr "مجانًا"
+
+msgid "Percent off"
+msgstr "خصم بنسبة مئوية"
+
+msgid "Only for the percent reward. The cheapest eligible units are rewarded."
+msgstr "للمكافأة بنسبة مئوية فقط. تُمنح المكافأة لأرخص الوحدات المؤهلة."
+
+msgid "Maximum times (0 = no limit)"
+msgstr "الحد الأقصى لعدد المرات (0 = بلا حد)"
+
+msgid "Bundle made of"
+msgstr "تتكون الباقة من"
+
+msgid "N units of a set of products"
+msgstr "N وحدة من مجموعة منتجات"
+
+msgid "Specific products in one order"
+msgstr "منتجات محددة في طلب واحد"
+
+msgid "Units per bundle (N)"
+msgstr "الوحدات في كل باقة (N)"
+
+msgid "Set mode only."
+msgstr "لوضع المجموعة فقط."
+
+msgid "Products mode only. One per line: \"product id:quantity\", e.g. \"12:2\"."
+msgstr "لوضع المنتجات فقط. واحد في كل سطر: \"رقم المنتج:الكمية\"، مثل \"12:2\"."
+
+msgid "Bundle price"
+msgstr "سعر الباقة"
+
+msgid "Price of one bundle in the store currency. Applied as many times as the cart allows; leftovers are not discounted."
+msgstr "سعر باقة واحدة بعملة المتجر. تُطبَّق بقدر ما تسمح السلة؛ والوحدات المتبقية لا تُخصم."
+
+msgid "Minimum subtotal (0 = none)"
+msgstr "الحد الأدنى للإجمالي الفرعي (0 = بلا حد)"
+
+msgid "Shipping methods"
+msgstr "طرق الشحن"
+
+msgid "Rates of these methods cost 0. Select none to cover every rate."
+msgstr "تكلفة أسعار هذه الطرق 0. لا تختر شيئًا لتشمل كل الأسعار."
+
+msgid "When"
+msgstr "التوقيت"
+
+msgid "Starts"
+msgstr "تبدأ"
+
+msgid "Site time zone. Included."
+msgstr "بتوقيت الموقع. تشمل لحظة البداية."
+
+msgid "Ends"
+msgstr "تنتهي"
+
+msgid "Site time zone. The rule stops at this moment."
+msgstr "بتوقيت الموقع. تتوقف القاعدة عند هذه اللحظة."
+
+msgid "Sunday"
+msgstr "الأحد"
+
+msgid "Monday"
+msgstr "الاثنين"
+
+msgid "Tuesday"
+msgstr "الثلاثاء"
+
+msgid "Wednesday"
+msgstr "الأربعاء"
+
+msgid "Thursday"
+msgstr "الخميس"
+
+msgid "Friday"
+msgstr "الجمعة"
+
+msgid "Saturday"
+msgstr "السبت"
+
+msgid "Days"
+msgstr "الأيام"
+
+msgid "None ticked = every day. For a window that crosses midnight the day is the day it starts."
+msgstr "بدون تحديد = كل الأيام. للنافذة التي تعبر منتصف الليل، اليوم هو يوم البداية."
+
+msgid "From time"
+msgstr "من الساعة"
+
+msgid "Included. Leave both times empty for all day."
+msgstr "تشمل. اترك الوقتين فارغين ليوم كامل."
+
+msgid "To time"
+msgstr "إلى الساعة"
+
+msgid "Not included. A time earlier than \"from\" crosses midnight."
+msgstr "لا تشمل. وقت أبكر من \"من\" يعني عبور منتصف الليل."
+
+msgid "Conditions (all must hold)"
+msgstr "الشروط (يجب تحققها جميعًا)"
+
+msgid "Everyone"
+msgstr "الجميع"
+
+msgid "Logged-in customers only"
+msgstr "العملاء المسجّلون فقط"
+
+msgid "Guests only"
+msgstr "الزوار فقط"
+
+msgid "User roles"
+msgstr "أدوار المستخدمين"
+
+msgid "Any of the selected roles. None = no restriction."
+msgstr "أي دور من الأدوار المختارة. بدون اختيار = بلا قيد."
+
+msgid "Specific customers"
+msgstr "عملاء محددون"
+
+msgid "User IDs, comma separated. Empty = no restriction."
+msgstr "معرّفات المستخدمين مفصولة بفواصل. فارغ = بلا قيد."
+
+msgid "First order"
+msgstr "الطلب الأول"
+
+msgid "Only customers with no completed order"
+msgstr "العملاء الذين ليس لديهم طلب مكتمل فقط"
+
+msgid "Lifetime spend at least"
+msgstr "إجمالي الإنفاق لا يقل عن"
+
+msgid "Sum of completed orders in the store currency. Empty = no restriction."
+msgstr "مجموع الطلبات المكتملة بعملة المتجر. فارغ = بلا قيد."
+
+msgid "Payment methods"
+msgstr "وسائل الدفع"
+
+msgid "Checked on the gateway chosen at checkout. Until one is chosen the rule does not apply; it is applied again when the customer picks it."
+msgstr "يُفحص على البوابة المختارة عند الدفع. حتى يتم اختيار واحدة لا تنطبق القاعدة؛ وتُطبَّق مجددًا عند اختيار العميل لها."
+
+msgid "Wallet payment"
+msgstr "الدفع بالمحفظة"
+
+msgid "Only when paying with the Dr Wallet gateway"
+msgstr "فقط عند الدفع عبر بوابة Dr Wallet"
+
+msgid "Same rule: evaluated on the gateway chosen at checkout."
+msgstr "القاعدة نفسها: تُقيَّم على البوابة المختارة عند الدفع."
+
+msgid "Shipping countries"
+msgstr "دول الشحن"
+
+msgid "Shipping cities"
+msgstr "مدن الشحن"
+
+msgid "Optional, one per line. Compared case-insensitively."
+msgstr "اختياري، واحدة في كل سطر. تُقارن دون اعتبار لحالة الأحرف."
+
+msgid "Wallet balance at least"
+msgstr "رصيد المحفظة لا يقل عن"
+
+msgid "Empty = no restriction."
+msgstr "فارغ = بلا قيد."
+
+msgid "Save rule"
+msgstr "حفظ القاعدة"
+
+msgid "Back to the list"
+msgstr "العودة إلى القائمة"
+
+msgid "Read-only: runs every stored rule (also disabled ones, shown as skipped) over a sample cart. Nothing is saved or applied."
+msgstr "للقراءة فقط: يشغّل كل القواعد المحفوظة (حتى المعطّلة، وتظهر كمتخطاة) على سلة تجريبية. لا يُحفظ أو يُطبَّق شيء."
+
+msgid "Cart lines"
+msgstr "بنود السلة"
+
+msgid "One per line: \"product id, quantity, unit price\". Categories are read from the real product."
+msgstr "واحد في كل سطر: \"رقم المنتج، الكمية، سعر الوحدة\". تُقرأ التصنيفات من المنتج الفعلي."
+
+msgid "Customer ID"
+msgstr "معرّف العميل"
+
+msgid "0 or empty = guest."
+msgstr "0 أو فارغ = زائر."
+
+msgid "(none chosen yet)"
+msgstr "(لم يُختر شيء بعد)"
+
+msgid "Payment method"
+msgstr "وسيلة الدفع"
+
+msgid "Shipping country"
+msgstr "دولة الشحن"
+
+msgid "Shipping city"
+msgstr "مدينة الشحن"
+
+msgid "Discount code taking"
+msgstr "قيمة يخصمها كود الخصم"
+
+msgid "Optional: simulate a discount code that takes this amount."
+msgstr "اختياري: محاكاة كود خصم يخصم هذا المبلغ."
+
+msgid "Pretend it is"
+msgstr "افترض أن الوقت هو"
+
+msgid "Optional, site time zone. Empty = now."
+msgstr "اختياري، بتوقيت الموقع. فارغ = الآن."
+
+msgid "Run the test"
+msgstr "تشغيل الاختبار"
+
+msgid "Result"
+msgstr "النتيجة"
+
+msgid "Evaluated at %1$s (site time). Subtotal %2$s, total discount %3$s %4$s."
+msgstr "التقييم عند %1$s (توقيت الموقع). الإجمالي الفرعي %2$s، إجمالي الخصم %3$s %4$s."
+
+msgid "Applied rules"
+msgstr "القواعد المطبّقة"
+
+msgid "Rule"
+msgstr "القاعدة"
+
+msgid "Per line"
+msgstr "لكل بند"
+
+msgid "None."
+msgstr "لا يوجد."
+
+msgid "Free shipping:"
+msgstr "الشحن المجاني:"
+
+msgid "yes"
+msgstr "نعم"
+
+msgid "no"
+msgstr "لا"
+
+msgid "Skipped rules"
+msgstr "القواعد المتخطاة"
+
+msgid "Why"
+msgstr "السبب"
+
+msgid "A wallet top-up cannot be paid with the wallet."
+msgstr "لا يمكن دفع شحن المحفظة من المحفظة نفسها."
+
+msgid "Discount: %s"
+msgstr "خصم: %s"
+
+msgid "Quantity"
+msgstr "الكمية"
+
+msgid "Discount"
+msgstr "الخصم"
+
+msgid "%d or more"
+msgstr "%d أو أكثر"
+
+msgid "%s%% off"
+msgstr "خصم %s%%"
+
+msgid "%s off each"
+msgstr "خصم %s لكل وحدة"
+
+msgid "The discount is calculated in your cart from the total quantity."
+msgstr "يُحسب الخصم في سلتك من إجمالي الكمية."

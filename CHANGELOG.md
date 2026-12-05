@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - Phase 4 (discount rules)
+
+- New table `dr_wallet_rules` (DB version 3) and admin tab WooCommerce > Dr Wallet > Rules: percent/fixed, quantity tiers, cart tiers, BOGO (cheapest free), bundles, free shipping; each type switchable, global kill switch `discount_rules`.
+- Pure engine `Rules\Engine::evaluate(CartSnapshot, Customer, Context): Result` (priority order, stackable / non-stackable, per-line half-up rounding, no cent lost or created, never below zero), `Windows::isActive` (site time zone, cross-midnight), `Conditions`, `RuleConfig` validation, `RuleForm`, `Calc`, `Spread`.
+- Conditions: roles, customers, first order, lifetime spend, payment method, shipping country/city, wallet balance, wallet gateway. Payment conditions apply once a gateway is chosen and are recalculated when it changes.
+- WooCommerce glue: one negative fee per applied rule at priority 12 (code 10, wallet 20), `combine_with_codes` flag (default off, reason `code_applied`), free shipping through `woocommerce_package_rates`, `_dr_wallet_rules` order meta, read-only tier table on the product page.
+- Admin: list with enable/disable, priority, window summary and status, create/edit per type, delete with confirmation, "Test a cart" debug panel, audit rows for every change.
+- Arabic translations for all new strings. Tests: windows, every rule type, stacking, conditions, code interaction, validation, form parsing, audit service.
+
 ## Unreleased - Phase 3 (coupons and gift cards)
 
 - One code system (`dr_wallet_codes`, `dr_wallet_code_usages`, DB version 2): types `wallet_credit` (coupon batch in the code currency), `cart_discount` (cart fee, rules engine) and `gift_card_game` (pending order, details step, consumed on completion).
