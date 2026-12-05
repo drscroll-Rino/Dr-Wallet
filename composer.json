@@ -1,6 +1,6 @@
 {
     "name": "gamezawy/dr-wallet",
-    "description": "Dr Wallet - batch-based multi-currency wallet for WooCommerce (replaces TeraWallet).",
+    "description": "Dr Wallet - batch-based multi-currency wallet for WooCommerce (replaces the legacy wallet plugin).",
     "type": "wordpress-plugin",
     "license": "proprietary",
     "require": {

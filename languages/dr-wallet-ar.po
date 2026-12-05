@@ -80,8 +80,8 @@ msgstr ""
 "سينتهي رصيد بقيمة %2$s من محفظتك بتاريخ %3$s.\n"
 "استخدمه قبل ذلك في طلبك القادم من %4$s."
 
-msgid "Dr Wallet is disabled because TeraWallet is still active. Deactivate TeraWallet (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances."
-msgstr "تم تعطيل Dr Wallet لأن TeraWallet ما زال مفعّلًا. عطّل TeraWallet (جداوله محفوظة ويقرؤها Dr Wallet) لتجنب معالجة أرصدة المحفظة مرتين."
+msgid "Dr Wallet is disabled because the legacy wallet plugin is still active. Deactivate it (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances."
+msgstr "تم تعطيل Dr Wallet لأن إضافة المحفظة القديمة ما زالت مفعّلة. عطّلها (جداوله محفوظة ويقرؤها Dr Wallet) لتجنب معالجة أرصدة المحفظة مرتين."
 
 msgid "Dr Wallet requires WooCommerce to be installed and active."
 msgstr "يتطلب Dr Wallet تثبيت ووكومرس وتفعيله."
@@ -335,12 +335,6 @@ msgstr "النطاق (اختياري)"
 msgid "Add: the balance can only pay for these products/categories. Deduct: only batches whose scope is fully inside this selection are debited; leave empty to debit any batch."
 msgstr "عند الإضافة: الرصيد يدفع فقط لهذه المنتجات/الأقسام. عند الخصم: يتم الخصم فقط من الدفعات التي نطاقها بالكامل داخل هذا الاختيار؛ اتركه فارغًا للخصم من أي دفعة."
 
-msgid "Search products…"
-msgstr "ابحث عن منتجات…"
-
-msgid "or product IDs, comma separated"
-msgstr "أو أرقام المنتجات مفصولة بفواصل"
-
 msgid "Notify the customer by email"
 msgstr "ابعت إشعار للعميل بالبريد"
 
@@ -437,8 +431,8 @@ msgstr "السعر اليدوي (جنيه لكل 1 دولار)"
 msgid "Legacy balance currency"
 msgstr "عملة الرصيد القديم"
 
-msgid "Currency mirrored into the TeraWallet balance field."
-msgstr "العملة التي تُنسخ إلى حقل رصيد TeraWallet."
+msgid "Currency mirrored into the legacy wallet balance field."
+msgstr "العملة التي تُنسخ إلى حقل رصيد المحفظة القديمة."
 
 msgid "Expiry notice window (hours)"
 msgstr "نافذة تنبيه الانتهاء (ساعات)"
@@ -479,8 +473,8 @@ msgstr "الحد الأدنى للسحب"
 msgid "Save settings"
 msgstr "حفظ الإعدادات"
 
-msgid "Migration from TeraWallet"
-msgstr "الترحيل من TeraWallet"
+msgid "Migration from the legacy wallet"
+msgstr "الترحيل من المحفظة القديمة"
 
 msgid "Take a database backup first. A dry run writes nothing. Apply is safe to repeat: users already migrated are skipped."
 msgstr "خذ نسخة احتياطية من قاعدة البيانات أولًا. المعاينة لا تكتب شيئًا. التنفيذ آمن للتكرار: المستخدمون المرحَّلون يتم تخطيهم."
@@ -800,6 +794,9 @@ msgstr "بطاقة الهدية تحتاج إلى منتج."
 msgid "Choose product groups and define them."
 msgstr "اختر مجموعات المنتجات وعرّفها."
 
+msgid "Give each product group a name."
+msgstr "أعطِ كل مجموعة منتجات اسمًا."
+
 msgid "List at least one ID for the chosen restriction."
 msgstr "أدخل معرّفاً واحداً على الأقل للقيد المختار."
 
@@ -929,12 +926,6 @@ msgstr "عدد الأكواد (1-500)"
 msgid "More than one: the codes are downloaded once as a CSV file and are not kept anywhere."
 msgstr "أكثر من كود: تُنزَّل الأكواد مرة واحدة كملف CSV ولا يتم الاحتفاظ بها في أي مكان."
 
-msgid "Wallet credit: amount. Discount: percent (0-100) or fixed amount. Not used by gift cards."
-msgstr "رصيد المحفظة: المبلغ. الخصم: نسبة (0-100) أو مبلغ ثابت. لا تُستخدم مع بطاقات الهدايا."
-
-msgid "Wallet credit: the wallet batch is created in THIS currency (no conversion). Fixed discount: converted to the cart currency at use. Percent discount: used only for the min/max amount rules; leave \"-\" to use the cart currency."
-msgstr "رصيد المحفظة: تُنشأ دفعة المحفظة بهذه العملة (بدون تحويل). الخصم الثابت: يُحوَّل إلى عملة السلة عند الاستخدام. الخصم بالنسبة: تُستخدم العملة فقط في قواعد الحد الأدنى/الأقصى للمبلغ؛ اترك \"-\" لاستخدام عملة السلة."
-
 msgid "Discount kind"
 msgstr "نوع الخصم"
 
@@ -950,9 +941,6 @@ msgstr "تقييد بعميل (رقم أو اسم دخول أو بريد)"
 msgid "Uses per customer (0 = no limit)"
 msgstr "الاستخدام لكل عميل (0 = بلا حد)"
 
-msgid "Wallet credit with 1: a customer can redeem it once (idempotent)."
-msgstr "رصيد المحفظة مع القيمة 1: يمكن للعميل استبداله مرة واحدة فقط."
-
 msgid "Visible to admins only. Do not write the code here."
 msgstr "تظهر للمشرفين فقط. لا تكتب الكود هنا."
 
@@ -964,12 +952,6 @@ msgstr "ينتهي الرصيد بعد (أيام، 0 = مفتوح)"
 
 msgid "Gift card options"
 msgstr "خيارات بطاقة الهدية"
-
-msgid "Game product ID"
-msgstr "معرّف منتج اللعبة"
-
-msgid "The order uses the product's own price; the code is a voucher for it."
-msgstr "يستخدم الطلب سعر المنتج نفسه؛ والكود قسيمة لهذا المنتج."
 
 msgid "Order discount rules"
 msgstr "قواعد خصم الطلب"
@@ -997,15 +979,6 @@ msgstr "تضمين"
 
 msgid "Exclude"
 msgstr "استثناء"
-
-msgid "IDs (or group names)"
-msgstr "المعرّفات (أو أسماء المجموعات)"
-
-msgid "Comma separated category or product IDs; for groups, the group names."
-msgstr "معرّفات التصنيفات أو المنتجات مفصولة بفواصل؛ وللمجموعات أسماؤها."
-
-msgid "One group per line: name: product IDs."
-msgstr "مجموعة في كل سطر: الاسم: معرّفات المنتجات."
 
 msgid "Minimum eligible subtotal (code currency)"
 msgstr "الحد الأدنى للإجمالي المؤهل (بعملة الكود)"
@@ -1876,3 +1849,561 @@ msgstr "الطلبات في الدقيقة لكل مفتاح"
 
 msgid "Default 120. Keys are managed under the API tab."
 msgstr "الافتراضي 120. تُدار المفاتيح من تبويب الواجهة."
+
+msgid "Invite friends"
+msgstr "ادعُ أصدقاءك"
+
+msgid "Your referral code:"
+msgstr "كود الإحالة الخاص بك:"
+
+msgid "Your referral link:"
+msgstr "رابط الإحالة الخاص بك:"
+
+msgid "The top-up minimum must be 0 or more."
+msgstr "يجب ألا يقل الحد الأدنى للشحن عن 0."
+
+msgid "The top-up minimum cannot be greater than the maximum."
+msgstr "لا يمكن أن يزيد الحد الأدنى للشحن عن الحد الأقصى."
+
+msgid "The gateway charge percentage must be between 0 and 100."
+msgstr "يجب أن تكون نسبة رسوم البوابة بين 0 و100."
+
+msgid "The fixed gateway charge must be 0 or more."
+msgstr "يجب ألا تقل رسوم البوابة الثابتة عن 0."
+
+msgid "The amount must be 0 or more."
+msgstr "يجب ألا يقل المبلغ عن 0."
+
+msgid "An enabled action needs an amount greater than 0."
+msgstr "الإجراء المفعّل يحتاج مبلغًا أكبر من 0."
+
+#, php-format
+msgid "Unknown or not allowed payment gateways: %s"
+msgstr "بوابات دفع غير معروفة أو غير مسموحة: %s"
+
+msgid "Wallets"
+msgstr "المحافظ"
+
+msgid "Wallet actions and sell content (master switch; each action has its own switch below)"
+msgstr "إجراءات المحفظة وبيع المحتوى (المفتاح الرئيسي؛ لكل إجراء مفتاحه أدناه)"
+
+msgid "Minimum per top-up"
+msgstr "الحد الأدنى لكل شحن"
+
+msgid "Same number in every currency (no conversion). Default 1. Cannot exceed the maximum."
+msgstr "نفس الرقم في كل عملة (بدون تحويل). الافتراضي 1. لا يتجاوز الحد الأقصى."
+
+msgid "Default 100000."
+msgstr "الافتراضي 100000."
+
+msgid "offline"
+msgstr "دفع غير إلكتروني"
+
+msgid "No payment gateways found."
+msgstr "لا توجد بوابات دفع."
+
+msgid "Payment gateways allowed for top-up"
+msgstr "بوابات الدفع المسموحة للشحن"
+
+msgid "Only the ticked gateways are offered when a customer pays a top-up order. With none ticked, top-up cannot be paid and the customer page says so."
+msgstr "تظهر البوابات المحددة فقط عند دفع طلب شحن. إذا لم تحدد أي بوابة يتعذر دفع الشحن وتوضح صفحة العميل ذلك."
+
+msgid "Warning: an offline gateway (bank transfer, cheque or cash on delivery) is selected. Money is not collected online, so the wallet is credited only when the order is moved to Processing (bank transfer, cheque) or Completed (every offline gateway, including cash on delivery). Check the payment before you do that."
+msgstr "تحذير: تم اختيار بوابة دفع غير إلكترونية (تحويل بنكي أو شيك أو دفع عند الاستلام). لا يُحصَّل المال إلكترونيًا، لذلك تُضاف الأموال إلى المحفظة فقط عند نقل الطلب إلى قيد المعالجة (التحويل البنكي والشيك) أو إلى مكتمل (كل البوابات غير الإلكترونية بما فيها الدفع عند الاستلام). تحقق من الدفع قبل ذلك."
+
+msgid "Allow coupons on wallet top-up"
+msgstr "السماح بالكوبونات على شحن المحفظة"
+
+msgid "Allow"
+msgstr "سماح"
+
+msgid "Off: any coupon or Dr Wallet code is refused when the cart holds a top-up. On: coupons apply to what the customer pays, but the wallet is credited with the FULL amount the customer entered (so the discount becomes free wallet credit)."
+msgstr "إيقاف: يُرفض أي كوبون أو كود Dr Wallet عندما تحتوي السلة على شحن. تشغيل: تُطبَّق الكوبونات على ما يدفعه العميل، لكن تُضاف إلى المحفظة كامل المبلغ الذي أدخله العميل (فيصبح الخصم رصيدًا مجانيًا في المحفظة)."
+
+msgid "Apply gateway charge"
+msgstr "تطبيق رسوم بوابة الدفع"
+
+msgid "Add a \"Gateway charge\" line to the top-up order"
+msgstr "إضافة بند \"رسوم بوابة الدفع\" إلى طلب الشحن"
+
+msgid "The customer pays amount + charge; the wallet is credited with the amount only. Charge = amount x percentage / 100 + fixed amount, rounded to 2 decimals. Set the percentage and the fixed amount to match your gateway's real fee: there is no per-gateway fee table."
+msgstr "يدفع العميل المبلغ + الرسوم، وتُضاف إلى المحفظة قيمة المبلغ فقط. الرسوم = المبلغ × النسبة ÷ 100 + المبلغ الثابت، مقرّبة إلى خانتين عشريتين. اضبط النسبة والمبلغ الثابت ليطابقا رسوم بوابتك الفعلية: لا يوجد جدول رسوم لكل بوابة."
+
+msgid "Gateway charge percentage (0-100)"
+msgstr "نسبة رسوم البوابة (0-100)"
+
+msgid "Gateway charge fixed amount"
+msgstr "مبلغ رسوم البوابة الثابت"
+
+msgid "Same number in every currency."
+msgstr "نفس الرقم في كل عملة."
+
+msgid "Actions"
+msgstr "الإجراءات"
+
+msgid "Automatic wallet credits. Each action has its own switch (off by default), an amount, a currency and an expiry; each happens once per user (or per product / day) and writes an audit row. They also need the \"Wallet actions\" feature switch above."
+msgstr "إضافات تلقائية إلى المحفظة. لكل إجراء مفتاحه (متوقف افتراضيًا) ومبلغ وعملة وصلاحية؛ ويحدث مرة واحدة لكل مستخدم (أو لكل منتج / يوم) ويُسجَّل في سجل التدقيق. ويحتاج أيضًا إلى مفتاح ميزة \"إجراءات المحفظة\" أعلاه."
+
+msgid "On"
+msgstr "تشغيل"
+
+msgid "Referrer amount"
+msgstr "مبلغ صاحب الإحالة"
+
+msgid "New user (referee) amount"
+msgstr "مبلغ المستخدم الجديد (المُحال)"
+
+msgid "Either amount may be 0 to pay only the other side."
+msgstr "يمكن أن يكون أي من المبلغين 0 لدفع الطرف الآخر فقط."
+
+msgid "Expiry (days, 0 = open)"
+msgstr "الصلاحية (بالأيام، 0 = مفتوحة)"
+
+msgid "New user registration"
+msgstr "تسجيل مستخدم جديد"
+
+msgid "Credited once to every new account (key signup:{user})."
+msgstr "يُضاف مرة واحدة لكل حساب جديد (المفتاح signup:{user})."
+
+msgid "WooCommerce product review"
+msgstr "تقييم منتج في WooCommerce"
+
+msgid "One credit per user per product (key review:{user}:{product}); replies and guest reviews earn nothing."
+msgstr "إضافة واحدة لكل مستخدم عن كل منتج (المفتاح review:{user}:{product})؛ الردود وتقييمات الزوار لا تكسب شيئًا."
+
+msgid "Approved reviews only"
+msgstr "التقييمات المعتمدة فقط"
+
+msgid "Pay only when the review is approved"
+msgstr "ادفع فقط عند اعتماد التقييم"
+
+msgid "When off, a review waiting for moderation also pays (and stays paid if it is deleted later)."
+msgstr "عند الإيقاف يُكافأ أيضًا التقييم المنتظر للمراجعة (ويبقى مدفوعًا إذا حُذف لاحقًا)."
+
+msgid "Daily visits"
+msgstr "الزيارات اليومية"
+
+msgid "A logged-in customer's first page view of each calendar day (site time zone) is credited once (key visit:{user}:{date})."
+msgstr "أول مشاهدة صفحة لعميل مسجّل الدخول في كل يوم تقويمي (بتوقيت الموقع) تُحتسب مرة واحدة (المفتاح visit:{user}:{date})."
+
+msgid "Referrals"
+msgstr "الإحالات"
+
+msgid "A link with ?dr_ref=<user id or referral code> stores a 30-day cookie. When a new user registers from it, the referrer and the new user are credited once each. Self-referral is refused. Customers see their code and link on My Account."
+msgstr "الرابط الذي يحمل ?dr_ref=<رقم المستخدم أو كود الإحالة> يحفظ كوكي لمدة 30 يومًا. عند تسجيل مستخدم جديد من خلاله يُضاف مبلغ لصاحب الإحالة وللمستخدم الجديد مرة واحدة لكل منهما. تُرفض الإحالة الذاتية. يرى العملاء الكود والرابط في حسابي."
+
+msgid "Sell content"
+msgstr "بيع المحتوى"
+
+msgid "Shortcode: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]hidden content[/dr-wallet-sell-content]. Customers unlock it once with their wallet balance (scoped credit is not spent)."
+msgstr "الشورتكود: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]المحتوى المخفي[/dr-wallet-sell-content]. يفتحه العميل مرة واحدة من رصيد محفظته (الرصيد المقيّد بمنتجات لا يُصرف)."
+
+msgid "Username or email"
+msgstr "اسم المستخدم أو البريد الإلكتروني"
+
+msgid "Remaining = spendable balance now. Total deposits = every credit except the migration of an old balance. Total spent = payments made from the wallet. A user whose old legacy wallet balance is not migrated yet shows 0 until their first wallet operation or the migration."
+msgstr "المتبقي = الرصيد القابل للصرف الآن. إجمالي الإيداعات = كل إضافة عدا ترحيل الرصيد القديم. إجمالي المصروف = المدفوعات من المحفظة. المستخدم الذي لم يُرحَّل رصيده القديم من the legacy wallet بعد يظهر صفرًا حتى أول عملية على محفظته أو حتى الترحيل."
+
+msgid "Username"
+msgstr "اسم المستخدم"
+
+msgid "Email"
+msgstr "البريد الإلكتروني"
+
+msgid "Total deposits"
+msgstr "إجمالي الإيداعات"
+
+msgid "Total spent"
+msgstr "إجمالي المصروف"
+
+msgid "No wallets found."
+msgstr "لا توجد محافظ."
+
+msgid "Empty"
+msgstr "فارغة"
+
+msgid "Discount codes cannot be used on a wallet top-up."
+msgstr "لا يمكن استخدام أكواد الخصم على شحن المحفظة."
+
+msgid "Sell content: the price must be a positive amount with at most 2 decimals and the currency USD or EGP."
+msgstr "بيع المحتوى: يجب أن يكون السعر مبلغًا موجبًا بخانتين عشريتين كحد أقصى والعملة USD أو EGP."
+
+msgid "Administrator preview: visitors must unlock this content."
+msgstr "معاينة المدير: يجب على الزوار فتح هذا المحتوى."
+
+#, php-format
+msgid "Log in to unlock this content for %s."
+msgstr "سجّل الدخول لفتح هذا المحتوى مقابل %s."
+
+msgid "Log in"
+msgstr "تسجيل الدخول"
+
+#, php-format
+msgid "Price: %s"
+msgstr "السعر: %s"
+
+#, php-format
+msgid "Your wallet balance (%1$s) is not enough to unlock this content (%2$s)."
+msgstr "رصيد محفظتك (%1$s) لا يكفي لفتح هذا المحتوى (%2$s)."
+
+msgid "The content could not be unlocked. Please try again."
+msgstr "تعذّر فتح المحتوى. حاول مرة أخرى."
+
+msgid "Unlock"
+msgstr "فتح"
+
+msgid "This content is not available."
+msgstr "هذا المحتوى غير متاح."
+
+msgid "Coupons cannot be used on a wallet top-up."
+msgstr "لا يمكن استخدام الكوبونات على شحن المحفظة."
+
+msgid "Wallet top-up is not available right now: no payment method is enabled for it."
+msgstr "شحن المحفظة غير متاح حاليًا: لا توجد وسيلة دفع مفعّلة له."
+
+#, php-format
+msgid "Minimum per top-up: %1$s. Maximum per top-up: %2$s."
+msgstr "الحد الأدنى لكل شحن: %1$s. الحد الأقصى لكل شحن: %2$s."
+
+msgid "A gateway charge is added to the amount you pay. Your wallet is credited with the amount you enter."
+msgstr "تُضاف رسوم بوابة الدفع إلى المبلغ الذي تدفعه. يُضاف إلى محفظتك المبلغ الذي تدخله فقط."
+
+#, php-format
+msgid "The amount is below the minimum of %s."
+msgstr "المبلغ أقل من الحد الأدنى وهو %s."
+
+msgid "Gateway charge"
+msgstr "رسوم بوابة الدفع"
+
+msgid "A feature switch must be 0 or 1."
+msgstr "قيمة مفتاح الميزة يجب أن تكون 0 أو 1."
+
+msgid "Add a gateway charge line to top-up orders (percentage and fixed amount below)."
+msgstr "أضف بند رسوم بوابة الدفع لطلبات الشحن (النسبة والمبلغ الثابت بالأسفل)."
+
+msgid "Automatic credits and sell content; each one also has its own switch."
+msgstr "الإضافات التلقائية للرصيد وبيع المحتوى؛ ولكل منها مفتاحه الخاص."
+
+msgid "Automatic wallet credits. Each action has its own switch (off by default), an amount, a currency and an expiry; each happens once per user (or per product / day) and writes an audit row. Switch them on in the Features panel above (they also need its \"Wallet actions\" master switch)."
+msgstr "إضافات تلقائية للمحفظة. لكل إجراء مبلغ وعملة وانتهاء، ويحدث مرة واحدة لكل مستخدم (أو منتج / يوم) ويُسجَّل في سجل المراجعة. فعّلها من لوحة الميزات بالأعلى (وتحتاج أيضًا مفتاح \"إجراءات المحفظة\" الرئيسي)."
+
+msgid "Bundles"
+msgstr "الحزم"
+
+msgid "Buy one get one"
+msgstr "اشترِ واحدًا واحصل على آخر"
+
+msgid "Cart total tiers"
+msgstr "شرائح إجمالي السلة"
+
+msgid "Cart-discount codes"
+msgstr "أكواد خصم السلة"
+
+msgid "Codes (master switch)"
+msgstr "الأكواد (المفتاح الرئيسي)"
+
+msgid "Codes are not available right now."
+msgstr "الأكواد غير متاحة حاليًا."
+
+msgid "Codes are switched OFF (Settings > Features). Customers cannot redeem or apply codes and new codes cannot be created. Existing codes are kept; you can still review and disable them."
+msgstr "الأكواد متوقفة (الإعدادات > الميزات). لا يستطيع العملاء استخدام الأكواد ولا يمكن إنشاء أكواد جديدة. الأكواد الحالية محفوظة ويمكنك مراجعتها وتعطيلها."
+
+msgid "Codes are switched off (Settings > Features). No code was created."
+msgstr "الأكواد متوقفة (الإعدادات > الميزات). لم يتم إنشاء أي كود."
+
+msgid "Codes that add credit to the wallet."
+msgstr "أكواد تضيف رصيدًا إلى المحفظة."
+
+msgid "Codes that discount the cart at checkout."
+msgstr "أكواد تخصم من السلة عند الدفع."
+
+msgid "Coupons on top-up"
+msgstr "الكوبونات على الشحن"
+
+msgid "Credit a customer for a product review."
+msgstr "أضف رصيدًا للعميل مقابل تقييم منتج."
+
+msgid "Credit cashback when an order completes."
+msgstr "أضف كاش باك عند اكتمال الطلب."
+
+msgid "Credit every new account once."
+msgstr "أضف رصيدًا لكل حساب جديد مرة واحدة."
+
+msgid "Credit the first page view of each day."
+msgstr "أضف رصيدًا لأول زيارة في كل يوم."
+
+msgid "Customer top-up"
+msgstr "شحن المحفظة من العميل"
+
+msgid "Daily visit reward"
+msgstr "مكافأة الزيارة اليومية"
+
+msgid "Discount by cart subtotal."
+msgstr "خصم حسب إجمالي السلة."
+
+msgid "Email customers before a balance expires."
+msgstr "أرسل بريدًا للعملاء قبل انتهاء الرصيد."
+
+msgid "Expire balances that have an expiry date."
+msgstr "أنهِ الأرصدة التي لها تاريخ انتهاء."
+
+msgid "Fixed price or discount for a set of products."
+msgstr "سعر ثابت أو خصم لمجموعة منتجات."
+
+msgid "Free shipping when the rule matches."
+msgstr "شحن مجاني عند تطابق القاعدة."
+
+msgid "Gift cards"
+msgstr "بطاقات الهدايا"
+
+msgid "Gift cards are not available right now."
+msgstr "بطاقات الهدايا غير متاحة حاليًا."
+
+msgid "Gift codes that create a game order."
+msgstr "أكواد هدايا تنشئ طلب لعبة."
+
+msgid "Integrations"
+msgstr "التكاملات"
+
+msgid "Let balances move from one customer to another."
+msgstr "اسمح بتحويل الرصيد من عميل إلى آخر."
+
+msgid "Let customers request a withdrawal."
+msgstr "اسمح للعملاء بطلب سحب."
+
+msgid "Off: coupons and codes are refused on top-ups. On: the wallet is credited the full amount entered."
+msgstr "متوقف: تُرفض الكوبونات والأكواد على الشحن. مفعّل: تُضاف إلى المحفظة القيمة كاملة كما أدخلها العميل."
+
+msgid "Off: no rule is applied to carts. Rules are kept."
+msgstr "متوقف: لا تُطبَّق أي قاعدة على السلة. القواعد محفوظة."
+
+msgid "Off: the shortcode shows nothing and unlocking is refused. Past unlocks are kept."
+msgstr "متوقف: لا يعرض الشورت كود شيئًا ويُرفض الفتح. عمليات الفتح السابقة محفوظة."
+
+msgid "Old balances are moved automatically in the background, in small batches. It is safe to repeat. The buttons below only report; they never change a balance."
+msgstr "تُنقل الأرصدة القديمة تلقائيًا في الخلفية على دفعات صغيرة، ولا ضرر من التكرار. الأزرار بالأسفل للتقارير فقط ولا تغيّر أي رصيد."
+
+msgid "Partial payment toggle"
+msgstr "خيار الدفع الجزئي"
+
+msgid "Percent or fixed amount off matching products."
+msgstr "نسبة أو مبلغ ثابت خصمًا من المنتجات المطابقة."
+
+msgid "Price breaks by item quantity."
+msgstr "شرائح سعرية حسب الكمية."
+
+msgid "Product review reward"
+msgstr "مكافأة تقييم منتج"
+
+msgid "Redeem page, cart discount codes and gift cards. Off keeps existing codes but stops all use."
+msgstr "صفحة استخدام الكود وأكواد خصم السلة وبطاقات الهدايا. الإيقاف يُبقي الأكواد الحالية لكنه يمنع استخدامها."
+
+msgid "Referral links, cookie and rewards."
+msgstr "روابط الإحالة وملف الارتباط والمكافآت."
+
+msgid "Return cancelled or refunded wallet payments to the wallet."
+msgstr "أعد مدفوعات المحفظة الملغاة أو المستردة إلى المحفظة."
+
+msgid "Sell content shortcode"
+msgstr "شورت كود بيع المحتوى"
+
+msgid "Sell content: action switch"
+msgstr "بيع المحتوى: مفتاح الإجراء"
+
+msgid "Settings were NOT saved."
+msgstr "لم تُحفظ الإعدادات."
+
+msgid "Shortcode: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]hidden content[/dr-wallet-sell-content]. Customers unlock it once with their wallet balance (scoped credit is not spent). Switch it on in the Features panel above."
+msgstr "الشورت كود: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]المحتوى المخفي[/dr-wallet-sell-content]. يفتحه العميل مرة واحدة من رصيد محفظته (الرصيد المخصص لنطاق معيّن لا يُصرف). فعّله من لوحة الميزات بالأعلى."
+
+msgid "Status:"
+msgstr "الحالة:"
+
+msgid "The \"use my wallet balance\" checkbox that covers part of an order (needs wallet payment)."
+msgstr "خانة \"استخدم رصيد محفظتي\" التي تغطي جزءًا من الطلب (تحتاج الدفع من المحفظة)."
+
+msgid "The My Account top-up page (also needs the top-up gate below)."
+msgstr "صفحة الشحن في حسابي (وتحتاج أيضًا بوابة الشحن بالأسفل)."
+
+msgid "The cheapest matching item is free."
+msgstr "أرخص منتج مطابق مجاني."
+
+msgid "The sell content action (needs the master switch and the shortcode switch)."
+msgstr "إجراء بيع المحتوى (يحتاج المفتاح الرئيسي ومفتاح الشورت كود)."
+
+msgid "The signed REST API for the app connector (off by default; routes answer 503 while off)."
+msgstr "واجهة REST الموقّعة لموصّل التطبيق (متوقفة افتراضيًا؛ تردّ المسارات بـ 503 أثناء الإيقاف)."
+
+msgid "The wallet payment method at checkout."
+msgstr "وسيلة الدفع من المحفظة عند الدفع."
+
+msgid "This code type is switched off (Settings > Features). No code was created."
+msgstr "هذا النوع من الأكواد متوقف (الإعدادات > الميزات). لم يتم إنشاء أي كود."
+
+msgid "Top-up"
+msgstr "الشحن"
+
+msgid "Turning a feature off stops it completely. Existing data is kept, never deleted."
+msgstr "إيقاف الميزة يوقفها تمامًا. البيانات الحالية تبقى ولا تُحذف."
+
+msgid "Wallet"
+msgstr "المحفظة"
+
+msgid "Wallet actions (master switch)"
+msgstr "إجراءات المحفظة (المفتاح الرئيسي)"
+
+msgid "Wallet-credit codes"
+msgstr "أكواد رصيد المحفظة"
+
+msgid "finished"
+msgstr "انتهى"
+
+msgid "running in the background"
+msgstr "يعمل في الخلفية"
+
+msgid "Game product"
+msgstr "منتج اللعبة"
+
+msgid "Variation"
+msgstr "الاختلاف (Variation)"
+
+msgid "SKU"
+msgstr "رمز المنتج (SKU)"
+
+msgid "not found"
+msgstr "غير موجود"
+
+msgid "Variation #%1$d (product #%2$d)"
+msgstr "اختلاف رقم %1$d (المنتج رقم %2$d)"
+
+msgid "Search products or variations…"
+msgstr "ابحث عن منتجات أو اختلافات…"
+
+msgid "Search categories…"
+msgstr "ابحث عن تصنيفات…"
+
+msgid "Group name"
+msgstr "اسم المجموعة"
+
+msgid "Add another group"
+msgstr "إضافة مجموعة أخرى"
+
+msgid "Search by name or SKU. Variations and out-of-stock products are included."
+msgstr "ابحث بالاسم أو رمز المنتج (SKU). تظهر الاختلافات والمنتجات غير المتوفرة أيضًا."
+
+msgid "Each group has a name and the products in it. The code is limited to (or excludes) the products of all the groups listed."
+msgstr "لكل مجموعة اسم والمنتجات التي بداخلها. يقتصر الكود على منتجات كل المجموعات المذكورة (أو يستثنيها)."
+
+msgid "Search by name or SKU, or pick a variation. The order uses the product's own price; the code is a voucher for it."
+msgstr "ابحث بالاسم أو رمز المنتج (SKU)، أو اختر اختلافًا محددًا. الطلب يستخدم سعر المنتج نفسه؛ والكود قسيمة له."
+
+msgid "This product is out of stock. The gift order is still created (the total is 0) and stock is not checked when the code is redeemed."
+msgstr "هذا المنتج غير متوفر في المخزون. سيتم إنشاء طلب الهدية رغم ذلك (الإجمالي 0) ولا يتم فحص المخزون عند استخدام الكود."
+
+msgid "The amount added to the customer's wallet."
+msgstr "المبلغ الذي يُضاف إلى محفظة العميل."
+
+msgid "A percent (0-100) or a fixed amount, depending on the discount kind."
+msgstr "نسبة مئوية (0-100) أو مبلغ ثابت حسب نوع الخصم."
+
+msgid "The wallet batch is created in THIS currency (no conversion)."
+msgstr "دفعة المحفظة تُنشأ بهذه العملة (بدون تحويل)."
+
+msgid "Fixed discount: converted to the cart currency at use. Percent discount: used only for the min/max amount rules; leave \"-\" to use the cart currency."
+msgstr "الخصم الثابت: يُحوَّل إلى عملة السلة عند الاستخدام. الخصم بالنسبة: تُستخدم العملة فقط في قواعد الحد الأدنى/الأقصى للمبلغ؛ اترك \"-\" لاستخدام عملة السلة."
+
+msgid "The chosen product was not found."
+msgstr "المنتج المختار غير موجود."
+
+msgid "The chosen product is not published."
+msgstr "المنتج المختار غير منشور."
+
+msgid "Choose a specific variation of this product."
+msgstr "اختر اختلافًا محددًا لهذا المنتج."
+
+msgid "This product type cannot be used for a gift card."
+msgstr "نوع المنتج هذا لا يصلح لبطاقة هدية."
+
+msgid "No variation ticked = the whole product (all its variations)."
+msgstr "بدون تحديد أي اختلاف = المنتج كله (كل اختلافاته)."
+
+msgid "SKU:"
+msgstr "رمز المنتج (SKU):"
+
+msgid "Out of stock"
+msgstr "غير متوفر"
+
+msgid "Loading variations…"
+msgstr "جارٍ تحميل الاختلافات…"
+
+msgid "All categories are listed, also those without products. A category covers the products in it."
+msgstr "كل التصنيفات معروضة، حتى التي ليس بها منتجات. التصنيف يشمل المنتجات التي بداخله."
+
+msgid "Search by name or SKU; variations and out-of-stock products are included. A variable product opens a box with its variations: tick some to limit it to them."
+msgstr "ابحث بالاسم أو برمز المنتج (SKU)؛ الاختلافات والمنتجات غير المتوفرة ضمن النتائج. المنتج المتغير يفتح مربعًا باختلافاته: حدد بعضها لتقصر الاختيار عليها."
+
+msgid "Each group has a unique name and its categories, products and variations. Every group listed here applies."
+msgstr "لكل مجموعة اسم لا يتكرر، وتصنيفاتها ومنتجاتها واختلافاتها. كل المجموعات المذكورة هنا تنطبق."
+
+msgid "Group name (unique)"
+msgstr "اسم المجموعة (لا يتكرر)"
+
+msgid "Products and variations"
+msgstr "المنتجات والاختلافات"
+
+msgid "Choose valid categories or products, or set the scope to any product."
+msgstr "اختر تصنيفات أو منتجات صحيحة، أو اجعل النطاق أي منتج."
+
+msgid "Choose at least one category or product, or set the scope to any product."
+msgstr "اختر تصنيفًا أو منتجًا واحدًا على الأقل، أو اجعل النطاق أي منتج."
+
+msgid "Choose what the balance can pay for."
+msgstr "اختر ما يمكن للرصيد أن يدفع ثمنه."
+
+msgid "Can pay for"
+msgstr "يمكن أن يدفع ثمن"
+
+msgid "Add: the balance can only pay for these categories / products / variations. Deduct: only batches whose scope is fully inside this selection are debited; \"Any product\" debits any batch."
+msgstr "الإضافة: الرصيد يدفع فقط ثمن هذه التصنيفات / المنتجات / الاختلافات. الخصم: يُخصم فقط من الدفعات التي يقع نطاقها بالكامل داخل هذا الاختيار؛ \"أي منتج\" يخصم من أي دفعة."
+
+msgid "Any product (no scope)"
+msgstr "أي منتج (بدون نطاق)"
+
+msgid "Each product group needs a different name."
+msgstr "كل مجموعة منتجات تحتاج اسمًا مختلفًا."
+
+msgid "Choose at least one category, product or group."
+msgstr "اختر تصنيفًا أو منتجًا أو مجموعة واحدة على الأقل."
+
+msgid "Include: only these count. Exclude: everything except these."
+msgstr "تضمين: هذه فقط تُحتسب. استبعاد: كل شيء ما عدا هذه."
+
+msgid "Whole cart (all products)"
+msgstr "السلة كلها (كل المنتجات)"
+
+msgid "Each bundle product needs a product and a quantity of 1 or more."
+msgstr "كل منتج في الحزمة يحتاج منتجًا وكمية 1 أو أكثر."
+
+msgid "Each sample line needs a product, a quantity and a unit price."
+msgstr "كل سطر تجريبي يحتاج منتجًا وكمية وسعر وحدة."
+
+msgid "Lower number runs first: the first non-stackable rule that applies (free shipping included) blocks later non-stackable ones, and each later rule only discounts what is left of a line."
+msgstr "الرقم الأصغر يُنفَّذ أولًا: أول قاعدة غير قابلة للدمج تنطبق (ومنها الشحن المجاني) تمنع القواعد غير القابلة للدمج التي بعدها، وكل قاعدة لاحقة تخصم فقط من المتبقي من سعر السطر."
+
+msgid "Times are in the site time zone."
+msgstr "الأوقات بتوقيت الموقع."
+
+msgid "Add another product"
+msgstr "أضف منتجًا آخر"
+
+msgid "Products mode only. Pick each product (or one variation) and how many of it one bundle needs. A variable product counts any of its variations."
+msgstr "لنمط المنتجات فقط. اختر كل منتج (أو اختلافًا واحدًا) وكم قطعة منه تحتاجها الحزمة الواحدة. المنتج المتغير يُحتسب بأي اختلاف منه."
+
+msgid "Unit price"
+msgstr "سعر الوحدة"
+
+msgid "Add another line"
+msgstr "أضف سطرًا آخر"
+
+msgid "Pick a product or a variation, its quantity and unit price. Categories are read from the real product."
+msgstr "اختر منتجًا أو اختلافًا وكميته وسعر الوحدة. التصنيفات تُقرأ من المنتج الحقيقي."

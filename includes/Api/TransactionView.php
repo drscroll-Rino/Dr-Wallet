@@ -1,6 +1,6 @@
 <?php
 /**
- * Shape of one `GET /me/transactions` item. Pure; tolerant of the TeraWallet column variants
+ * Shape of one `GET /me/transactions` item. Pure; tolerant of the legacy wallet column variants
  * (`category` or `type`; `currency`, `mode`, `date` may be absent).
  *
  * @package DrWallet

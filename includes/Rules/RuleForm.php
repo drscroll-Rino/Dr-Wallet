@@ -8,7 +8,9 @@
 
 namespace DrWallet\Rules;
 
+use DrWallet\Admin\PickerInput;
 use DrWallet\Money;
+use DrWallet\ProductScope;
 
 final class RuleForm {
 
@@ -41,13 +43,8 @@ final class RuleForm {
 				'wallet_balance'      => array( 'currency' => $s( 'c_wallet_currency' ), 'min' => $s( 'c_wallet_min' ) ),
 			),
 		);
-		$sel = static function ( string $p ) use ( $s, &$e ) {
-			$target = $s( $p . '_target' );
-			return array(
-				'target' => $target,
-				'ids'    => 'group' === $target ? Util::strings( $s( $p . '_ids' ) ) : self::idList( $s( $p . '_ids' ), $e ),
-				'groups' => self::groups( $s( $p . '_groups' ) ),
-			);
+		$sel = static function ( string $p ) use ( $raw, $s, &$e ) {
+			return self::selector( $raw, $p, $s( $p . '_target' ), $e );
 		};
 		switch ( $type ) {
 			case 'discount':
@@ -73,7 +70,7 @@ final class RuleForm {
 				);
 				break;
 			case 'bundle':
-				$cfg += array( 'mode' => $s( 'mode' ), 'set' => $sel( 'set' ), 'count' => $s( 'count' ), 'products' => self::products( $s( 'products' ) ), 'price' => $s( 'price' ) );
+				$cfg += array( 'mode' => $s( 'mode' ), 'set' => $sel( 'set' ), 'count' => $s( 'count' ), 'products' => isset( $raw['bundle_pid'] ) && is_array( $raw['bundle_pid'] ) ? self::bundleRows( $raw ) : self::products( $s( 'products' ) ), 'price' => $s( 'price' ) );
 				break;
 			case 'free_shipping':
 				$cfg += array( 'min_subtotal' => $s( 'min_subtotal' ), 'methods' => $arr( 'methods' ) );
@@ -117,11 +114,14 @@ final class RuleForm {
 			return empty( $v ) ? '' : str_replace( ' ', 'T', substr( (string) $v, 0, 16 ) );
 		};
 		$sel  = static function ( string $p, array $s ) {
+			$scope  = Selector::scope( $s );
 			$groups = array();
-			foreach ( $s['groups'] as $n => $ids ) {
-				$groups[] = $n . ': ' . implode( ', ', $ids );
+			foreach ( 'group' === $s['target'] ? $s['ids'] : array() as $name ) {
+				if ( isset( $s['groups'][ $name ] ) ) {
+					$groups[ $name ] = $s['groups'][ $name ]; // Only the groups in use: an unused stored group is not revived.
+				}
 			}
-			return array( $p . '_target' => $s['target'], $p . '_ids' => implode( ', ', $s['ids'] ), $p . '_groups' => implode( "\n", $groups ) );
+			return array( $p . '_target' => $s['target'] ) + PickerInput::flat( $p, null === $scope ? ProductScope::none() : $scope, $groups );
 		};
 		$tiers = static function ( array $rows, string $minKey, bool $percent ) use ( $plain ) {
 			$out = array();
@@ -178,17 +178,105 @@ final class RuleForm {
 				);
 				break;
 			case 'bundle':
-				$prods = array();
+				$pids = array();
+				$qtys = array();
 				foreach ( $cfg['products'] as $p ) {
-					$prods[] = $p['product_id'] . ':' . $p['qty'];
+					$pids[] = (string) $p['product_id'];
+					$qtys[] = (string) $p['qty'];
 				}
-				$flat += $sel( 'set', $cfg['set'] ) + array( 'mode' => $cfg['mode'], 'count' => (string) $cfg['count'], 'products' => implode( "\n", $prods ), 'price' => $plain( $cfg['price'] ) );
+				$flat += $sel( 'set', $cfg['set'] ) + array( 'mode' => $cfg['mode'], 'count' => (string) $cfg['count'], 'bundle_pid' => $pids, 'bundle_qty' => $qtys, 'price' => $plain( $cfg['price'] ) );
 				break;
 			case 'free_shipping':
 				$flat += array( 'min_subtotal' => $opt( $cfg['min_subtotal'] ), 'methods' => $cfg['methods'] );
 				break;
 		}
 		return $flat;
+	}
+
+	/**
+	 * One "Applies to" picker (prefix $p) -> raw selector for Selector::parse(). The picker lists (P_categories[],
+	 * P_products[] + P_var boxes, P_g* group blocks) are read; only the list of the chosen target counts. Older posts with
+	 * the P_ids text and the P_groups textarea ("name: 1, 2" per line) are still read and merged.
+	 *
+	 * @param string[] $e Errors (by reference).
+	 */
+	public static function selector( array $raw, string $p, string $target, array &$e ): array {
+		$legacy = isset( $raw[ $p . '_ids' ] ) && is_scalar( $raw[ $p . '_ids' ] ) ? trim( (string) $raw[ $p . '_ids' ] ) : '';
+		$scope  = PickerInput::scope( $raw, $p );
+		$out    = array( 'target' => $target, 'ids' => array(), 'variations' => array(), 'groups' => array() );
+		switch ( $target ) {
+			case 'category':
+				$out['ids'] = array_values( array_unique( array_merge( $scope['categories'], array_map( 'intval', self::idList( $legacy, $e ) ) ) ) );
+				break;
+			case 'product':
+				$out['ids']        = array_values( array_unique( array_merge( array_merge( $scope['products'], array_keys( $scope['variations'] ) ), array_map( 'intval', self::idList( $legacy, $e ) ) ) ) );
+				$out['variations'] = $scope['variations'];
+				break;
+			case 'group':
+				$g      = PickerInput::groups( $raw, $p );
+				$groups = $g['groups'];
+				$e      = array_merge( $e, $g['errors'] );
+				$text   = isset( $raw[ $p . '_groups' ] ) && is_scalar( $raw[ $p . '_groups' ] ) ? (string) $raw[ $p . '_groups' ] : '';
+				foreach ( self::groups( $text ) as $name => $ids ) {
+					$name = ProductScope::name( $name );
+					if ( isset( $groups[ $name ] ) ) {
+						$e[] = 'Each product group needs a different name.';
+						continue;
+					}
+					$groups[ $name ] = array( 'products' => $ids );
+				}
+				$out['groups'] = $groups;
+				$out['ids']    = array_values( array_unique( array_merge( array_map( 'strval', array_keys( $groups ) ), Util::strings( $legacy ) ) ) );
+				break;
+		}
+		return $out;
+	}
+
+	/**
+	 * Bundle rows: bundle_pid[i] (product or variation, from the search picker) + bundle_qty[i]. Rows without a product
+	 * are skipped; a quantity that is not a whole number is passed on so validation reports it.
+	 *
+	 * @return array<int,array{product_id:string,qty:string}>
+	 */
+	public static function bundleRows( array $raw ): array {
+		$pids = isset( $raw['bundle_pid'] ) && is_array( $raw['bundle_pid'] ) ? $raw['bundle_pid'] : array();
+		$qtys = isset( $raw['bundle_qty'] ) && is_array( $raw['bundle_qty'] ) ? $raw['bundle_qty'] : array();
+		$out  = array();
+		foreach ( $pids as $i => $pid ) {
+			$pid = is_scalar( $pid ) ? trim( (string) $pid ) : '';
+			if ( '' === $pid ) {
+				continue;
+			}
+			$qty   = isset( $qtys[ $i ] ) && is_scalar( $qtys[ $i ] ) ? trim( (string) $qtys[ $i ] ) : '1';
+			$out[] = array( 'product_id' => $pid, 'qty' => '' === $qty ? '1' : $qty );
+		}
+		return $out;
+	}
+
+	/**
+	 * Sample cart rows of the test panel: test_pid[i] (search picker), test_qty[i], test_price[i]. Same checks as
+	 * testLines(). Rows with neither a product nor a price are skipped.
+	 *
+	 * @return array{lines:array[],errors:string[]}
+	 */
+	public static function testRows( array $raw ): array {
+		$pids   = isset( $raw['test_pid'] ) && is_array( $raw['test_pid'] ) ? $raw['test_pid'] : array();
+		$qtys   = isset( $raw['test_qty'] ) && is_array( $raw['test_qty'] ) ? $raw['test_qty'] : array();
+		$prices = isset( $raw['test_price'] ) && is_array( $raw['test_price'] ) ? $raw['test_price'] : array();
+		$text   = array();
+		foreach ( $pids as $i => $pid ) {
+			$pid   = is_scalar( $pid ) ? trim( (string) $pid ) : '';
+			$price = isset( $prices[ $i ] ) && is_scalar( $prices[ $i ] ) ? trim( (string) $prices[ $i ] ) : '';
+			if ( '' === $pid && '' === $price ) {
+				continue;
+			}
+			$qty    = isset( $qtys[ $i ] ) && is_scalar( $qtys[ $i ] ) && '' !== trim( (string) $qtys[ $i ] ) ? trim( (string) $qtys[ $i ] ) : '1';
+			$tok    = static function ( string $v ): string {
+				return '' === $v || preg_match( '/[\s,;]/', $v ) ? 'x' : $v; // One token per field, so a value can never shift the others.
+			};
+			$text[] = $tok( $pid ) . ', ' . $tok( $qty ) . ', ' . $tok( $price );
+		}
+		return self::testLines( implode( "\n", $text ) );
 	}
 
 	/** "5:10" per line (also "5,10" / "5 10") -> rows; a line that does not fit becomes an EMPTY row so validation rejects it. */

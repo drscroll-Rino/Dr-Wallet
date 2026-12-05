@@ -48,7 +48,7 @@ class MigrationTest extends TestCase {
 		}
 		$this->assertSame( '100.00', $f->ledger->balance( 1, 'USD' )->toDecimalString( 2 ) );
 		$this->assertSame( '25.50', $f->ledger->balance( 3, 'USD' )->toDecimalString( 2 ) );
-		$this->assertSame( array(), $f->store->transactions ); // TeraWallet history already has these, no double count.
+		$this->assertSame( array(), $f->store->transactions ); // legacy wallet history already has these, no double count.
 		$this->assertSame( array( 'credit_legacy_migration', 'credit_legacy_migration' ), array_column( $f->store->audit, 'action' ) );
 		$this->assertSame( '25.5', $f->store->meta[3] );
 		$this->assertArrayHasKey( 'migration:user:3', $f->store->operations );
@@ -104,5 +104,44 @@ class MigrationTest extends TestCase {
 		$this->assertSame( array( 'EGP' => '500.00' ), $r['totals'] );
 		$this->assertSame( '500.00', $f->ledger->balance( 1, 'EGP' )->toDecimalString( 2 ) );
 		$this->assertSame( '500', $f->store->meta[1] );
+	}
+
+	public function test_batches_finish_in_several_runs_and_are_idempotent() {
+		$f = new Factory();
+		$f->store->meta = array( 1 => '10', 2 => '20', 3 => '30' );
+		$m  = new Migration( $f->ledger, $f->store );
+		$r1 = $m->run( false, 2 );
+		$this->assertSame( 2, $r1['migrated'] );
+		$this->assertTrue( $r1['more'] );
+		$r2 = $m->run( false, 2 );
+		$this->assertSame( 1, $r2['migrated'] );
+		$this->assertFalse( $r2['more'] );
+		$r3 = $m->run( false, 2 );
+		$this->assertSame( 0, $r3['migrated'] );
+		$this->assertFalse( $r3['more'] );
+		$this->assertCount( 3, $f->store->batches );
+	}
+
+	public function test_skipped_users_are_not_attempted_and_do_not_use_the_limit() {
+		$f = new Factory();
+		$f->store->meta = array( 1 => '10', 2 => '20', 3 => '30' );
+		$m = new Migration( $f->ledger, $f->store );
+		$r = $m->run( false, 2, array( 1 ) );
+		$this->assertSame( 2, $r['migrated'] );
+		$this->assertSame( 1, $r['skipped_failed'] );
+		$this->assertFalse( $r['more'] );
+		$this->assertArrayNotHasKey( 'migration:user:1', $f->store->operations );
+		$this->assertArrayHasKey( 'migration:user:3', $f->store->operations );
+	}
+
+	public function test_failing_user_is_given_up_after_max_attempts() {
+		$failures = array();
+		for ( $i = 1; $i <= Migration::MAX_ATTEMPTS; $i++ ) {
+			$this->assertSame( array(), Migration::givenUp( $failures ), 'attempt ' . $i );
+			$failures = Migration::nextFailures( $failures, array( 7 => 'boom' ) );
+		}
+		$this->assertSame( array( 7 => Migration::MAX_ATTEMPTS ), $failures );
+		$this->assertSame( array( 7 ), Migration::givenUp( $failures ) );
+		$this->assertSame( array( 7 => Migration::MAX_ATTEMPTS, 9 => 1 ), Migration::nextFailures( $failures, array( 9 => 'x' ) ) );
 	}
 }

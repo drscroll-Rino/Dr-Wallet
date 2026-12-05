@@ -34,6 +34,65 @@ class Topup {
 		add_action( 'template_redirect', array( $this, 'handle_submit' ) );
 		add_action( 'woocommerce_payment_complete', array( $this, 'credit_for_order' ), 20, 1 );
 		add_action( 'woocommerce_order_status_completed', array( $this, 'credit_for_order' ), 20, 1 );
+		add_action( 'woocommerce_order_status_processing', array( $this, 'credit_on_processing' ), 20, 1 );
+		add_filter( 'woocommerce_available_payment_gateways', array( $this, 'filter_gateways' ), 90, 1 );
+		add_filter( 'woocommerce_coupon_is_valid', array( $this, 'guard_coupon' ), 10, 3 );
+	}
+
+	/**
+	 * Offer only the allowed gateways on a top-up order's payment page (and only there: the filter does nothing
+	 * unless the order being paid carries the top-up meta). Empty allow-list = no gateway at all.
+	 *
+	 * @param array $gateways id => gateway.
+	 */
+	public function filter_gateways( $gateways ) {
+		if ( ! is_array( $gateways ) || is_admin() && ! wp_doing_ajax() ) {
+			return $gateways;
+		}
+		$orderId = absint( get_query_var( 'order-pay' ) );
+		if ( $orderId <= 0 ) {
+			return $gateways;
+		}
+		$order = wc_get_order( $orderId );
+		if ( ! $order || ! $order->get_meta( self::META ) ) {
+			return $gateways;
+		}
+		$keep = TopupPolicy::gateways( array_map( 'strval', array_keys( $gateways ) ), Settings::topup_gateways() );
+		return array_intersect_key( $gateways, array_flip( $keep ) );
+	}
+
+	/** True when the cart holds a top-up line (item data `dr_wallet_topup`). Top-ups normally use their own order, not the cart. */
+	public static function cartHoldsTopup( $cart ): bool {
+		if ( ! is_object( $cart ) || ! method_exists( $cart, 'get_cart' ) ) {
+			return false;
+		}
+		foreach ( (array) $cart->get_cart() as $item ) {
+			if ( is_array( $item ) && ! empty( $item['dr_wallet_topup'] ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Refuse WooCommerce coupons on a top-up (cart holding one, or the top-up order being paid) unless allowed.
+	 *
+	 * @param bool           $valid     Current validity.
+	 * @param \WC_Coupon     $coupon    Coupon.
+	 * @param \WC_Discounts  $discounts Discounts object (cart or order).
+	 * @throws \Exception With the customer message when refused.
+	 */
+	public function guard_coupon( $valid, $coupon = null, $discounts = null ) {
+		if ( ! $valid || 'ok' === TopupPolicy::coupon( Settings::topup_allow_coupons() ) ) {
+			return $valid;
+		}
+		$object = is_object( $discounts ) && method_exists( $discounts, 'get_object' ) ? $discounts->get_object() : null;
+		$isTop  = ( is_object( $object ) && method_exists( $object, 'get_meta' ) && $object->get_meta( self::META ) )
+			|| ( is_object( $object ) && self::cartHoldsTopup( $object ) );
+		if ( $isTop ) {
+			throw new \Exception( esc_html__( 'Coupons cannot be used on a wallet top-up.', 'dr-wallet' ), 100 );
+		}
+		return $valid;
 	}
 
 	public function add_endpoint(): void {
@@ -78,6 +137,11 @@ class Topup {
 			return;
 		}
 		$max = Settings::topup_max();
+		$min = Settings::topup_min();
+		if ( empty( Settings::topup_gateways() ) ) {
+			echo '<p>' . esc_html__( 'Wallet top-up is not available right now: no payment method is enabled for it.', 'dr-wallet' ) . '</p>';
+			return;
+		}
 		echo '<form method="post" class="dr-wallet-topup-form">';
 		wp_nonce_field( self::ACTION, self::NONCE );
 		echo '<input type="hidden" name="dr_wallet_topup_action" value="1" />';
@@ -89,30 +153,22 @@ class Topup {
 		echo '</select></p>';
 		echo '<p class="form-row"><label for="dr_wallet_topup_amount">' . esc_html__( 'Amount', 'dr-wallet' ) . '</label> ';
 		echo '<input type="text" inputmode="decimal" name="amount" id="dr_wallet_topup_amount" required /></p>';
-		/* translators: %s: maximum top-up amount. */
-		echo '<p class="description">' . esc_html( sprintf( __( 'Maximum per top-up: %s', 'dr-wallet' ), $max ) ) . '</p>';
+		/* translators: 1: minimum top-up amount, 2: maximum top-up amount. */
+		echo '<p class="description">' . esc_html( sprintf( __( 'Minimum per top-up: %1$s. Maximum per top-up: %2$s.', 'dr-wallet' ), $min, $max ) ) . '</p>';
+		$fee = Settings::topup_fee();
+		if ( $fee['enabled'] ) {
+			echo '<p class="description">' . esc_html__( 'A gateway charge is added to the amount you pay. Your wallet is credited with the amount you enter.', 'dr-wallet' ) . '</p>';
+		}
 		echo '<p><button type="submit" class="button">' . esc_html__( 'Continue to payment', 'dr-wallet' ) . '</button></p></form>';
 	}
 
 	/**
-	 * Pure-ish validation of the submitted amount.
+	 * Validation of the submitted amount (see TopupPolicy::amount).
 	 *
 	 * @return array{amount:?Money,error:string}
 	 */
-	public static function validateAmount( string $raw, string $max ): array {
-		$m = SettingsValidator::decimal( $raw );
-		if ( null === $m || ! $m->isPositive() ) {
-			return array( 'amount' => null, 'error' => 'invalid' );
-		}
-		if ( ! $m->equals( Money::fromDecimalString( $m->toDecimalString( 2 ) ) ) ) {
-			return array( 'amount' => null, 'error' => 'invalid' ); // The order fee has 2 decimals; never round the credit.
-		}
-		$limit = SettingsValidator::decimal( $max );
-		if ( null === $limit || $m->compare( $limit ) > 0 ) { // Unreadable maximum fails closed.
-
-			return array( 'amount' => null, 'error' => 'too_large' );
-		}
-		return array( 'amount' => $m, 'error' => '' );
+	public static function validateAmount( string $raw, string $max, string $min = '0' ): array {
+		return TopupPolicy::amount( $raw, $min, $max );
 	}
 
 	public function handle_submit(): void {
@@ -130,17 +186,26 @@ class Topup {
 		}
 		$currency = isset( $_POST['currency'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_POST['currency'] ) ) ) : '';
 		$rawAmt   = isset( $_POST['amount'] ) ? sanitize_text_field( wp_unslash( $_POST['amount'] ) ) : '';
-		$check    = self::validateAmount( $rawAmt, Settings::topup_max() );
-		if ( ! Currency::isSupported( $currency ) || null === $check['amount'] ) {
-			wc_add_notice(
-				'too_large' === $check['error']
-					/* translators: %s: maximum amount. */
-					? sprintf( __( 'The amount exceeds the maximum of %s.', 'dr-wallet' ), Settings::topup_max() )
-					: __( 'Enter a valid currency and an amount greater than zero.', 'dr-wallet' ),
-				'error'
-			);
+		if ( empty( Settings::topup_gateways() ) ) { // Nothing could pay the order: do not create it.
+			wc_add_notice( __( 'Wallet top-up is not available right now: no payment method is enabled for it.', 'dr-wallet' ), 'error' );
 			return;
 		}
+		$check = self::validateAmount( $rawAmt, Settings::topup_max(), Settings::topup_min() );
+		if ( ! Currency::isSupported( $currency ) || null === $check['amount'] ) {
+			if ( 'too_large' === $check['error'] ) {
+				/* translators: %s: maximum amount. */
+				$msg = sprintf( __( 'The amount exceeds the maximum of %s.', 'dr-wallet' ), Settings::topup_max() );
+			} elseif ( 'too_small' === $check['error'] ) {
+				/* translators: %s: minimum amount. */
+				$msg = sprintf( __( 'The amount is below the minimum of %s.', 'dr-wallet' ), Settings::topup_min() );
+			} else {
+				$msg = __( 'Enter a valid currency and an amount greater than zero.', 'dr-wallet' );
+			}
+			wc_add_notice( $msg, 'error' );
+			return;
+		}
+		$feeCfg = Settings::topup_fee();
+		$fee    = $feeCfg['enabled'] ? TopupFees::compute( $check['amount'], $feeCfg['percent'], $feeCfg['fixed'] ) : Money::zero();
 		try {
 			$order = wc_create_order(
 				array(
@@ -152,17 +217,27 @@ class Topup {
 				throw new \RuntimeException( $order->get_error_message() );
 			}
 			$order->set_currency( $currency );
-			$fee = new \WC_Order_Item_Fee();
-			$fee->set_name( 'شحن المحفظة / Wallet top-up' );
-			$fee->set_amount( $check['amount']->toDecimalString( 2 ) );
-			$fee->set_total( $check['amount']->toDecimalString( 2 ) );
-			$fee->set_tax_status( 'none' );
-			$order->add_item( $fee );
+			$feeLine = new \WC_Order_Item_Fee();
+			$feeLine->set_name( 'شحن المحفظة / Wallet top-up' );
+			$feeLine->set_amount( $check['amount']->toDecimalString( 2 ) );
+			$feeLine->set_total( $check['amount']->toDecimalString( 2 ) );
+			$feeLine->set_tax_status( 'none' );
+			$order->add_item( $feeLine );
+			if ( $fee->isPositive() ) {
+				$charge = new \WC_Order_Item_Fee();
+				$charge->set_name( __( 'Gateway charge', 'dr-wallet' ) );
+				$charge->set_amount( $fee->toDecimalString( 2 ) );
+				$charge->set_total( $fee->toDecimalString( 2 ) );
+				$charge->set_tax_status( 'none' );
+				$order->add_item( $charge );
+			}
 			$order->update_meta_data(
 				self::META,
 				array(
 					'currency' => $currency,
 					'amount'   => $check['amount']->toDecimalString( 2 ),
+					'fee'      => $fee->toDecimalString( 2 ),
+					'coupons'  => Settings::topup_allow_coupons() ? 1 : 0,
 					'user_id'  => get_current_user_id(),
 				)
 			);
@@ -177,8 +252,22 @@ class Topup {
 	}
 
 	/**
+	 * `woocommerce_order_status_processing`: credits only where processing means "money confirmed by an admin"
+	 * (bacs, cheque). Cash on delivery and online gateways are credited at payment_complete / completed.
+	 *
+	 * @param int $orderId Order id.
+	 */
+	public function credit_on_processing( $orderId ): void {
+		$order = wc_get_order( $orderId );
+		if ( $order && TopupPolicy::creditsAt( (string) $order->get_payment_method(), 'processing' ) ) {
+			$this->credit_for_order( $orderId );
+		}
+	}
+
+	/**
 	 * Credit the wallet for a paid top-up order. Idempotent (key order:{id}:topup).
 	 * A payment that already happened is credited even if the gate was closed in the meantime.
+	 * The credit is the amount the customer ENTERED: a gateway charge is not credited, a coupon discount is not deducted.
 	 *
 	 * @param int $orderId Order id.
 	 */
@@ -193,14 +282,19 @@ class Topup {
 		}
 		try {
 			$amount   = Money::fromDecimalString( (string) $meta['amount'] );
+			$fee      = Money::fromDecimalString( isset( $meta['fee'] ) ? (string) $meta['fee'] : '0' );
 			$currency = Currency::normalize( (string) $meta['currency'] );
 			$total    = Money::fromNumeric( (string) $order->get_total() );
 			$userId   = (int) $order->get_user_id();
-			if ( $userId <= 0 || (int) $meta['user_id'] !== $userId || ! $total->equals( $amount ) || strtoupper( (string) $order->get_currency() ) !== $currency ) {
+			// A lower total is accepted only when coupons were allowed AND the order really carries a coupon
+			// (an order edited down by hand, or a partial payment, is never credited the full amount).
+			$coupons  = ! empty( $meta['coupons'] ) && method_exists( $order, 'get_coupon_codes' ) && ! empty( $order->get_coupon_codes() );
+			if ( $userId <= 0 || (int) $meta['user_id'] !== $userId || 'ok' !== TopupPolicy::totalCheck( $amount, $fee, $total, $coupons ) || strtoupper( (string) $order->get_currency() ) !== $currency ) {
 				$order->add_order_note( __( 'Wallet top-up NOT credited: order data does not match the requested top-up. Review manually.', 'dr-wallet' ) );
 				return;
 			}
-			$now = gmdate( 'Y-m-d H:i:s' );
+			$amount = TopupPolicy::creditAmount( $amount, $total );
+			$now    = gmdate( 'Y-m-d H:i:s' );
 			$this->ledger->credit(
 				$userId,
 				$currency,

@@ -1,15 +1,15 @@
 # Dr Wallet
 
-WordPress / WooCommerce wallet plugin that replaces TeraWallet. It reads and keeps writing the
-existing TeraWallet tables, so no history is lost, and adds a batch-based, two-currency (USD / EGP) balance.
+WordPress / WooCommerce wallet plugin that replaces the legacy wallet plugin. It reads and keeps writing the
+existing legacy wallet tables, so no history is lost, and adds a batch-based, two-currency (USD / EGP) balance.
 
 **Status: Phase 5 (application bridge).** The `dr-wallet/v1` REST API for the DrSocial app exists as a DRAFT (`docs/api.md`) and is off by default.
 
 ## Requirements
 
 - PHP 7.4+, WordPress 6.4+, WooCommerce 8.0+ (HPOS compatible)
-- The TeraWallet tables (`{prefix}woo_wallet_transactions`) must exist; Dr Wallet never creates, alters or drops them.
-- TeraWallet must be **deactivated** before Dr Wallet runs: while it is active Dr Wallet shows an admin notice
+- The legacy wallet tables (`{prefix}woo_wallet_transactions`) must exist; Dr Wallet never creates, alters or drops them.
+- The legacy wallet plugin must be **deactivated** before Dr Wallet runs: while it is active Dr Wallet shows an admin notice
   and does nothing, so balances are never double-processed.
 
 ## How it works
@@ -54,10 +54,30 @@ WP-Cron `dr_wallet_expiry_tick` (hourly): due batches get remaining 0 / status `
 and the mirror is refreshed (idempotent per batch). Customers get one email per batch inside `dr_wallet_expiry_notice_hours` (default 48);
 disable with feature `expiry_notice`. All datetimes are stored in UTC.
 
-### Feature toggles
-Option `dr_wallet_features`: `topup` (default **off**), `wallet_payment`, `cashback`, `refunds`, `transfers`, `withdrawals`, `expiry`, `expiry_notice`.
-Defaults: on for `wallet_payment`, `refunds`, `expiry`, `expiry_notice`; off for `topup`, `cashback`, `transfers`, `withdrawals`.
-A disabled feature makes its ledger operation throw `FeatureDisabled` and the hooks do nothing. Phase 2 adds the UI.
+### Feature switches
+Settings > Features is one grouped panel with every on/off switch (stored in option `dr_wallet_features`, plus the per-action options and `dr_wallet_rule_types`). Switching off stops the feature completely: no UI, no hooks acting, no new writes. **Existing data is always kept**, never deleted. The state is read on every request, so a change applies at once.
+
+| Switch | Default | When off |
+|---|---|---|
+| `wallet_payment` | on | Wallet payment method hidden and refused; partial payment also stops. |
+| `partial_payment` | on | No "use my wallet balance" checkbox and no wallet fee; wallet works only as full payment through the gateway (if `wallet_payment` is on). |
+| `cashback` | off | No cashback on completed orders. |
+| `refunds` | on | Cancelled/refunded wallet payments are not returned automatically (an order note says so). |
+| `transfers` | off | Transfers refused. |
+| `withdrawals` | off | Withdrawal requests refused. |
+| `expiry` / `expiry_notice` | on / on | Batches do not expire / no notice emails. |
+| `topup` | off | Top-up page hidden and refused. |
+| `topup_gateway_charge` | off | No gateway charge line on new top-up orders. |
+| `topup_coupons` | off | Coupons and codes refused on top-up carts (on: the wallet is credited the full entered amount). |
+| `codes` | on | Master: redeem page hidden and refused, codes not applied at checkout, gift cards unavailable, no new codes can be created. Existing codes stay in the Codes tab, where you can still review and disable them. |
+| `codes_wallet_credit` / `codes_cart_discount` / `codes_gift_cards` | on | Only that code type is refused (answers like an unknown code) / not applied / the gift order path is closed. All need `codes`. |
+| `actions` | on | Master for automatic credits and sell content. |
+| action switches `signup`, `review`, `visit`, `referral`, `sell` | off | That action pays nothing. Referral cookie capture, rewards and the My Account referral box need `actions` and the referral switch. |
+| `sell_content` | on | `[dr-wallet-sell-content]` renders nothing for everyone, nothing can be unlocked. Needs `actions` and the sell action switch as well. Past unlocks are kept. |
+| `discount_rules` and each rule type | on | No rule (or no rule of that type) is applied to carts; rules are kept. |
+| `api` | off | Every `dr-wallet/v1` route answers 503. |
+
+The Wallets tab (admin view) and the migration reports are not features and are always available to shop managers. An order that already consumed a code before the switch was turned off still finishes normally (use is consumed or released).
 
 ### Cashback
 `dr_wallet_cashback_type` (`percent`|`fixed`), `dr_wallet_cashback_value`, `dr_wallet_cashback_max` (0 = no cap),
@@ -88,7 +108,7 @@ The IP is `REMOTE_ADDR`; behind a reverse proxy make sure WordPress sees the rea
 - **`wallet_credit`**: credits a new `coupon` batch. **The credit is made in the code's own currency (USD or EGP) with no conversion**, whatever currencies the customer holds.
   The batch expires after `rules.batch_expiry_days` (0 = open). Requires: active, inside `valid_from`/`valid_until`, user matches `locked_user_id` if set, uses left.
   Runs through `Ledger::atomicOp()` (migration marker first, then the code row is locked `FOR UPDATE`, re-validated, the batch credited and `used_count` incremented in ONE transaction;
-  `used_up` is set when `max_uses` is reached). Idempotency key `code:{id}:user:{user}` when `usage_limit_per_user` = 1, otherwise `code:{id}:usage:{n}` (n = uses + 1, re-checked under the lock; a stale n is retried).
+  `used_up` is set when `max_uses` is reached). Idempotency key `code:{id}:user:{user}` when `usage_limit_per_user` = 1 (cart discount codes only; the form no longer sets this for wallet credit codes, which always use `code:{id}:usage:{n}`), otherwise `code:{id}:usage:{n}` (n = uses + 1, re-checked under the lock; a stale n is retried).
 - **`cart_discount`**: a negative cart fee ("Discount code") added on `woocommerce_cart_calculate_fees` at priority 10, i.e. before the Phase 1 wallet fee (20), so the wallet only covers what is left.
   No WooCommerce coupon post is created. Entering the code only remembers its **id** in the WC session; the amount and eligibility are recomputed from server state on every cart calculation
   and again when the order is created (`woocommerce_checkout_order_processed`), where the use is consumed (`applied_discount`, key `code:{id}:order:{order}`, order meta `_dr_wallet_code`).
@@ -165,16 +185,14 @@ Secrets: the table `dr_wallet_api_keys` stores only a random per-key salt. The s
 option `dr_wallet_api_secret` (created at runtime, not autoloaded), unless the constant `DR_WALLET_API_SECRET` is defined in `wp-config.php`; the constant takes precedence and keeps the secret out of database backups. To move an existing site, copy the current option value into the constant **before** deploying, otherwise every key stops verifying. Without the constant, back up the option with the database: without it no key verifies and new keys must be issued.
 API writes are audited with the actor `api:{key_id}` (numeric actor 0).
 
-## Migration from TeraWallet
+## Migration from the legacy wallet
 
-1. Take a DB backup. Keep TeraWallet **active** until step 4 only if you need it; it must be deactivated before Dr Wallet processes anything.
-2. Activate Dr Wallet (creates its own tables only).
-3. Preview: `wp dr-wallet migrate --dry-run` (default; writes nothing). Check users scanned, to migrate, totals, drift.
-4. Deactivate TeraWallet, then apply: `wp dr-wallet migrate --apply`. Safe to re-run: users with an existing `migration:user:{id}` operation are skipped.
-5. Verify: `wp dr-wallet reconcile` lists users whose `_current_woo_wallet_balance` differs from their batch total. It never auto-adjusts.
+1. Take a DB backup, then deactivate the legacy wallet plugin (Dr Wallet does nothing while it is active) and activate Dr Wallet (creates its own tables only).
+2. Migration runs by itself: a background (cron) job moves users that still hold a legacy balance, 100 per batch, one minute apart, until none is left. Safe to repeat: users with an existing `migration:user:{id}` operation are skipped. A user whose migration fails is retried on later runs at most 3 times, then skipped by the job (logged); it still migrates on its next wallet write or with `wp dr-wallet migrate --apply`.
+3. To follow it: `wp dr-wallet migrate --dry-run` (writes nothing) or the Dry run button in Settings > Migration; `wp dr-wallet reconcile` lists users whose `_current_woo_wallet_balance` differs from their batch total. Reports never adjust anything. (`wp dr-wallet migrate --apply` stays available but is not needed.)
 
 Each migrated user gets ONE open, unscoped `legacy_migration` batch in the legacy currency. No `woo_wallet_transactions` row is written for the
-migration (TeraWallet's history already contains it; a row would double count).
+migration (the legacy wallet's history already contains it; a row would double count).
 
 ### Legacy mirror currency rule
 After every wallet change Dr Wallet sets user meta `_current_woo_wallet_balance` to the sum of the user's balances **in the legacy currency**
@@ -194,6 +212,7 @@ Capability `manage_woocommerce` + a nonce on every action; all forms post to `ad
   Each form render carries a one-time token used as idempotency key, so a double submit or reload cannot apply twice (and does not email twice).
 - **Withdrawals**: pending/approved/rejected, approve or reject with an admin note (`Ledger::decideWithdrawal`, one nonce per row).
   `dr_wallet_withdraw_min` is enforced when the customer requests.
+- **Wallets**: read-only list of wallet users, 50 per page (see "Wallets tab").
 - **Audit log**: paginated (30), filter by action and customer, payload summary.
 - **Settings**: feature toggles, top-up gate, rate source, legacy currency, expiry notice hours, cashback, refund expiry, minimum withdrawal,
   top-up maximum/expiry. Nothing is saved if any field is invalid (errors shown per field).
@@ -202,7 +221,7 @@ Capability `manage_woocommerce` + a nonce on every action; all forms post to `ad
 Customers can top up only when **both** the `topup` feature is on (default **off**) and `dr_wallet_topup_mode` allows them:
 `closed` (default, nobody) | `all` (every logged-in customer) | `selected` (user ids/logins/emails saved as ids; unknown users are rejected).
 The My Account endpoint `dr-wallet-topup` ("Wallet top-up") is only registered in the menu for allowed users, and the submit handler re-checks.
-A submit creates a pending order with one fee line "شحن المحفظة / Wallet top-up" in the chosen currency (max `dr_wallet_topup_max`, default 10000),
+A submit creates a pending order with one fee line "شحن المحفظة / Wallet top-up" in the chosen currency (min `dr_wallet_topup_min`, default 1; max `dr_wallet_topup_max`, default 100000),
 paid with the normal gateways. On `woocommerce_payment_complete` / `woocommerce_order_status_completed` an order flagged `_dr_wallet_topup` is credited
 as a `topup` batch (`dr_wallet_topup_expiry_days`, 0 = open; key `order:{id}:topup`). A payment already made is credited even if the gate was closed afterwards;
 the order total and user must match the stored request, otherwise nothing is credited and an order note says so. Top-up orders earn no cashback.
@@ -220,13 +239,60 @@ internals because their function/option names were not confirmed. On a site with
 hook the filter (e.g. `add_filter( 'dr_wallet_fox_currencies', fn() => array( 'EGP' => '1', 'USD' => '0.02' ) );`) or implement `readFromPlugin()`; check the
 Settings tab shows the same USD→EGP rate as FOX's own settings, and that the semantics (rate relative to which base) match. Until then `fox` falls back to manual.
 
-### Running the migration from the admin
-1. Back up the database. Make sure TeraWallet is deactivated (Dr Wallet does nothing while it is active).
-2. Settings > Migration > **Dry run**: read users scanned / to migrate / amount / already migrated / drift. Nothing is written.
-3. Tick the confirmation box and press **Apply** (safe to repeat). **Reconcile** lists users whose legacy balance field differs from their batches (report only).
-4. Every wallet write also migrates that user's legacy balance first (`Migration::ensureUser`, same transaction), so an early write can never overwrite
+### Migration in the admin
+1. The migration runs automatically in the background (WP-Cron). Settings > Migration shows its status.
+2. **Dry run** reads users scanned / to migrate / amount / already migrated / drift and writes nothing. **Reconcile** lists users whose legacy balance field differs from their batches (report only).
+3. Every wallet write also migrates that user's legacy balance first (`Migration::ensureUser`, same transaction), so an early write can never overwrite
    or double count a legacy balance. A user who already had batches but no migration marker (written by Phase 1 code before this fix) is reported as
    "skipped (already has batches)" and never re-migrated from the mirror; review those by hand.
+
+## Parity with the live legacy wallet site
+
+### Top-up settings (Settings > Top-up gate)
+- **Minimum / maximum** (`dr_wallet_topup_min` default `1`, `dr_wallet_topup_max` default `100000`): same number in every currency (no conversion), min must be <= max, enforced on submit.
+  Sites that already stored a maximum keep it.
+- **Allowed payment gateways** (`dr_wallet_topup_gateways`, default none): on the payment page of a top-up order (`woocommerce_available_payment_gateways`, only for orders carrying
+  `_dr_wallet_topup`) just the ticked gateways are offered; the wallet gateway is never offered. With none ticked top-up cannot be paid, so the My Account page says it is unavailable and no order is created.
+  Saving checks every id against WooCommerce's gateway list. Offline gateways (bacs, cheque, cod) can be ticked and the screen warns about it.
+  The wallet is credited on `woocommerce_payment_complete` and `completed` (all gateways) and on `processing` for bank transfer and cheque only (an admin reaches it after confirming the money).
+  Cash on delivery enters `processing` on its own before any cash exists, so it is credited at `completed` only.
+- **Allow coupons** (`dr_wallet_topup_allow_coupons`, default off): off refuses every WooCommerce coupon (`woocommerce_coupon_is_valid`) on a top-up order or a cart holding a top-up line, and skips a saved Dr Wallet cart-discount code for such a cart, with a message.
+  On: coupons apply to what the customer pays but the wallet is credited with the FULL amount the customer entered (the discount becomes free wallet credit).
+- **Gateway charge** (`dr_wallet_topup_gateway_charge`, `dr_wallet_topup_fee_percent` 0-100, `dr_wallet_topup_fee_fixed` >= 0, default off): the order gets a second fee line "Gateway charge" =
+  `TopupFees::compute(amount, percent, fixed)` = amount x percent / 100 (half-up, 2 decimals) + fixed (half-up, 2 decimals), non-taxable, paid by the customer; the credit is the entered amount only.
+  There is no per-gateway fee table: the admin sets the percentage and fixed part to match the gateway's real fee.
+  The request (amount, fee, coupons flag) is stored on the order; the credit step re-checks `total == amount + fee` (or `0 <= total < amount + fee` when coupons were allowed at creation).
+
+### Actions (Settings > Actions)
+Master feature `actions` (default on) plus a switch per action (default **off**), each with amount, currency (USD|EGP) and expiry days (0 = open). Every credit is ONE ledger operation
+(`ActionCredits::grant`: idempotency key, user lock, legacy migration marker, batch, audit row `action_{source}`), batch sources `signup`, `review`, `visit`, `referral`.
+
+| Action | Fires on | Key | Notes |
+|---|---|---|---|
+| New user registration | `user_register` | `signup:{user}` | |
+| Product review | comment posted / approved on a `product` | `review:{user}:{product}` | `dr_wallet_act_review_approved_only` (default on); replies and guests earn nothing; a pending review paid when the box is off stays paid if deleted later |
+| Daily visit | logged-in user's first front-end GET per day (site time zone) | `visit:{user}:{Y-m-d}` | user meta `_dr_wallet_visit_day` is a cheap pre-check; the ledger key is the real guard |
+| Referral | `user_register` with a valid cookie | `referral:referrer:{new}` and `referral:referee:{new}` | amounts for both sides (either may be 0) |
+
+Referral link: `?dr_ref=<user id or referral code>`. The code (8 chars, no ambiguous letters, stored in user meta `_dr_wallet_ref_code`) is shown with the link on the My Account dashboard.
+The first valid link sets cookie `dr_wallet_ref` for 30 days, value `{referrer id}.{16 hex HMAC-SHA256 under the site salt}` (HttpOnly, Secure on HTTPS); a later link does not replace it.
+`Referrals::eligible($referrerId, $refereeId, $alreadyCredited)` refuses self-referral, a missing referrer and a new user already credited (user meta `_dr_wallet_referred_by`).
+
+### Sell content
+`[dr-wallet-sell-content price="5" currency="USD" title="Premium guide"]hidden content[/dr-wallet-sell-content]`, needs `actions` and `dr_wallet_act_sell`.
+Logged-out visitors get a login prompt; logged-in visitors who have not paid see title, price and an **Unlock** button (POST, nonce); an insufficient balance shows an error instead.
+Unlock is one ledger operation (key `sell:{post_id}:{shortcode_index}:{user_id}`): `Ledger::debitWithin` (the customer-initiated variant of `Ledger::debit`, which is administrator-only) +
+a row in `{prefix}dr_wallet_unlocks` (`sell_key` UNIQUE) + an audit row `sell_unlock`. Only unscoped batches are spent. Content is run through `do_shortcode` once unlocked.
+Administrators (`manage_woocommerce`) see the content free; one audit row `sell_preview_free` per administrator and block.
+- The shortcode must sit in the post body. The index is the position among the post's top-level sell shortcodes; price and currency are re-read from the post body on unlock, never from the form.
+  Reordering or inserting blocks after sales changes the indexes (existing unlocks then point at other blocks); nesting is not supported (inner sell shortcodes are dropped).
+- Caching: for logged-in visitors the page sends `DONOTCACHEPAGE` and no-cache headers; locked content is never in the HTML. The logged-out page (login prompt) may be cached.
+
+### Wallets tab
+WooCommerce > Dr Wallet > Wallets: read-only, capability checked, 50 per page, search by username/email, sort by remaining USD or EGP. Wallet users = anyone with a batch or a ledger row.
+Remaining = active unexpired batches per currency. **Total deposits** = credit rows of `woo_wallet_transactions` (every source) except mode `wallet_migration`; **total spent** = debit rows with mode `wallet_payment`;
+both per currency from one grouped query on the page's user ids (columns found with `SHOW COLUMNS`; without a `mode` column they fall back to the batches table without `legacy_migration` and to spend usages).
+Native legacy wallet rows have no mode, so old legacy wallet debits are not in "spent". Status: **Active** = some spendable balance, else **Empty**. A user whose legacy balance is not yet migrated shows 0 remaining.
 
 ## Development
 
@@ -239,9 +305,11 @@ The ledger logic is tested against an in-memory `BatchStore`; the `WpdbStore` an
 
 ## Known limitations (phase 1)
 
+- Parity features: gateway filtering on the real order-pay page, coupon refusal in a real cart (a fee-only top-up order has no line items, so WooCommerce coupons discount nothing on it; the guard and the full-amount credit are in place for carts/orders that do carry a discount), cookies on real traffic, shortcode rendering and the Wallets queries on real MySQL are not covered by automated tests; the decisions, keys, validation and ledger operations are.
+
 - `WpdbStore`, the DB transaction/locking behaviour and the WooCommerce checkout/gateway code are not covered by automated tests.
-- The `woo_wallet_transactions` columns are discovered at runtime (`SHOW COLUMNS`) and unknown columns are skipped; TeraWallet's
-  `transaction_meta` table is never written. Verify the history page of your TeraWallet version shows the new rows.
+- The `woo_wallet_transactions` columns are discovered at runtime (`SHOW COLUMNS`) and unknown columns are skipped; the legacy wallet's
+  `transaction_meta` table is never written. Verify the history page of your legacy wallet version shows the new rows.
 - Checkout fee base excludes taxes (the negative fee is non-taxable); tax on a partially wallet-paid order is paid with the other gateway.
 - A wallet spend can fail if the allocated batch changed between checkout and payment; the order is then put on hold with a note.
 - Cancel/refund returns the wallet part in the original batch currency as a new batch; WooCommerce partial refund objects are not handled yet.

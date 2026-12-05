@@ -249,13 +249,23 @@ class Hooks {
 				$cats[] = (int) $anc;
 			}
 		}
-		$line     = new CartLine( array( 'key' => 'p', 'product_id' => $pid, 'variation_id' => $product->get_parent_id() ? (int) $product->get_id() : 0, 'category_ids' => $cats, 'qty' => 1, 'line_total' => '1' ) );
+		$lines = array( new CartLine( array( 'key' => 'p', 'product_id' => $pid, 'variation_id' => $product->get_parent_id() ? (int) $product->get_id() : 0, 'category_ids' => $cats, 'qty' => 1, 'line_total' => '1' ) ) );
+		if ( ! $product->get_parent_id() && $product->is_type( 'variable' ) ) {
+			// A rule limited to some variations of this product still shows its table on the product page.
+			foreach ( $product->get_children() as $vid ) {
+				$lines[] = new CartLine( array( 'key' => 'v' . (int) $vid, 'product_id' => $pid, 'variation_id' => (int) $vid, 'category_ids' => $cats, 'qty' => 1, 'line_total' => '1' ) );
+			}
+		}
 		$now      = $this->now();
 		$ctx      = new Context( array(), $now );
 		$user     = get_userdata( get_current_user_id() );
 		$customer = new Customer( get_current_user_id(), $user && is_array( $user->roles ) ? array_values( $user->roles ) : array() );
 		foreach ( $this->rules() as $rule ) {
-			if ( 'qty_tiers' !== $rule->type || ! $rule->valid || ! Windows::isActive( $rule, $now ) || ! Selector::matches( $rule->config['selector'], $line ) ) {
+			$hit = false;
+			foreach ( $lines as $line ) {
+				$hit = $hit || ( 'qty_tiers' === $rule->type && $rule->valid && Selector::matches( $rule->config['selector'], $line ) );
+			}
+			if ( ! $hit || ! Windows::isActive( $rule, $now ) ) {
 				continue;
 			}
 			if ( null !== Conditions::check( $rule->conditions(), $customer, $ctx, true ) ) {

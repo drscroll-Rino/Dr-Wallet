@@ -1,6 +1,6 @@
 <?php
 /**
- * Table names. Our own tables use the `dr_wallet_` prefix; the TeraWallet tables
+ * Table names. Our own tables use the `dr_wallet_` prefix; the legacy wallet tables
  * are only ever read / inserted into, never altered.
  *
  * @package DrWallet
@@ -51,7 +51,11 @@ final class Tables {
 		return self::prefix() . 'dr_wallet_api_keys';
 	}
 
-	/** TeraWallet ledger table (shared). TeraWallet creates it with base_prefix (network-wide, hence blog_id). */
+	public static function unlocks(): string {
+		return self::prefix() . 'dr_wallet_unlocks';
+	}
+
+	/** Legacy wallet ledger table (shared). The legacy wallet creates it with base_prefix (network-wide, hence blog_id). */
 	public static function legacy_transactions(): string {
 		global $wpdb;
 		return $wpdb->base_prefix . 'woo_wallet_transactions';

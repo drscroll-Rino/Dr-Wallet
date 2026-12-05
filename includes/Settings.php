@@ -25,12 +25,18 @@ final class Settings {
 			'dr_wallet_withdraw_min'            => '0',
 			'dr_wallet_topup_mode'              => 'closed',
 			'dr_wallet_topup_users'             => array(),
-			'dr_wallet_topup_max'               => '10000',
+			'dr_wallet_topup_min'               => '1',
+			'dr_wallet_topup_max'               => '100000',
+			'dr_wallet_topup_gateways'          => array(),
+			'dr_wallet_topup_allow_coupons'     => 0,
+			'dr_wallet_topup_gateway_charge'    => 0,
+			'dr_wallet_topup_fee_percent'       => '0',
+			'dr_wallet_topup_fee_fixed'         => '0',
 			'dr_wallet_topup_expiry_days'       => 0,
 			'dr_wallet_code_attempts_max'       => 10,
 			'dr_wallet_rule_types'              => array(),
 			'dr_wallet_api_rate_limit'          => 120,
-		);
+		) + ActionSettings::defaults();
 	}
 
 	/**
@@ -95,8 +101,56 @@ final class Settings {
 		);
 	}
 
+	public static function topup_min(): string {
+		return (string) get_option( 'dr_wallet_topup_min', '1' );
+	}
+
 	public static function topup_max(): string {
-		return (string) get_option( 'dr_wallet_topup_max', '10000' );
+		return (string) get_option( 'dr_wallet_topup_max', '100000' );
+	}
+
+	/** @return string[] Gateway ids allowed for top-up orders (empty = none, top-up cannot be paid). */
+	public static function topup_gateways(): array {
+		$v = get_option( 'dr_wallet_topup_gateways', array() );
+		return is_array( $v ) ? array_values( array_unique( array_filter( array_map( 'strval', $v ) ) ) ) : array();
+	}
+
+	/**
+	 * Feature map where the two top-up switches fall back to their legacy options: sites saved before the switches existed
+	 * keep the old value until the Settings form is saved once (the form writes both).
+	 *
+	 * @return array<string,bool>
+	 */
+	private static function featureMap(): array {
+		$stored = get_option( Features::OPTION, array() );
+		$map    = Features::all();
+		foreach ( array(
+			'topup_coupons'        => 'dr_wallet_topup_allow_coupons',
+			'topup_gateway_charge' => 'dr_wallet_topup_gateway_charge',
+		) as $key => $legacy ) {
+			if ( ! ( is_array( $stored ) && array_key_exists( $key, $stored ) ) ) {
+				$map[ $key ] = (bool) (int) get_option( $legacy, 0 );
+			}
+		}
+		return $map;
+	}
+
+	public static function topup_allow_coupons(): bool {
+		return FeatureGate::topupCouponsAllowed( self::featureMap() );
+	}
+
+	/** @return array{enabled:bool,percent:string,fixed:string} */
+	public static function topup_fee(): array {
+		return array(
+			'enabled' => FeatureGate::topupGatewayChargeAllowed( self::featureMap() ),
+			'percent' => (string) get_option( 'dr_wallet_topup_fee_percent', '0' ),
+			'fixed'   => (string) get_option( 'dr_wallet_topup_fee_fixed', '0' ),
+		);
+	}
+
+	/** @return array<string,mixed> One wallet action's settings (see ActionSettings). */
+	public static function action( string $name ): array {
+		return ActionSettings::read( $name, 'get_option' );
 	}
 
 	public static function topup_expiry_days(): int {

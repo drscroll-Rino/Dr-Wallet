@@ -18,7 +18,6 @@
 .drw-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-end: 8px; }
 .drw-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; margin-block-end: 14px; }
 .drw-row > label:first-child { flex: 0 0 220px; font-weight: 500; padding-block-start: 6px; }
-.drw-row input[type="text"], .drw-row textarea, .drw-row select { min-inline-size: 280px; }
 .drw-multi { min-block-size: 110px; }
 .drw-err { display: block; color: #b32d2e; margin-block-start: 4px; }
 .drw-form .description { color: var(--drw-muted); margin-block: 4px 0; }
@@ -27,3 +26,65 @@
 .drw-pager { margin-block-start: 12px; }
 .drw-pager .page-numbers { padding-block: 4px; padding-inline: 8px; text-decoration: none; }
 @media (max-width: 782px) { .drw-row > label:first-child { flex-basis: 100%; } }
+
+/* Features panel (logical properties: correct in LTR and RTL) */
+.drw-switches { list-style: none; margin: 0 0 8px; padding: 0; }
+.drw-switches li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding-block: 4px; }
+.drw-switches li > label { flex: 0 0 280px; text-align: start; }
+.drw-switches li > .description { flex: 1 1 260px; text-align: start; color: #646970; }
+@media (max-width: 782px) { .drw-switches li > label { flex-basis: 100%; } }
+
+/* Scope picker: the three controls stack one under another, same width. */
+.drw-scope { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.drw-scope > p { margin: 0; }
+.drw-scope select, .drw-scope input[type="text"] { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; margin: 0; }
+.drw-scope .select2-container { inline-size: 100% !important; }
+
+/* Navigation boxes: the main tabs and the sub-tabs each sit in a clear box with readable text. */
+.drw-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; margin-block: 12px 12px; background: #f6f7f7; border: 1px solid var(--drw-border); border-radius: 8px; border-block-end: 1px solid var(--drw-border); }
+.drw-tabs a { padding-block: 8px; padding-inline: 14px; border-radius: 6px; color: #1d2327; font-size: 14px; font-weight: 500; text-decoration: none; border-block-end: none; margin-block-end: 0; }
+.drw-tabs a:hover { background: #e9edf1; color: var(--drw-accent); }
+.drw-tabs a.is-active { background: var(--drw-bg); color: var(--drw-accent); box-shadow: 0 0 0 1px var(--drw-border); }
+.drw-subnav { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px; margin-block: 0 16px; background: var(--drw-bg); border: 1px solid var(--drw-border); border-radius: 8px; }
+.drw-subnav a { padding-block: 6px; padding-inline: 12px; border-radius: 6px; margin-inline-end: 0; color: #1d2327; font-size: 14px; font-weight: 500; text-decoration: none; }
+.drw-subnav a:hover { background: #f0f6fc; color: var(--drw-accent); }
+.drw-subnav a.is-active { background: #f0f6fc; color: var(--drw-accent); font-weight: 600; box-shadow: 0 0 0 1px #c5d9ed; }
+
+/* Form boxes and fields: one width, one spacing and one look everywhere (code form, balance form, pickers). */
+.drw-box { background: var(--drw-bg); border: 1px solid var(--drw-border); border-radius: 8px; padding: 12px 16px; margin-block-end: 16px; }
+.drw-box > h3 { margin-block: 0 12px; font-size: 14px; }
+.drw-row > div { flex: 1 1 320px; min-inline-size: 0; max-inline-size: 520px; }
+.drw-form .drw-row input[type="text"], .drw-form .drw-row input[type="number"], .drw-form .drw-row input[type="datetime-local"],
+.drw-form .drw-row textarea, .drw-form .drw-row select { inline-size: 100%; max-inline-size: 520px; min-inline-size: 0; box-sizing: border-box; margin: 0; }
+.drw-form .drw-row .select2-container { inline-size: 100% !important; max-inline-size: 520px; }
+.drw-pair { display: flex; gap: 8px; }
+.drw-pair select { flex: 1 1 0; }
+.drw-groups { display: flex; flex-direction: column; gap: 8px; }
+.drw-group { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--drw-border); border-radius: 6px; background: #f6f7f7; }
+.drw-warn { color: #8a4b00; }
+.drw-row.drw-hidden, .drw-form .button.drw-hidden, .drw-box.drw-hidden, .drw-group.drw-hidden, .drw-form .description.drw-hidden { display: none; }
+
+/* Shared product picker (rules, codes, balance scope): same box look as .drw-box / .drw-group, logical properties. */
+.drw-picker { display: block; }
+.drw-prodpick { display: flex; flex-direction: column; gap: 8px; }
+.drw-varboxes { display: flex; flex-direction: column; gap: 8px; }
+.drw-varboxes:empty { display: none; }
+.drw-varbox { padding-block: 8px; padding-inline: 10px; border: 1px solid var(--drw-border); border-inline-start: 3px solid var(--drw-accent); border-radius: 6px; background: #f6f7f7; }
+.drw-varbox-title { margin-block: 0 2px; }
+.drw-varbox .description { margin-block: 0 6px; }
+.drw-varbox-list { display: flex; flex-direction: column; gap: 4px; max-block-size: 240px; overflow-y: auto; padding-inline-end: 4px; }
+.drw-varbox-list label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
+.drw-varbox-list input[type="checkbox"] { margin: 0; }
+.drw-varbox-sku { color: var(--drw-muted); font-size: 12px; }
+.drw-varbox-oos { color: #b32d2e; font-size: 12px; border: 1px solid #f0c4c4; border-radius: 999px; padding-block: 0; padding-inline: 6px; background: #fcf0f1; }
+.drw-varbox-loading { margin: 0; }
+.drw-group .drw-sub { font-weight: 500; font-size: 12px; color: var(--drw-muted); }
+.drw-group input[type="text"], .drw-group select { inline-size: 100%; max-inline-size: 520px; box-sizing: border-box; margin: 0; }
+.drw-group .select2-container { inline-size: 100% !important; max-inline-size: 520px; }
+.drw-prows { display: flex; flex-direction: column; gap: 8px; }
+.drw-prow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.drw-prow > select { flex: 1 1 260px; min-inline-size: 0; }
+.drw-form .drw-row .drw-prow .select2-container { flex: 1 1 260px; inline-size: auto !important; min-inline-size: 0; }
+.drw-form .drw-row .drw-prow input[type="text"] { flex: 0 0 7em; inline-size: 7em; }
+.drw-repeat-item.drw-hidden, .drw-groups > .button.drw-hidden, .drw-prows > .button.drw-hidden { display: none; }
+.drw-groups > .button, .drw-prows > .button { align-self: flex-start; }

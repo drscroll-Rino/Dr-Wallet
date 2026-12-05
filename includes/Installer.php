@@ -1,7 +1,7 @@
 <?php
 /**
  * Activation / deactivation / schema. Creates OUR tables only (never touches
- * the TeraWallet tables).
+ * the legacy wallet tables).
  *
  * @package DrWallet
  */
@@ -10,7 +10,7 @@ namespace DrWallet;
 
 final class Installer {
 
-	const DB_VERSION        = '4';
+	const DB_VERSION        = '5';
 	const DB_VERSION_OPTION = 'dr_wallet_db_version';
 
 	public static function activate(): void {
@@ -25,6 +25,7 @@ final class Installer {
 
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( Expiry::HOOK );
+		wp_clear_scheduled_hook( Plugin::MIGRATION_HOOK );
 	}
 
 	/** Run on plugins_loaded so updates and manual file drops self-heal. */
@@ -50,6 +51,7 @@ final class Installer {
 		$cu      = Tables::code_usages();
 		$r       = Tables::rules();
 		$k       = Tables::api_keys();
+		$ul      = Tables::unlocks();
 
 		// dbDelta is picky: two spaces after PRIMARY KEY, one definition per line.
 		$sql   = array();
@@ -191,6 +193,17 @@ final class Installer {
   label VARCHAR(100) NOT NULL DEFAULT '',
   PRIMARY KEY  (id),
   UNIQUE KEY key_id (key_id)
+) {$charset};";
+
+		$sql[] = "CREATE TABLE {$ul} (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT(20) UNSIGNED NOT NULL,
+  post_id BIGINT(20) UNSIGNED NOT NULL,
+  sell_key VARCHAR(191) NOT NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY sell_key (sell_key),
+  KEY user_post (user_id,post_id)
 ) {$charset};";
 
 		foreach ( $sql as $statement ) {

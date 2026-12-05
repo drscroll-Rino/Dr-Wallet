@@ -75,17 +75,43 @@ final class AdjustForm {
 			}
 		}
 
+		// Scope picker: scope_target (all|category|product) chooses the list that counts; scope_var[pid][] are the
+		// variation boxes (no tick = the whole product). Older posts without scope_target merge both lists, as before.
+		$target   = self::s( $in, 'scope_target' );
 		$products = array_merge( self::listify( isset( $in['scope_products'] ) ? $in['scope_products'] : array() ), self::listify( self::s( $in, 'scope_product_ids' ) ) );
-		$catsRaw  = isset( $in['scope_categories'] ) ? $in['scope_categories'] : array();
-		$scope    = Scope::fromInput( $products, $catsRaw );
-		// Scope ids were entered but none is valid: refuse instead of silently widening to "no scope"
-		// (an unscoped credit, or a deduct that may hit every batch).
-		if ( null === $scope ) {
-			foreach ( array_merge( $products, self::listify( $catsRaw ) ) as $tok ) {
+		$catsRaw  = self::listify( isset( $in['scope_categories'] ) ? $in['scope_categories'] : array() );
+		$varsRaw  = isset( $in['scope_var'] ) && is_array( $in['scope_var'] ) ? $in['scope_var'] : array();
+		if ( '' !== $target && ! in_array( $target, array( 'all', 'category', 'product' ), true ) ) {
+			$err['scope'] = 'Choose what the balance can pay for.';
+		}
+		if ( 'all' === $target ) {
+			$products = array();
+			$catsRaw  = array();
+		} elseif ( 'category' === $target ) {
+			$products = array();
+		} elseif ( 'product' === $target ) {
+			$catsRaw = array();
+		}
+		$pids  = self::digits( $products );
+		$boxes = array();
+		foreach ( $varsRaw as $pid => $ticks ) {
+			if ( in_array( (string) $pid, $pids, true ) && is_array( $ticks ) ) {
+				$boxes[ $pid ] = self::digits( $ticks ); // Only for a product that is still selected.
+			}
+		}
+		// Only plain positive integers count ("12abc" or "1e3" must not become product 12 or 1000).
+		$scope = Scope::fromInput( $pids, self::digits( $catsRaw ), $boxes );
+		// Scope ids were entered but none is valid, or a list was chosen with nothing in it: refuse instead of silently
+		// widening to "no scope" (an unscoped credit, or a deduct that may hit every batch).
+		if ( null === $scope && ! isset( $err['scope'] ) ) {
+			foreach ( array_merge( $products, $catsRaw ) as $tok ) {
 				if ( ! is_scalar( $tok ) || '' !== trim( (string) $tok ) ) {
 					$err['scope'] = 'Enter valid product or category IDs, or leave the scope empty.';
 					break;
 				}
+			}
+			if ( ! isset( $err['scope'] ) && in_array( $target, array( 'category', 'product' ), true ) ) {
+				$err['scope'] = 'Choose at least one category or product, or set the scope to any product.';
 			}
 		}
 
@@ -129,6 +155,17 @@ final class AdjustForm {
 
 	private static function s( array $in, string $k ): string {
 		return isset( $in[ $k ] ) && is_scalar( $in[ $k ] ) ? trim( (string) $in[ $k ] ) : '';
+	}
+
+	/** @return string[] The tokens that are plain digit strings (the rest is dropped). */
+	private static function digits( array $list ): array {
+		$out = array();
+		foreach ( $list as $tok ) {
+			if ( is_scalar( $tok ) && ctype_digit( trim( (string) $tok ) ) ) {
+				$out[] = trim( (string) $tok );
+			}
+		}
+		return $out;
 	}
 
 	/** @param mixed $raw @return array */
