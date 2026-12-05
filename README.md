@@ -162,7 +162,7 @@ adjust balances and decide withdrawals. Wallet code never calls the app. The con
 5. Revoke a key from the same tab; it stops working immediately.
 
 Secrets: the table `dr_wallet_api_keys` stores only a random per-key salt. The signing secret is derived with HMAC from that salt and the site secret in the
-option `dr_wallet_api_secret` (created at runtime, not autoloaded). **Back that option up with the database**: without it no key verifies and new keys must be issued.
+option `dr_wallet_api_secret` (created at runtime, not autoloaded), unless the constant `DR_WALLET_API_SECRET` is defined in `wp-config.php`; the constant takes precedence and keeps the secret out of database backups. To move an existing site, copy the current option value into the constant **before** deploying, otherwise every key stops verifying. Without the constant, back up the option with the database: without it no key verifies and new keys must be issued.
 API writes are audited with the actor `api:{key_id}` (numeric actor 0).
 
 ## Migration from TeraWallet

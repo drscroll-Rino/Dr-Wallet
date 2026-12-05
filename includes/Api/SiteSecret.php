@@ -13,7 +13,16 @@ final class SiteSecret {
 
 	const OPTION = 'dr_wallet_api_secret';
 
+	/**
+	 * Preferred source: the constant DR_WALLET_API_SECRET in wp-config.php, so a database backup alone
+	 * cannot be used to sign requests. Changing the constant invalidates every existing API key, so
+	 * it must hold the same value as the option it replaces (copy it once, before defining it).
+	 * Without the constant the option is used, as before.
+	 */
 	public static function get(): string {
+		if ( defined( 'DR_WALLET_API_SECRET' ) && is_string( DR_WALLET_API_SECRET ) && strlen( DR_WALLET_API_SECRET ) >= 32 ) {
+			return DR_WALLET_API_SECRET;
+		}
 		$v = get_option( self::OPTION, '' );
 		if ( is_string( $v ) && strlen( $v ) >= 32 ) {
 			return $v;
