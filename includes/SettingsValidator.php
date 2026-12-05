@@ -12,10 +12,12 @@ final class SettingsValidator {
 	/**
 	 * @param array    $in         Unslashed raw input (the form's fields).
 	 * @param callable $userLookup function(string $token): ?int  id/login/email -> existing user id or null.
+	 * @param string[]|null $knownGateways Ids of the payment gateways WooCommerce knows. Null skips the existence check
+	 *                                     (pure callers); the admin form always passes the real list.
 	 * @return array{values:array<string,mixed>,errors:array<string,string>} values keyed by option name
 	 *         (`dr_wallet_features` is the full boolean array). Errors keyed by field name.
 	 */
-	public static function validate( array $in, callable $userLookup ): array {
+	public static function validate( array $in, callable $userLookup, ?array $knownGateways = null ): array {
 		$v   = array();
 		$err = array();
 
@@ -122,12 +124,62 @@ final class SettingsValidator {
 			$wmin                = Money::zero();
 		}
 		$v['dr_wallet_withdraw_min'] = $wmin->toPlainString() ?: '0';
-		$tmax                        = self::decimal( self::str( $in, 'topup_max', '10000' ) );
+		$tmax                        = self::decimal( self::str( $in, 'topup_max', '100000' ) );
 		if ( null === $tmax || ! $tmax->isPositive() ) {
 			$err['topup_max'] = 'The top-up maximum must be greater than 0.';
-			$tmax             = Money::from( '10000' );
+			$tmax             = Money::from( '100000' );
 		}
 		$v['dr_wallet_topup_max'] = $tmax->toPlainString();
+		$tmin                     = self::decimal( self::str( $in, 'topup_min', '1' ) );
+		if ( null === $tmin ) {
+			$err['topup_min'] = 'The top-up minimum must be 0 or more.';
+			$tmin             = Money::from( '1' );
+		} elseif ( ! isset( $err['topup_max'] ) && $tmin->compare( $tmax ) > 0 ) {
+			$err['topup_min'] = 'The top-up minimum cannot be greater than the maximum.';
+		}
+		$v['dr_wallet_topup_min'] = $tmin->toPlainString() ?: '0';
+
+		// Top-up payment gateways, coupons and gateway charge.
+		$gw    = isset( $in['topup_gateways'] ) && is_array( $in['topup_gateways'] ) ? $in['topup_gateways'] : array();
+		$ids   = array();
+		$badGw = array();
+		foreach ( $gw as $g ) {
+			if ( ! is_scalar( $g ) || ! preg_match( '/^[A-Za-z0-9_\-]{1,64}$/D', (string) $g ) ) {
+				$badGw[] = is_scalar( $g ) ? substr( (string) $g, 0, 40 ) : '?';
+				continue;
+			}
+			$g = (string) $g;
+			if ( TopupPolicy::NEVER_GATEWAY === $g || ( null !== $knownGateways && ! in_array( $g, $knownGateways, true ) ) ) {
+				$badGw[] = $g;
+				continue;
+			}
+			$ids[ $g ] = $g;
+		}
+		if ( ! empty( $badGw ) ) {
+			$err['topup_gateways'] = 'Unknown or not allowed payment gateways: ' . implode( ', ', $badGw );
+		}
+		$v['dr_wallet_topup_gateways']       = array_values( empty( $badGw ) ? $ids : array() );
+		$v['dr_wallet_topup_allow_coupons']  = self::flag( $in, 'topup_allow_coupons' );
+		$v['dr_wallet_topup_gateway_charge'] = self::flag( $in, 'topup_gateway_charge' );
+		$pct                                 = self::decimal( self::str( $in, 'topup_fee_percent', '0' ) );
+		if ( null === $pct || $pct->compare( Money::from( '100' ) ) > 0 ) {
+			$err['topup_fee_percent'] = 'The gateway charge percentage must be between 0 and 100.';
+			$pct                      = Money::zero();
+		}
+		$v['dr_wallet_topup_fee_percent'] = $pct->toPlainString() ?: '0';
+		$fixed                            = self::decimal( self::str( $in, 'topup_fee_fixed', '0' ) );
+		if ( null === $fixed ) {
+			$err['topup_fee_fixed'] = 'The fixed gateway charge must be 0 or more.';
+			$fixed                  = Money::zero();
+		}
+		$v['dr_wallet_topup_fee_fixed'] = $fixed->toPlainString() ?: '0';
+
+		// Wallet actions.
+		foreach ( array( 'signup', 'review', 'visit', 'referral' ) as $act ) {
+			self::validateAction( $act, $in, $v, $err );
+		}
+		$v['dr_wallet_act_review_approved_only'] = array_key_exists( 'act_form', $in ) ? self::flag( $in, 'act_review_approved_only' ) : 1;
+		$v['dr_wallet_act_sell']                 = self::flag( $in, 'act_sell' );
 
 		$attempts = self::int( self::str( $in, 'code_attempts_max', '10' ), 1 );
 		if ( null === $attempts || $attempts > 1000 ) {
@@ -147,6 +199,52 @@ final class SettingsValidator {
 			'values' => $v,
 			'errors' => $err,
 		);
+	}
+
+	/** Checkbox: absent = off. @return int 0|1 */
+	private static function flag( array $in, string $k ): int {
+		return isset( $in[ $k ] ) && is_scalar( $in[ $k ] ) && '1' === (string) $in[ $k ] ? 1 : 0;
+	}
+
+	/**
+	 * One wallet action: switch, amount(s), currency, expiry days. Invalid input is reported and replaced by the
+	 * default; an enabled action must pay something.
+	 *
+	 * @param array $v   Values (by reference).
+	 * @param array $err Errors (by reference).
+	 */
+	private static function validateAction( string $act, array $in, array &$v, array &$err ): void {
+		$p        = 'act_' . $act;
+		$enabled  = self::flag( $in, $p );
+		$amounts  = 'referral' === $act ? array( '_referrer_amount', '_referee_amount' ) : array( '_amount' );
+		$positive = false;
+		$bad      = false;
+		foreach ( $amounts as $suffix ) {
+			$m = self::decimal( self::str( $in, $p . $suffix, '0' ) );
+			if ( null === $m ) {
+				$err[ $p . $suffix ] = 'The amount must be 0 or more.';
+				$bad                 = true;
+				$m                   = Money::zero();
+			}
+			$positive                         = $positive || $m->isPositive();
+			$v[ 'dr_wallet_' . $p . $suffix ] = $m->toPlainString() ?: '0';
+		}
+		if ( $enabled && ! $positive && ! $bad ) {
+			$err[ $p . $amounts[0] ] = 'An enabled action needs an amount greater than 0.';
+		}
+		$cur = strtoupper( self::str( $in, $p . '_currency', 'USD' ) );
+		if ( ! Currency::isSupported( $cur ) ) {
+			$err[ $p . '_currency' ] = 'Currency must be USD or EGP.';
+			$cur                     = 'USD';
+		}
+		$v[ 'dr_wallet_' . $p . '_currency' ] = $cur;
+		$days                                 = self::int( self::str( $in, $p . '_expiry_days', '0' ), 0 );
+		if ( null === $days ) {
+			$err[ $p . '_expiry_days' ] = 'Days must be a whole number, 0 or more (0 = open).';
+			$days                       = 0;
+		}
+		$v[ 'dr_wallet_' . $p . '_expiry_days' ] = $days;
+		$v[ 'dr_wallet_' . $p ]                  = $enabled;
 	}
 
 	/** Strict positive-scale decimal (digits, optional . and up to 8 decimals, no sign/exponent). */

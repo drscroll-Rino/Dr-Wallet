@@ -19,6 +19,8 @@ use DrWallet\NotAuthorized;
 use DrWallet\Plugin;
 use DrWallet\Scope;
 use DrWallet\Settings;
+use DrWallet\ActionSettings;
+use DrWallet\TopupPolicy;
 use DrWallet\SettingsValidator;
 use DrWallet\InvalidOperation;
 use DrWallet\FeatureDisabled;
@@ -202,6 +204,12 @@ class Admin {
 			'The expiry must be in the future.'                      => __( 'The expiry must be in the future.', 'dr-wallet' ),
 			'Attempts must be a whole number from 1 to 1000.'        => __( 'Attempts must be a whole number from 1 to 1000.', 'dr-wallet' ),
 			'Requests per minute must be a whole number from 1 to 10000.' => __( 'Requests per minute must be a whole number from 1 to 10000.', 'dr-wallet' ),
+			'The top-up minimum must be 0 or more.'                  => __( 'The top-up minimum must be 0 or more.', 'dr-wallet' ),
+			'The top-up minimum cannot be greater than the maximum.' => __( 'The top-up minimum cannot be greater than the maximum.', 'dr-wallet' ),
+			'The gateway charge percentage must be between 0 and 100.' => __( 'The gateway charge percentage must be between 0 and 100.', 'dr-wallet' ),
+			'The fixed gateway charge must be 0 or more.'            => __( 'The fixed gateway charge must be 0 or more.', 'dr-wallet' ),
+			'The amount must be 0 or more.'                          => __( 'The amount must be 0 or more.', 'dr-wallet' ),
+			'An enabled action needs an amount greater than 0.'      => __( 'An enabled action needs an amount greater than 0.', 'dr-wallet' ),
 			'Enter valid product or category IDs, or leave the scope empty.' => __( 'Enter valid product or category IDs, or leave the scope empty.', 'dr-wallet' ),
 		);
 		if ( isset( $map[ $msg ] ) ) {
@@ -210,6 +218,10 @@ class Admin {
 		if ( 0 === strpos( $msg, 'Unknown users: ' ) ) {
 			/* translators: %s: list of unknown user ids/logins. */
 			return sprintf( __( 'Unknown users: %s', 'dr-wallet' ), substr( $msg, 15 ) );
+		}
+		if ( 0 === strpos( $msg, 'Unknown or not allowed payment gateways: ' ) ) {
+			/* translators: %s: list of gateway ids. */
+			return sprintf( __( 'Unknown or not allowed payment gateways: %s', 'dr-wallet' ), substr( $msg, strlen( 'Unknown or not allowed payment gateways: ' ) ) );
 		}
 		return $msg;
 	}
@@ -225,6 +237,7 @@ class Admin {
 		$tabs = array(
 			'overview'    => __( 'Overview', 'dr-wallet' ),
 			'customers'   => __( 'Customers', 'dr-wallet' ),
+			'wallets'     => __( 'Wallets', 'dr-wallet' ),
 			'withdrawals' => __( 'Withdrawals', 'dr-wallet' ),
 			'codes'       => __( 'Codes', 'dr-wallet' ),
 			'rules'       => __( 'Rules', 'dr-wallet' ),
@@ -247,6 +260,31 @@ class Admin {
 		$method = 'tab_' . $tab;
 		$this->$method();
 		echo '</div>';
+	}
+
+	/** @var WalletsAdmin|null */
+	private $walletsAdmin = null;
+
+	private function tab_wallets(): void {
+		if ( null === $this->walletsAdmin ) {
+			$this->walletsAdmin = new WalletsAdmin();
+		}
+		$this->walletsAdmin->render();
+	}
+
+	/** @return array<string,string> Payment gateway id => title, every gateway WooCommerce knows (enabled or not). */
+	private function gateway_list(): array {
+		$out = array();
+		if ( function_exists( 'WC' ) && WC() && WC()->payment_gateways() ) {
+			foreach ( WC()->payment_gateways()->payment_gateways() as $id => $gw ) {
+				if ( TopupPolicy::NEVER_GATEWAY === (string) $id ) {
+					continue; // Never offered: a wallet cannot pay a top-up.
+				}
+				$title        = is_object( $gw ) && method_exists( $gw, 'get_method_title' ) ? (string) $gw->get_method_title() : (string) $id;
+				$out[ (string) $id ] = $title;
+			}
+		}
+		return $out;
 	}
 
 	private function tab_codes(): void {
@@ -546,11 +584,31 @@ class Admin {
 			'cashback_expiry_days' => (string) $cb['expiry_days'],
 			'refund_expiry_days'  => (string) Settings::refund_expiry_days(),
 			'withdraw_min'        => Settings::withdraw_min(),
+			'topup_min'           => Settings::topup_min(),
 			'topup_max'           => Settings::topup_max(),
+			'topup_fee_percent'   => Settings::topup_fee()['percent'],
+			'topup_fee_fixed'     => Settings::topup_fee()['fixed'],
 			'topup_expiry_days'   => (string) Settings::topup_expiry_days(),
 			'code_attempts_max'   => (string) Settings::code_attempts_max(),
 			'api_rate_limit'      => (string) Settings::api_rate_limit(),
 		);
+		foreach ( array( 'signup', 'review', 'visit' ) as $a ) {
+			$cur[ 'act_' . $a . '_amount' ]      = Settings::action( $a )['amount']->toPlainString() ?: '0';
+			$cur[ 'act_' . $a . '_currency' ]    = Settings::action( $a )['currency'];
+			$cur[ 'act_' . $a . '_expiry_days' ] = (string) Settings::action( $a )['expiry_days'];
+		}
+		$ref                                  = Settings::action( 'referral' );
+		$cur['act_referral_referrer_amount']  = $ref['amount']->toPlainString() ?: '0';
+		$cur['act_referral_referee_amount']   = $ref['referee_amount']->toPlainString() ?: '0';
+		$cur['act_referral_currency']         = $ref['currency'];
+		$cur['act_referral_expiry_days']      = (string) $ref['expiry_days'];
+		// Checkboxes and the gateway list: saved values, or the rejected input when the form is shown again.
+		$flag = function ( string $field, bool $saved ) use ( $old ): bool {
+			return null !== $old ? isset( $old[ $field ] ) && '1' === (string) $old[ $field ] : $saved;
+		};
+		$gwSel = null !== $old
+			? ( isset( $old['topup_gateways'] ) && is_array( $old['topup_gateways'] ) ? array_map( 'strval', $old['topup_gateways'] ) : array() )
+			: Settings::topup_gateways();
 		$v = function ( $k ) use ( $old, $cur ) {
 			return null !== $old && isset( $old[ $k ] ) && is_scalar( $old[ $k ] ) ? (string) $old[ $k ] : $cur[ $k ];
 		};
@@ -569,6 +627,7 @@ class Admin {
 			'expiry'         => __( 'Balance expiry', 'dr-wallet' ),
 			'expiry_notice'  => __( 'Expiry notice emails', 'dr-wallet' ),
 			'topup'          => __( 'Customer top-up (locked by default)', 'dr-wallet' ),
+			'actions'        => __( 'Wallet actions and sell content (master switch; each action has its own switch below)', 'dr-wallet' ),
 			'discount_rules' => __( 'Discount rules (master switch)', 'dr-wallet' ),
 			'api'            => __( 'Application API for DrSocial (off by default)', 'dr-wallet' ),
 		);
@@ -596,9 +655,27 @@ class Admin {
 		}
 		$row( __( 'Mode', 'dr-wallet' ), 'topup_mode', $sel . '</select>', __( 'The top-up page is also hidden unless the "Customer top-up" feature above is on.', 'dr-wallet' ) );
 		$row( __( 'Selected customers', 'dr-wallet' ), 'topup_users', '<textarea name="topup_users" rows="2">' . esc_textarea( $v( 'topup_users' ) ) . '</textarea>', __( 'User ids, logins or emails, separated by commas. Only existing users are accepted.', 'dr-wallet' ) );
-		$row( __( 'Maximum per top-up', 'dr-wallet' ), 'topup_max', $text( 'topup_max' ) );
+		$row( __( 'Minimum per top-up', 'dr-wallet' ), 'topup_min', $text( 'topup_min' ), __( 'Same number in every currency (no conversion). Default 1. Cannot exceed the maximum.', 'dr-wallet' ) );
+		$row( __( 'Maximum per top-up', 'dr-wallet' ), 'topup_max', $text( 'topup_max' ), __( 'Default 100000.', 'dr-wallet' ) );
 		$row( __( 'Top-up expiry (days, 0 = open)', 'dr-wallet' ), 'topup_expiry_days', $text( 'topup_expiry_days' ) );
+		$gwHtml = '';
+		$known  = $this->gateway_list();
+		foreach ( $known as $id => $title ) {
+			$off     = in_array( $id, TopupPolicy::OFFLINE, true );
+			$gwHtml .= '<label><input type="checkbox" name="topup_gateways[]" value="' . esc_attr( $id ) . '"' . checked( in_array( $id, $gwSel, true ), true, false ) . ' /> ' . esc_html( $title . ' (' . $id . ')' . ( $off ? ' - ' . __( 'offline', 'dr-wallet' ) : '' ) ) . '</label><br />';
+		}
+		$gwHtml = '' === $gwHtml ? '<em>' . esc_html__( 'No payment gateways found.', 'dr-wallet' ) . '</em>' : $gwHtml;
+		$row( __( 'Payment gateways allowed for top-up', 'dr-wallet' ), 'topup_gateways', $gwHtml, __( 'Only the ticked gateways are offered when a customer pays a top-up order. With none ticked, top-up cannot be paid and the customer page says so.', 'dr-wallet' ) );
+		if ( ! empty( TopupPolicy::offlineSelected( $gwSel ) ) ) {
+			echo '<p class="drw-err">' . esc_html__( 'Warning: an offline gateway (bank transfer, cheque or cash on delivery) is selected. Money is not collected online, so the wallet is credited only when the order is moved to Processing (bank transfer, cheque) or Completed (every offline gateway, including cash on delivery). Check the payment before you do that.', 'dr-wallet' ) . '</p>';
+		}
+		$row( __( 'Allow coupons on wallet top-up', 'dr-wallet' ), 'topup_allow_coupons', '<label><input type="checkbox" name="topup_allow_coupons" value="1"' . checked( $flag( 'topup_allow_coupons', Settings::topup_allow_coupons() ), true, false ) . ' /> ' . esc_html__( 'Allow', 'dr-wallet' ) . '</label>', __( 'Off: any coupon or Dr Wallet code is refused when the cart holds a top-up. On: coupons apply to what the customer pays, but the wallet is credited with the FULL amount the customer entered (so the discount becomes free wallet credit).', 'dr-wallet' ) );
+		$row( __( 'Apply gateway charge', 'dr-wallet' ), 'topup_gateway_charge', '<label><input type="checkbox" name="topup_gateway_charge" value="1"' . checked( $flag( 'topup_gateway_charge', Settings::topup_fee()['enabled'] ), true, false ) . ' /> ' . esc_html__( 'Add a "Gateway charge" line to the top-up order', 'dr-wallet' ) . '</label>', __( 'The customer pays amount + charge; the wallet is credited with the amount only. Charge = amount x percentage / 100 + fixed amount, rounded to 2 decimals. Set the percentage and the fixed amount to match your gateway\'s real fee: there is no per-gateway fee table.', 'dr-wallet' ) );
+		$row( __( 'Gateway charge percentage (0-100)', 'dr-wallet' ), 'topup_fee_percent', $text( 'topup_fee_percent' ) );
+		$row( __( 'Gateway charge fixed amount', 'dr-wallet' ), 'topup_fee_fixed', $text( 'topup_fee_fixed' ), __( 'Same number in every currency.', 'dr-wallet' ) );
 		echo '</div>';
+
+		$this->actions_card( $row, $text, $v, $e, $flag );
 
 		$info = Settings::rate_info();
 		echo '<div class="drw-card"><h2>' . esc_html__( 'Exchange rate and expiry', 'dr-wallet' ) . '</h2>';
@@ -641,6 +718,51 @@ class Admin {
 		echo '<script>(function(){var m=document.getElementById("drw-manual-rate");if(!m)return;document.querySelectorAll("input[name=rate_source]").forEach(function(r){r.addEventListener("change",function(){m.classList.toggle("drw-hidden",this.value!=="manual"||!this.checked);});});})();</script>';
 
 		$this->migration_card();
+	}
+
+	/**
+	 * Settings section "Actions": automated credits and sell content.
+	 *
+	 * @param callable $row  function($label,$field,$inputHtml,$help).
+	 * @param callable $text function($field): text input html.
+	 * @param callable $v    function($field): current value.
+	 * @param callable $e    function($field): error html.
+	 * @param callable $flag function($field,$saved): bool.
+	 */
+	private function actions_card( callable $row, callable $text, callable $v, callable $e, callable $flag ): void {
+		echo '<div class="drw-card"><h2>' . esc_html__( 'Actions', 'dr-wallet' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'Automatic wallet credits. Each action has its own switch (off by default), an amount, a currency and an expiry; each happens once per user (or per product / day) and writes an audit row. They also need the "Wallet actions" feature switch above.', 'dr-wallet' ) . '</p>';
+		echo '<input type="hidden" name="act_form" value="1" />';
+		$sw  = function ( string $field, string $label, string $saved ) use ( $flag ): string {
+			return '<label><input type="checkbox" name="' . esc_attr( $field ) . '" value="1"' . checked( $flag( $field, (bool) Settings::action( $saved )['enabled'] ), true, false ) . ' /> ' . esc_html( $label ) . '</label>';
+		};
+		$cur = function ( string $field ) use ( $v ): string {
+			$h = '<select name="' . esc_attr( $field ) . '">';
+			foreach ( Currency::all() as $c ) {
+				$h .= '<option value="' . esc_attr( $c ) . '"' . selected( $v( $field ), $c, false ) . '>' . esc_html( $c ) . '</option>';
+			}
+			return $h . '</select>';
+		};
+		$block = function ( string $act, string $title, string $help ) use ( $row, $text, $sw, $cur ): void {
+			echo '<h3>' . esc_html( $title ) . '</h3>';
+			$row( __( 'Enabled', 'dr-wallet' ), 'act_' . $act, $sw( 'act_' . $act, __( 'On', 'dr-wallet' ), $act ), $help );
+			if ( 'referral' === $act ) {
+				$row( __( 'Referrer amount', 'dr-wallet' ), 'act_referral_referrer_amount', $text( 'act_referral_referrer_amount' ) );
+				$row( __( 'New user (referee) amount', 'dr-wallet' ), 'act_referral_referee_amount', $text( 'act_referral_referee_amount' ), __( 'Either amount may be 0 to pay only the other side.', 'dr-wallet' ) );
+			} else {
+				$row( __( 'Amount', 'dr-wallet' ), 'act_' . $act . '_amount', $text( 'act_' . $act . '_amount' ) );
+			}
+			$row( __( 'Currency', 'dr-wallet' ), 'act_' . $act . '_currency', $cur( 'act_' . $act . '_currency' ) );
+			$row( __( 'Expiry (days, 0 = open)', 'dr-wallet' ), 'act_' . $act . '_expiry_days', $text( 'act_' . $act . '_expiry_days' ) );
+		};
+		$block( 'signup', __( 'New user registration', 'dr-wallet' ), __( 'Credited once to every new account (key signup:{user}).', 'dr-wallet' ) );
+		$block( 'review', __( 'WooCommerce product review', 'dr-wallet' ), __( 'One credit per user per product (key review:{user}:{product}); replies and guest reviews earn nothing.', 'dr-wallet' ) );
+		$row( __( 'Approved reviews only', 'dr-wallet' ), 'act_review_approved_only', '<label><input type="checkbox" name="act_review_approved_only" value="1"' . checked( $flag( 'act_review_approved_only', (bool) Settings::action( 'review' )['approved_only'] ), true, false ) . ' /> ' . esc_html__( 'Pay only when the review is approved', 'dr-wallet' ) . '</label>', __( 'When off, a review waiting for moderation also pays (and stays paid if it is deleted later).', 'dr-wallet' ) );
+		$block( 'visit', __( 'Daily visits', 'dr-wallet' ), __( 'A logged-in customer\'s first page view of each calendar day (site time zone) is credited once (key visit:{user}:{date}).', 'dr-wallet' ) );
+		$block( 'referral', __( 'Referrals', 'dr-wallet' ), __( 'A link with ?dr_ref=<user id or referral code> stores a 30-day cookie. When a new user registers from it, the referrer and the new user are credited once each. Self-referral is refused. Customers see their code and link on My Account.', 'dr-wallet' ) );
+		echo '<h3>' . esc_html__( 'Sell content', 'dr-wallet' ) . '</h3>';
+		$row( __( 'Enabled', 'dr-wallet' ), 'act_sell', $sw( 'act_sell', __( 'On', 'dr-wallet' ), 'sell' ), __( 'Shortcode: [dr-wallet-sell-content price="5" currency="USD" title="..."]hidden content[/dr-wallet-sell-content]. Customers unlock it once with their wallet balance (scoped credit is not spent).', 'dr-wallet' ) );
+		echo '</div>';
 	}
 
 	private function migration_card(): void {
@@ -808,7 +930,8 @@ class Admin {
 		if ( isset( $_POST['topup_users'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$in['topup_users'] = sanitize_textarea_field( wp_unslash( $_POST['topup_users'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		}
-		$res = SettingsValidator::validate( $in, array( $this, 'resolveUser' ) );
+		$in['topup_gateways'] = isset( $_POST['topup_gateways'] ) && is_array( $_POST['topup_gateways'] ) ? array_map( 'sanitize_text_field', array_map( 'wp_unslash', $_POST['topup_gateways'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput
+		$res = SettingsValidator::validate( $in, array( $this, 'resolveUser' ), array_keys( $this->gateway_list() ) );
 		if ( ! empty( $res['errors'] ) ) {
 			set_transient( 'dr_wallet_form_' . get_current_user_id(), array( 'input' => $in, 'errors' => $res['errors'] ), 300 );
 			$this->flash( 'error', __( 'Settings were NOT saved. Please fix the highlighted fields.', 'dr-wallet' ) );

@@ -51,6 +51,10 @@ final class Tables {
 		return self::prefix() . 'dr_wallet_api_keys';
 	}
 
+	public static function unlocks(): string {
+		return self::prefix() . 'dr_wallet_unlocks';
+	}
+
 	/** TeraWallet ledger table (shared). TeraWallet creates it with base_prefix (network-wide, hence blog_id). */
 	public static function legacy_transactions(): string {
 		global $wpdb;

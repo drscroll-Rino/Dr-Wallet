@@ -194,6 +194,7 @@ Capability `manage_woocommerce` + a nonce on every action; all forms post to `ad
   Each form render carries a one-time token used as idempotency key, so a double submit or reload cannot apply twice (and does not email twice).
 - **Withdrawals**: pending/approved/rejected, approve or reject with an admin note (`Ledger::decideWithdrawal`, one nonce per row).
   `dr_wallet_withdraw_min` is enforced when the customer requests.
+- **Wallets**: read-only list of wallet users, 50 per page (see "Wallets tab").
 - **Audit log**: paginated (30), filter by action and customer, payload summary.
 - **Settings**: feature toggles, top-up gate, rate source, legacy currency, expiry notice hours, cashback, refund expiry, minimum withdrawal,
   top-up maximum/expiry. Nothing is saved if any field is invalid (errors shown per field).
@@ -202,7 +203,7 @@ Capability `manage_woocommerce` + a nonce on every action; all forms post to `ad
 Customers can top up only when **both** the `topup` feature is on (default **off**) and `dr_wallet_topup_mode` allows them:
 `closed` (default, nobody) | `all` (every logged-in customer) | `selected` (user ids/logins/emails saved as ids; unknown users are rejected).
 The My Account endpoint `dr-wallet-topup` ("Wallet top-up") is only registered in the menu for allowed users, and the submit handler re-checks.
-A submit creates a pending order with one fee line "شحن المحفظة / Wallet top-up" in the chosen currency (max `dr_wallet_topup_max`, default 10000),
+A submit creates a pending order with one fee line "شحن المحفظة / Wallet top-up" in the chosen currency (min `dr_wallet_topup_min`, default 1; max `dr_wallet_topup_max`, default 100000),
 paid with the normal gateways. On `woocommerce_payment_complete` / `woocommerce_order_status_completed` an order flagged `_dr_wallet_topup` is credited
 as a `topup` batch (`dr_wallet_topup_expiry_days`, 0 = open; key `order:{id}:topup`). A payment already made is credited even if the gate was closed afterwards;
 the order total and user must match the stored request, otherwise nothing is credited and an order note says so. Top-up orders earn no cashback.
@@ -228,6 +229,54 @@ Settings tab shows the same USD→EGP rate as FOX's own settings, and that the s
    or double count a legacy balance. A user who already had batches but no migration marker (written by Phase 1 code before this fix) is reported as
    "skipped (already has batches)" and never re-migrated from the mirror; review those by hand.
 
+## Parity with the live TeraWallet site
+
+### Top-up settings (Settings > Top-up gate)
+- **Minimum / maximum** (`dr_wallet_topup_min` default `1`, `dr_wallet_topup_max` default `100000`): same number in every currency (no conversion), min must be <= max, enforced on submit.
+  Sites that already stored a maximum keep it.
+- **Allowed payment gateways** (`dr_wallet_topup_gateways`, default none): on the payment page of a top-up order (`woocommerce_available_payment_gateways`, only for orders carrying
+  `_dr_wallet_topup`) just the ticked gateways are offered; the wallet gateway is never offered. With none ticked top-up cannot be paid, so the My Account page says it is unavailable and no order is created.
+  Saving checks every id against WooCommerce's gateway list. Offline gateways (bacs, cheque, cod) can be ticked and the screen warns about it.
+  The wallet is credited on `woocommerce_payment_complete` and `completed` (all gateways) and on `processing` for bank transfer and cheque only (an admin reaches it after confirming the money).
+  Cash on delivery enters `processing` on its own before any cash exists, so it is credited at `completed` only.
+- **Allow coupons** (`dr_wallet_topup_allow_coupons`, default off): off refuses every WooCommerce coupon (`woocommerce_coupon_is_valid`) on a top-up order or a cart holding a top-up line, and skips a saved Dr Wallet cart-discount code for such a cart, with a message.
+  On: coupons apply to what the customer pays but the wallet is credited with the FULL amount the customer entered (the discount becomes free wallet credit).
+- **Gateway charge** (`dr_wallet_topup_gateway_charge`, `dr_wallet_topup_fee_percent` 0-100, `dr_wallet_topup_fee_fixed` >= 0, default off): the order gets a second fee line "Gateway charge" =
+  `TopupFees::compute(amount, percent, fixed)` = amount x percent / 100 (half-up, 2 decimals) + fixed (half-up, 2 decimals), non-taxable, paid by the customer; the credit is the entered amount only.
+  There is no per-gateway fee table: the admin sets the percentage and fixed part to match the gateway's real fee.
+  The request (amount, fee, coupons flag) is stored on the order; the credit step re-checks `total == amount + fee` (or `0 <= total < amount + fee` when coupons were allowed at creation).
+
+### Actions (Settings > Actions)
+Master feature `actions` (default on) plus a switch per action (default **off**), each with amount, currency (USD|EGP) and expiry days (0 = open). Every credit is ONE ledger operation
+(`ActionCredits::grant`: idempotency key, user lock, legacy migration marker, batch, audit row `action_{source}`), batch sources `signup`, `review`, `visit`, `referral`.
+
+| Action | Fires on | Key | Notes |
+|---|---|---|---|
+| New user registration | `user_register` | `signup:{user}` | |
+| Product review | comment posted / approved on a `product` | `review:{user}:{product}` | `dr_wallet_act_review_approved_only` (default on); replies and guests earn nothing; a pending review paid when the box is off stays paid if deleted later |
+| Daily visit | logged-in user's first front-end GET per day (site time zone) | `visit:{user}:{Y-m-d}` | user meta `_dr_wallet_visit_day` is a cheap pre-check; the ledger key is the real guard |
+| Referral | `user_register` with a valid cookie | `referral:referrer:{new}` and `referral:referee:{new}` | amounts for both sides (either may be 0) |
+
+Referral link: `?dr_ref=<user id or referral code>`. The code (8 chars, no ambiguous letters, stored in user meta `_dr_wallet_ref_code`) is shown with the link on the My Account dashboard.
+The first valid link sets cookie `dr_wallet_ref` for 30 days, value `{referrer id}.{16 hex HMAC-SHA256 under the site salt}` (HttpOnly, Secure on HTTPS); a later link does not replace it.
+`Referrals::eligible($referrerId, $refereeId, $alreadyCredited)` refuses self-referral, a missing referrer and a new user already credited (user meta `_dr_wallet_referred_by`).
+
+### Sell content
+`[dr-wallet-sell-content price="5" currency="USD" title="Premium guide"]hidden content[/dr-wallet-sell-content]`, needs `actions` and `dr_wallet_act_sell`.
+Logged-out visitors get a login prompt; logged-in visitors who have not paid see title, price and an **Unlock** button (POST, nonce); an insufficient balance shows an error instead.
+Unlock is one ledger operation (key `sell:{post_id}:{shortcode_index}:{user_id}`): `Ledger::debitWithin` (the customer-initiated variant of `Ledger::debit`, which is administrator-only) +
+a row in `{prefix}dr_wallet_unlocks` (`sell_key` UNIQUE) + an audit row `sell_unlock`. Only unscoped batches are spent. Content is run through `do_shortcode` once unlocked.
+Administrators (`manage_woocommerce`) see the content free; one audit row `sell_preview_free` per administrator and block.
+- The shortcode must sit in the post body. The index is the position among the post's top-level sell shortcodes; price and currency are re-read from the post body on unlock, never from the form.
+  Reordering or inserting blocks after sales changes the indexes (existing unlocks then point at other blocks); nesting is not supported (inner sell shortcodes are dropped).
+- Caching: for logged-in visitors the page sends `DONOTCACHEPAGE` and no-cache headers; locked content is never in the HTML. The logged-out page (login prompt) may be cached.
+
+### Wallets tab
+WooCommerce > Dr Wallet > Wallets: read-only, capability checked, 50 per page, search by username/email, sort by remaining USD or EGP. Wallet users = anyone with a batch or a ledger row.
+Remaining = active unexpired batches per currency. **Total deposits** = credit rows of `woo_wallet_transactions` (every source) except mode `wallet_migration`; **total spent** = debit rows with mode `wallet_payment`;
+both per currency from one grouped query on the page's user ids (columns found with `SHOW COLUMNS`; without a `mode` column they fall back to the batches table without `legacy_migration` and to spend usages).
+Native TeraWallet rows have no mode, so old TeraWallet debits are not in "spent". Status: **Active** = some spendable balance, else **Empty**. A user whose legacy balance is not yet migrated shows 0 remaining.
+
 ## Development
 
 ```
@@ -238,6 +287,8 @@ find . -name '*.php' -not -path './vendor/*' -exec php -l {} \;
 The ledger logic is tested against an in-memory `BatchStore`; the `WpdbStore` and the WooCommerce hooks need a real WordPress.
 
 ## Known limitations (phase 1)
+
+- Parity features: gateway filtering on the real order-pay page, coupon refusal in a real cart (a fee-only top-up order has no line items, so WooCommerce coupons discount nothing on it; the guard and the full-amount credit are in place for carts/orders that do carry a discount), cookies on real traffic, shortcode rendering and the Wallets queries on real MySQL are not covered by automated tests; the decisions, keys, validation and ledger operations are.
 
 - `WpdbStore`, the DB transaction/locking behaviour and the WooCommerce checkout/gateway code are not covered by automated tests.
 - The `woo_wallet_transactions` columns are discovered at runtime (`SHOW COLUMNS`) and unknown columns are skipped; TeraWallet's

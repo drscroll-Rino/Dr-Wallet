@@ -235,6 +235,12 @@ class Redeem {
 		if ( $codeId <= 0 || $uid <= 0 ) {
 			return;
 		}
+		if ( \DrWallet\Topup::cartHoldsTopup( $cart ) && 'refuse' === \DrWallet\TopupPolicy::coupon( Settings::topup_allow_coupons() ) ) {
+			if ( function_exists( 'wc_has_notice' ) && ! wc_has_notice( __( 'Discount codes cannot be used on a wallet top-up.', 'dr-wallet' ), 'error' ) ) {
+				wc_add_notice( __( 'Discount codes cannot be used on a wallet top-up.', 'dr-wallet' ), 'error' );
+			}
+			return; // The code stays saved for a later cart without a top-up.
+		}
 		try {
 			$code = $this->svc->getCode( $codeId );
 			if ( null === $code ) {

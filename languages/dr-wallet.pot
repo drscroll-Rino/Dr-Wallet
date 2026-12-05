@@ -1902,3 +1902,228 @@ msgstr ""
 #: includes/Admin/Admin.php
 msgid "Default 120. Keys are managed under the API tab."
 msgstr ""
+
+msgid "Invite friends"
+msgstr ""
+
+msgid "Your referral code:"
+msgstr ""
+
+msgid "Your referral link:"
+msgstr ""
+
+msgid "The top-up minimum must be 0 or more."
+msgstr ""
+
+msgid "The top-up minimum cannot be greater than the maximum."
+msgstr ""
+
+msgid "The gateway charge percentage must be between 0 and 100."
+msgstr ""
+
+msgid "The fixed gateway charge must be 0 or more."
+msgstr ""
+
+msgid "The amount must be 0 or more."
+msgstr ""
+
+msgid "An enabled action needs an amount greater than 0."
+msgstr ""
+
+#, php-format
+msgid "Unknown or not allowed payment gateways: %s"
+msgstr ""
+
+msgid "Wallets"
+msgstr ""
+
+msgid "Wallet actions and sell content (master switch; each action has its own switch below)"
+msgstr ""
+
+msgid "Minimum per top-up"
+msgstr ""
+
+msgid "Same number in every currency (no conversion). Default 1. Cannot exceed the maximum."
+msgstr ""
+
+msgid "Default 100000."
+msgstr ""
+
+msgid "offline"
+msgstr ""
+
+msgid "No payment gateways found."
+msgstr ""
+
+msgid "Payment gateways allowed for top-up"
+msgstr ""
+
+msgid "Only the ticked gateways are offered when a customer pays a top-up order. With none ticked, top-up cannot be paid and the customer page says so."
+msgstr ""
+
+msgid "Warning: an offline gateway (bank transfer, cheque or cash on delivery) is selected. Money is not collected online, so the wallet is credited only when the order is moved to Processing (bank transfer, cheque) or Completed (every offline gateway, including cash on delivery). Check the payment before you do that."
+msgstr ""
+
+msgid "Allow coupons on wallet top-up"
+msgstr ""
+
+msgid "Allow"
+msgstr ""
+
+msgid "Off: any coupon or Dr Wallet code is refused when the cart holds a top-up. On: coupons apply to what the customer pays, but the wallet is credited with the FULL amount the customer entered (so the discount becomes free wallet credit)."
+msgstr ""
+
+msgid "Apply gateway charge"
+msgstr ""
+
+msgid "Add a \"Gateway charge\" line to the top-up order"
+msgstr ""
+
+msgid "The customer pays amount + charge; the wallet is credited with the amount only. Charge = amount x percentage / 100 + fixed amount, rounded to 2 decimals. Set the percentage and the fixed amount to match your gateway's real fee: there is no per-gateway fee table."
+msgstr ""
+
+msgid "Gateway charge percentage (0-100)"
+msgstr ""
+
+msgid "Gateway charge fixed amount"
+msgstr ""
+
+msgid "Same number in every currency."
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
+msgid "Automatic wallet credits. Each action has its own switch (off by default), an amount, a currency and an expiry; each happens once per user (or per product / day) and writes an audit row. They also need the \"Wallet actions\" feature switch above."
+msgstr ""
+
+msgid "On"
+msgstr ""
+
+msgid "Referrer amount"
+msgstr ""
+
+msgid "New user (referee) amount"
+msgstr ""
+
+msgid "Either amount may be 0 to pay only the other side."
+msgstr ""
+
+msgid "Expiry (days, 0 = open)"
+msgstr ""
+
+msgid "New user registration"
+msgstr ""
+
+msgid "Credited once to every new account (key signup:{user})."
+msgstr ""
+
+msgid "WooCommerce product review"
+msgstr ""
+
+msgid "One credit per user per product (key review:{user}:{product}); replies and guest reviews earn nothing."
+msgstr ""
+
+msgid "Approved reviews only"
+msgstr ""
+
+msgid "Pay only when the review is approved"
+msgstr ""
+
+msgid "When off, a review waiting for moderation also pays (and stays paid if it is deleted later)."
+msgstr ""
+
+msgid "Daily visits"
+msgstr ""
+
+msgid "A logged-in customer's first page view of each calendar day (site time zone) is credited once (key visit:{user}:{date})."
+msgstr ""
+
+msgid "Referrals"
+msgstr ""
+
+msgid "A link with ?dr_ref=<user id or referral code> stores a 30-day cookie. When a new user registers from it, the referrer and the new user are credited once each. Self-referral is refused. Customers see their code and link on My Account."
+msgstr ""
+
+msgid "Sell content"
+msgstr ""
+
+msgid "Shortcode: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]hidden content[/dr-wallet-sell-content]. Customers unlock it once with their wallet balance (scoped credit is not spent)."
+msgstr ""
+
+msgid "Username or email"
+msgstr ""
+
+msgid "Remaining = spendable balance now. Total deposits = every credit except the migration of an old balance. Total spent = payments made from the wallet. A user whose old TeraWallet balance is not migrated yet shows 0 until their first wallet operation or the migration."
+msgstr ""
+
+msgid "Username"
+msgstr ""
+
+msgid "Email"
+msgstr ""
+
+msgid "Total deposits"
+msgstr ""
+
+msgid "Total spent"
+msgstr ""
+
+msgid "No wallets found."
+msgstr ""
+
+msgid "Empty"
+msgstr ""
+
+msgid "Discount codes cannot be used on a wallet top-up."
+msgstr ""
+
+msgid "Sell content: the price must be a positive amount with at most 2 decimals and the currency USD or EGP."
+msgstr ""
+
+msgid "Administrator preview: visitors must unlock this content."
+msgstr ""
+
+#, php-format
+msgid "Log in to unlock this content for %s."
+msgstr ""
+
+msgid "Log in"
+msgstr ""
+
+#, php-format
+msgid "Price: %s"
+msgstr ""
+
+#, php-format
+msgid "Your wallet balance (%1$s) is not enough to unlock this content (%2$s)."
+msgstr ""
+
+msgid "The content could not be unlocked. Please try again."
+msgstr ""
+
+msgid "Unlock"
+msgstr ""
+
+msgid "This content is not available."
+msgstr ""
+
+msgid "Coupons cannot be used on a wallet top-up."
+msgstr ""
+
+msgid "Wallet top-up is not available right now: no payment method is enabled for it."
+msgstr ""
+
+#, php-format
+msgid "Minimum per top-up: %1$s. Maximum per top-up: %2$s."
+msgstr ""
+
+msgid "A gateway charge is added to the amount you pay. Your wallet is credited with the amount you enter."
+msgstr ""
+
+#, php-format
+msgid "The amount is below the minimum of %s."
+msgstr ""
+
+msgid "Gateway charge"
+msgstr ""

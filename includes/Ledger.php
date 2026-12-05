@@ -18,7 +18,7 @@ namespace DrWallet;
 class Ledger {
 
 	/** Allowed batch sources. */
-	const SOURCES = array( 'legacy_migration', 'topup', 'admin', 'refund', 'cashback', 'transfer_in', 'gift_card', 'coupon', 'withdrawal_refund' );
+	const SOURCES = array( 'legacy_migration', 'topup', 'admin', 'refund', 'cashback', 'transfer_in', 'gift_card', 'coupon', 'withdrawal_refund', 'signup', 'review', 'visit', 'referral' );
 
 	/** @var BatchStore */
 	private $store;
@@ -74,6 +74,18 @@ class Ledger {
 		$sum      = Money::zero();
 		foreach ( $this->store->activeBatches( $userId, $currency, null === $now ? $this->now() : $now ) as $b ) {
 			$sum = $sum->add( Money::fromDecimalString( (string) $b['remaining'] ) );
+		}
+		return $sum;
+	}
+
+	/** Balance that content unlocks may spend: only batches WITHOUT a scope (scoped credit is for specific products). */
+	public function unscopedBalance( int $userId, string $currency, ?string $now = null ): Money {
+		$currency = Currency::normalize( $currency );
+		$sum      = Money::zero();
+		foreach ( $this->store->activeBatches( $userId, $currency, null === $now ? $this->now() : $now ) as $b ) {
+			if ( null === $b['scope'] ) {
+				$sum = $sum->add( Money::fromDecimalString( (string) $b['remaining'] ) );
+			}
 		}
 		return $sum;
 	}
@@ -710,6 +722,39 @@ class Ledger {
 		}
 		$p = $this->creditParams( $userId, Currency::normalize( $currency ), $this->positive( $amount ), $source, $opts, $this->now() );
 		return $this->doCredit( $p );
+	}
+
+	/**
+	 * Customer-initiated debit inside an open atomicOp() transaction (content unlock). Unlike debit() it needs no
+	 * administrator: the caller has already authenticated the customer. Only unscoped batches are spent
+	 * (spending order: expiring first). Throws InsufficientBalance before any write.
+	 *
+	 * @param array $opts details, order_id (unused), audit (audit action name, default none).
+	 */
+	public function debitWithin( int $userId, string $currency, $amount, array $opts = array() ): array {
+		if ( ! $this->inTx ) {
+			throw new \LogicException( 'debitWithin() needs an open ledger transaction.' );
+		}
+		$this->assertUser( $userId );
+		if ( ! in_array( $userId, $this->txUsers, true ) ) {
+			throw new \LogicException( 'debitWithin() user is not locked by the open transaction.' );
+		}
+		return $this->doDebit(
+			array(
+				'user_id'  => $userId,
+				'currency' => Currency::normalize( $currency ),
+				'amount'   => $this->positive( $amount ),
+				'kind'     => 'content_unlock',
+				'mode'     => 'wallet_content_unlock',
+				'actor'    => $userId,
+				'details'  => isset( $opts['details'] ) ? (string) $opts['details'] : 'Content unlock',
+				'reason'   => null,
+				'order_id' => null,
+				'unscoped' => true,
+				'now'      => $this->now(),
+				'audit'    => isset( $opts['audit'] ) ? (string) $opts['audit'] : '',
+			)
+		);
 	}
 
 	/** Audit row inside an open atomicOp() transaction. */

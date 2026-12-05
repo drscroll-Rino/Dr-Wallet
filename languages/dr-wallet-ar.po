@@ -1876,3 +1876,228 @@ msgstr "الطلبات في الدقيقة لكل مفتاح"
 
 msgid "Default 120. Keys are managed under the API tab."
 msgstr "الافتراضي 120. تُدار المفاتيح من تبويب الواجهة."
+
+msgid "Invite friends"
+msgstr "ادعُ أصدقاءك"
+
+msgid "Your referral code:"
+msgstr "كود الإحالة الخاص بك:"
+
+msgid "Your referral link:"
+msgstr "رابط الإحالة الخاص بك:"
+
+msgid "The top-up minimum must be 0 or more."
+msgstr "يجب ألا يقل الحد الأدنى للشحن عن 0."
+
+msgid "The top-up minimum cannot be greater than the maximum."
+msgstr "لا يمكن أن يزيد الحد الأدنى للشحن عن الحد الأقصى."
+
+msgid "The gateway charge percentage must be between 0 and 100."
+msgstr "يجب أن تكون نسبة رسوم البوابة بين 0 و100."
+
+msgid "The fixed gateway charge must be 0 or more."
+msgstr "يجب ألا تقل رسوم البوابة الثابتة عن 0."
+
+msgid "The amount must be 0 or more."
+msgstr "يجب ألا يقل المبلغ عن 0."
+
+msgid "An enabled action needs an amount greater than 0."
+msgstr "الإجراء المفعّل يحتاج مبلغًا أكبر من 0."
+
+#, php-format
+msgid "Unknown or not allowed payment gateways: %s"
+msgstr "بوابات دفع غير معروفة أو غير مسموحة: %s"
+
+msgid "Wallets"
+msgstr "المحافظ"
+
+msgid "Wallet actions and sell content (master switch; each action has its own switch below)"
+msgstr "إجراءات المحفظة وبيع المحتوى (المفتاح الرئيسي؛ لكل إجراء مفتاحه أدناه)"
+
+msgid "Minimum per top-up"
+msgstr "الحد الأدنى لكل شحن"
+
+msgid "Same number in every currency (no conversion). Default 1. Cannot exceed the maximum."
+msgstr "نفس الرقم في كل عملة (بدون تحويل). الافتراضي 1. لا يتجاوز الحد الأقصى."
+
+msgid "Default 100000."
+msgstr "الافتراضي 100000."
+
+msgid "offline"
+msgstr "دفع غير إلكتروني"
+
+msgid "No payment gateways found."
+msgstr "لا توجد بوابات دفع."
+
+msgid "Payment gateways allowed for top-up"
+msgstr "بوابات الدفع المسموحة للشحن"
+
+msgid "Only the ticked gateways are offered when a customer pays a top-up order. With none ticked, top-up cannot be paid and the customer page says so."
+msgstr "تظهر البوابات المحددة فقط عند دفع طلب شحن. إذا لم تحدد أي بوابة يتعذر دفع الشحن وتوضح صفحة العميل ذلك."
+
+msgid "Warning: an offline gateway (bank transfer, cheque or cash on delivery) is selected. Money is not collected online, so the wallet is credited only when the order is moved to Processing (bank transfer, cheque) or Completed (every offline gateway, including cash on delivery). Check the payment before you do that."
+msgstr "تحذير: تم اختيار بوابة دفع غير إلكترونية (تحويل بنكي أو شيك أو دفع عند الاستلام). لا يُحصَّل المال إلكترونيًا، لذلك تُضاف الأموال إلى المحفظة فقط عند نقل الطلب إلى قيد المعالجة (التحويل البنكي والشيك) أو إلى مكتمل (كل البوابات غير الإلكترونية بما فيها الدفع عند الاستلام). تحقق من الدفع قبل ذلك."
+
+msgid "Allow coupons on wallet top-up"
+msgstr "السماح بالكوبونات على شحن المحفظة"
+
+msgid "Allow"
+msgstr "سماح"
+
+msgid "Off: any coupon or Dr Wallet code is refused when the cart holds a top-up. On: coupons apply to what the customer pays, but the wallet is credited with the FULL amount the customer entered (so the discount becomes free wallet credit)."
+msgstr "إيقاف: يُرفض أي كوبون أو كود Dr Wallet عندما تحتوي السلة على شحن. تشغيل: تُطبَّق الكوبونات على ما يدفعه العميل، لكن تُضاف إلى المحفظة كامل المبلغ الذي أدخله العميل (فيصبح الخصم رصيدًا مجانيًا في المحفظة)."
+
+msgid "Apply gateway charge"
+msgstr "تطبيق رسوم بوابة الدفع"
+
+msgid "Add a \"Gateway charge\" line to the top-up order"
+msgstr "إضافة بند \"رسوم بوابة الدفع\" إلى طلب الشحن"
+
+msgid "The customer pays amount + charge; the wallet is credited with the amount only. Charge = amount x percentage / 100 + fixed amount, rounded to 2 decimals. Set the percentage and the fixed amount to match your gateway's real fee: there is no per-gateway fee table."
+msgstr "يدفع العميل المبلغ + الرسوم، وتُضاف إلى المحفظة قيمة المبلغ فقط. الرسوم = المبلغ × النسبة ÷ 100 + المبلغ الثابت، مقرّبة إلى خانتين عشريتين. اضبط النسبة والمبلغ الثابت ليطابقا رسوم بوابتك الفعلية: لا يوجد جدول رسوم لكل بوابة."
+
+msgid "Gateway charge percentage (0-100)"
+msgstr "نسبة رسوم البوابة (0-100)"
+
+msgid "Gateway charge fixed amount"
+msgstr "مبلغ رسوم البوابة الثابت"
+
+msgid "Same number in every currency."
+msgstr "نفس الرقم في كل عملة."
+
+msgid "Actions"
+msgstr "الإجراءات"
+
+msgid "Automatic wallet credits. Each action has its own switch (off by default), an amount, a currency and an expiry; each happens once per user (or per product / day) and writes an audit row. They also need the \"Wallet actions\" feature switch above."
+msgstr "إضافات تلقائية إلى المحفظة. لكل إجراء مفتاحه (متوقف افتراضيًا) ومبلغ وعملة وصلاحية؛ ويحدث مرة واحدة لكل مستخدم (أو لكل منتج / يوم) ويُسجَّل في سجل التدقيق. ويحتاج أيضًا إلى مفتاح ميزة \"إجراءات المحفظة\" أعلاه."
+
+msgid "On"
+msgstr "تشغيل"
+
+msgid "Referrer amount"
+msgstr "مبلغ صاحب الإحالة"
+
+msgid "New user (referee) amount"
+msgstr "مبلغ المستخدم الجديد (المُحال)"
+
+msgid "Either amount may be 0 to pay only the other side."
+msgstr "يمكن أن يكون أي من المبلغين 0 لدفع الطرف الآخر فقط."
+
+msgid "Expiry (days, 0 = open)"
+msgstr "الصلاحية (بالأيام، 0 = مفتوحة)"
+
+msgid "New user registration"
+msgstr "تسجيل مستخدم جديد"
+
+msgid "Credited once to every new account (key signup:{user})."
+msgstr "يُضاف مرة واحدة لكل حساب جديد (المفتاح signup:{user})."
+
+msgid "WooCommerce product review"
+msgstr "تقييم منتج في WooCommerce"
+
+msgid "One credit per user per product (key review:{user}:{product}); replies and guest reviews earn nothing."
+msgstr "إضافة واحدة لكل مستخدم عن كل منتج (المفتاح review:{user}:{product})؛ الردود وتقييمات الزوار لا تكسب شيئًا."
+
+msgid "Approved reviews only"
+msgstr "التقييمات المعتمدة فقط"
+
+msgid "Pay only when the review is approved"
+msgstr "ادفع فقط عند اعتماد التقييم"
+
+msgid "When off, a review waiting for moderation also pays (and stays paid if it is deleted later)."
+msgstr "عند الإيقاف يُكافأ أيضًا التقييم المنتظر للمراجعة (ويبقى مدفوعًا إذا حُذف لاحقًا)."
+
+msgid "Daily visits"
+msgstr "الزيارات اليومية"
+
+msgid "A logged-in customer's first page view of each calendar day (site time zone) is credited once (key visit:{user}:{date})."
+msgstr "أول مشاهدة صفحة لعميل مسجّل الدخول في كل يوم تقويمي (بتوقيت الموقع) تُحتسب مرة واحدة (المفتاح visit:{user}:{date})."
+
+msgid "Referrals"
+msgstr "الإحالات"
+
+msgid "A link with ?dr_ref=<user id or referral code> stores a 30-day cookie. When a new user registers from it, the referrer and the new user are credited once each. Self-referral is refused. Customers see their code and link on My Account."
+msgstr "الرابط الذي يحمل ?dr_ref=<رقم المستخدم أو كود الإحالة> يحفظ كوكي لمدة 30 يومًا. عند تسجيل مستخدم جديد من خلاله يُضاف مبلغ لصاحب الإحالة وللمستخدم الجديد مرة واحدة لكل منهما. تُرفض الإحالة الذاتية. يرى العملاء الكود والرابط في حسابي."
+
+msgid "Sell content"
+msgstr "بيع المحتوى"
+
+msgid "Shortcode: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]hidden content[/dr-wallet-sell-content]. Customers unlock it once with their wallet balance (scoped credit is not spent)."
+msgstr "الشورتكود: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]المحتوى المخفي[/dr-wallet-sell-content]. يفتحه العميل مرة واحدة من رصيد محفظته (الرصيد المقيّد بمنتجات لا يُصرف)."
+
+msgid "Username or email"
+msgstr "اسم المستخدم أو البريد الإلكتروني"
+
+msgid "Remaining = spendable balance now. Total deposits = every credit except the migration of an old balance. Total spent = payments made from the wallet. A user whose old TeraWallet balance is not migrated yet shows 0 until their first wallet operation or the migration."
+msgstr "المتبقي = الرصيد القابل للصرف الآن. إجمالي الإيداعات = كل إضافة عدا ترحيل الرصيد القديم. إجمالي المصروف = المدفوعات من المحفظة. المستخدم الذي لم يُرحَّل رصيده القديم من TeraWallet بعد يظهر صفرًا حتى أول عملية على محفظته أو حتى الترحيل."
+
+msgid "Username"
+msgstr "اسم المستخدم"
+
+msgid "Email"
+msgstr "البريد الإلكتروني"
+
+msgid "Total deposits"
+msgstr "إجمالي الإيداعات"
+
+msgid "Total spent"
+msgstr "إجمالي المصروف"
+
+msgid "No wallets found."
+msgstr "لا توجد محافظ."
+
+msgid "Empty"
+msgstr "فارغة"
+
+msgid "Discount codes cannot be used on a wallet top-up."
+msgstr "لا يمكن استخدام أكواد الخصم على شحن المحفظة."
+
+msgid "Sell content: the price must be a positive amount with at most 2 decimals and the currency USD or EGP."
+msgstr "بيع المحتوى: يجب أن يكون السعر مبلغًا موجبًا بخانتين عشريتين كحد أقصى والعملة USD أو EGP."
+
+msgid "Administrator preview: visitors must unlock this content."
+msgstr "معاينة المدير: يجب على الزوار فتح هذا المحتوى."
+
+#, php-format
+msgid "Log in to unlock this content for %s."
+msgstr "سجّل الدخول لفتح هذا المحتوى مقابل %s."
+
+msgid "Log in"
+msgstr "تسجيل الدخول"
+
+#, php-format
+msgid "Price: %s"
+msgstr "السعر: %s"
+
+#, php-format
+msgid "Your wallet balance (%1$s) is not enough to unlock this content (%2$s)."
+msgstr "رصيد محفظتك (%1$s) لا يكفي لفتح هذا المحتوى (%2$s)."
+
+msgid "The content could not be unlocked. Please try again."
+msgstr "تعذّر فتح المحتوى. حاول مرة أخرى."
+
+msgid "Unlock"
+msgstr "فتح"
+
+msgid "This content is not available."
+msgstr "هذا المحتوى غير متاح."
+
+msgid "Coupons cannot be used on a wallet top-up."
+msgstr "لا يمكن استخدام الكوبونات على شحن المحفظة."
+
+msgid "Wallet top-up is not available right now: no payment method is enabled for it."
+msgstr "شحن المحفظة غير متاح حاليًا: لا توجد وسيلة دفع مفعّلة له."
+
+#, php-format
+msgid "Minimum per top-up: %1$s. Maximum per top-up: %2$s."
+msgstr "الحد الأدنى لكل شحن: %1$s. الحد الأقصى لكل شحن: %2$s."
+
+msgid "A gateway charge is added to the amount you pay. Your wallet is credited with the amount you enter."
+msgstr "تُضاف رسوم بوابة الدفع إلى المبلغ الذي تدفعه. يُضاف إلى محفظتك المبلغ الذي تدخله فقط."
+
+#, php-format
+msgid "The amount is below the minimum of %s."
+msgstr "المبلغ أقل من الحد الأدنى وهو %s."
+
+msgid "Gateway charge"
+msgstr "رسوم بوابة الدفع"

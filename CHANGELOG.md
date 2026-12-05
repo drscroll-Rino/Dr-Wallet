@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Parity with the live TeraWallet site
+
+- Top-up: minimum (`dr_wallet_topup_min`, default 1), maximum default now 100000, allowed payment gateways (`dr_wallet_topup_gateways`, empty = none), coupons on top-up (`dr_wallet_topup_allow_coupons`, off refuses coupons and Dr Wallet codes, on credits the full entered amount), optional "Gateway charge" fee line (`dr_wallet_topup_gateway_charge`, `_fee_percent`, `_fee_fixed`; pure `TopupFees::compute`). Pure `TopupPolicy` holds the decisions. Offline gateways can be selected (warning shown); bank transfer / cheque credit at `processing` or `completed`, cash on delivery at `completed`.
+- Wallet actions (feature `actions`, each switch off by default): signup, product review, daily visit, referrals (`?dr_ref=`, 30-day signed cookie, code on My Account). One ledger operation per idempotency key with an audit row; new batch sources `signup`, `review`, `visit`, `referral`.
+- Sell content shortcode `[dr-wallet-sell-content]` with unlock form, table `dr_wallet_unlocks` (DB version 5), `Ledger::debitWithin`, `Ledger::unscopedBalance`.
+- Admin tab Wallets (50 per page, search, sort by USD/EGP balance, total deposits, total spent); Settings section "Actions".
+- Arabic translations for all new strings. Tests: fees, top-up policy, settings validation, referrals, sell content, action idempotency, wallet rows.
+
 ## Unreleased - Phase 5 (application bridge)
 
 - REST API `dr-wallet/v1` for the DrSocial connector (DRAFT contract in `docs/api.md`): `GET /me/balance`, `GET /me/transactions`, `GET /company` (501 placeholder), `POST /admin/adjust`, `POST /admin/withdrawals/{id}/decide`. Feature `api`, **off by default** (every route 503 `api_disabled`).

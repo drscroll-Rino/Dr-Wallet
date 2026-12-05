@@ -44,6 +44,8 @@ final class Plugin {
 		self::checkout()->register();
 		( new Topup( self::ledger() ) )->register();
 		( new Codes\Redeem( self::codes() ) )->register();
+		( new ActionHooks( new ActionCredits( self::ledger() ) ) )->register();
+		( new SellContentView( new SellContent( self::ledger(), new WpdbUnlockStore() ), self::ledger() ) )->register();
 		( new Rules\Hooks( self::rules()->store(), self::ledger() ) )->register();
 		( new Api\Rest( array( __CLASS__, 'api_handler' ) ) )->register();
 		if ( is_admin() ) {

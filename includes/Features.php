@@ -29,6 +29,7 @@ final class Features {
 			'expiry'         => true,
 			'expiry_notice'  => true,
 			'discount_rules' => true,
+			'actions'        => true,  // Master switch for automated credits and sell content; each action still has its own switch (default off).
 			'api'            => false, // Application API (dr-wallet/v1): opt-in; every route answers 503 while off.
 		);
 	}
