@@ -75,6 +75,7 @@ The `401` response never says which check failed.
 | `balance:read` | `GET /me/balance` |
 | `transactions:read` | `GET /me/transactions` |
 | `company:read` | `GET /company` (placeholder) |
+| `codes:redeem` | `POST /me/codes/redeem` (wallet-credit codes, including codes marked "mobile app only") |
 | `admin:write` | `POST /admin/adjust`, `POST /admin/withdrawals/{id}/decide` |
 
 ## 2. Envelope and errors
@@ -214,6 +215,19 @@ Idempotent by withdrawal: repeating the same decision returns the same result; t
 ```json
 { "ok": true, "data": { "withdrawal_id": 3, "decision": "approve", "status": "approved", "transaction_id": null } }
 ```
+
+## 4b. Code redemption (scope `codes:redeem`)
+
+### `POST /me/codes/redeem`
+
+Body: `{"user_id": 5, "code": "XXXX-XXXX-XXXX"}`. Redeems a wallet-credit code for that customer. Codes marked
+"Mobile app only" in the admin are accepted here and refused on the website (the website answers "Invalid code").
+Gift-card and cart-discount codes are not redeemed through this endpoint yet (`422 invalid_code`).
+
+- `200` `{"data":{"amount":"5.00","currency":"USD"}}`
+- `400` `validation_failed` (missing `user_id` or `code`), `404` unknown user
+- `422` `invalid_code` for any unusable code (unknown, used up, expired, locked to another customer, not a wallet code). One generic message; it is not said which.
+- `403` when the key lacks `codes:redeem`. A replayed signed request is refused as usual.
 
 ## 5. Versioning
 

@@ -136,6 +136,10 @@ final class Plugin {
 					'rate_limit'  => array( Settings::class, 'api_rate_limit' ),
 					'ledger'      => self::ledger(),
 					'store'       => self::store(),
+					'codes'       => self::codes(),
+					'codes_allowed' => static function ( string $type ) {
+						return FeatureGate::codesAllowed( Features::all(), $type );
+					},
 					'tx_reader'   => new Api\WpdbTransactionReader(),
 					'user_exists' => static function ( int $id ) {
 						return false !== get_userdata( $id );

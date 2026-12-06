@@ -2,6 +2,8 @@
 
 ## Unreleased - Feature switches
 
+- Codes can be marked **Mobile app only** (new checkbox on the code form). Such codes are refused on the website and accepted by the new `POST /me/codes/redeem` endpoint (scope `codes:redeem`). Only wallet-credit codes are redeemed through the API for now.
+
 - Every user-facing feature can be switched on or off in one grouped Settings > Features panel (Wallet, Top-up, Codes, Actions, Discount rules, Integrations). Off stops the feature fully and keeps all data. Existing defaults are unchanged.
 - New switches: `codes` (master), `codes_gift_cards`, `codes_wallet_credit`, `codes_cart_discount`, `partial_payment`, `topup_gateway_charge` (default off), `topup_coupons` (default off), `sell_content`. The two top-up switches replace the separate checkboxes; sites that saved the old options keep their value until Settings is saved once.
 - Pure `FeatureGate` holds the combination rules. `SettingsValidator` rejects any switch value other than 0/1 and nothing is saved on an error. Per-action and per-rule-type switches are part of the same form (rule type changes keep their audit row).

@@ -197,6 +197,10 @@ class Redeem {
 			$invalid(); // A switched-off code type answers like any unknown code.
 			return;
 		}
+		if ( CodeRules::normalize( $row['rules'] )['app_only'] ) {
+			$invalid(); // App-only codes are not accepted on the website: same answer as an unknown code.
+			return;
+		}
 		try {
 			switch ( $row['type'] ) {
 				case 'wallet_credit':

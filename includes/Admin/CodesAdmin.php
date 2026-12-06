@@ -215,6 +215,7 @@ class CodesAdmin {
 				'ordinals'             => CodeRules::parseList( $this->s( $raw, 'ordinals' ) ),
 				'product_id'           => 0,
 				'variation_id'         => 0,
+				'app_only'             => $this->s( $raw, 'app_only' ),
 			),
 		);
 		$errors = array();
@@ -651,6 +652,9 @@ class CodesAdmin {
 		$row( 'valid_from', __( 'Valid from (empty = now)', 'dr-wallet' ), $text( 'valid_from', '', 'datetime-local' ) );
 		$row( 'valid_until', __( 'Expires at (empty = never)', 'dr-wallet' ), $text( 'valid_until', '', 'datetime-local' ) );
 		$row( 'locked_user', __( 'Lock to customer (id, login or email)', 'dr-wallet' ), $text( 'locked_user' ) );
+		$row( 'app_only', __( 'Mobile app only', 'dr-wallet' ), function () use ( $v ) {
+			echo '<label><input type="checkbox" name="app_only" value="1"' . checked( '1', $v( 'app_only' ), false ) . ' /> ' . esc_html__( 'Accept this code only in the mobile app. The website refuses it.', 'dr-wallet' ) . '</label>';
+		} );
 		$row( 'batch_expiry_days', __( 'Credit expires after (days, 0 = open)', 'dr-wallet' ), $text( 'batch_expiry_days', '0' ) );
 		$row( 'usage_limit_per_user', __( 'Uses per customer (0 = no limit)', 'dr-wallet' ), $text( 'usage_limit_per_user', '0' ) );
 		$row( 'notes', __( 'Notes', 'dr-wallet' ), function () use ( $v ) {
