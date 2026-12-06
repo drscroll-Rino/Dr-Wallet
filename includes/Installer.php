@@ -10,7 +10,7 @@ namespace DrWallet;
 
 final class Installer {
 
-	const DB_VERSION        = '5';
+	const DB_VERSION        = '6';
 	const DB_VERSION_OPTION = 'dr_wallet_db_version';
 
 	public static function activate(): void {
@@ -142,6 +142,7 @@ final class Installer {
   created_by BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
   rules LONGTEXT NULL,
   notes TEXT NULL,
+  name VARCHAR(100) NULL,
   PRIMARY KEY  (id),
   UNIQUE KEY code_hash (code_hash),
   KEY type_status (type,status)

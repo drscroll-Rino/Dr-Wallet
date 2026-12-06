@@ -91,4 +91,20 @@ class ValueEditTest extends TestCase {
 		$this->expectException( \DrWallet\NotAuthorized::class );
 		$this->svc->editValue( 2, $id, '9' );
 	}
+
+	public function test_name_is_cleaned_and_stored_on_create_and_rename() {
+		$this->assertNull( CodeService::cleanName( array( 'name' => "   \n " ) ) );
+		$this->assertSame( 'Ramadan offer test', CodeService::cleanName( array( 'name' => "  Ramadan \t offer  test " ) ) );
+		$this->assertSame( 100, mb_strlen( CodeService::cleanName( array( 'name' => str_repeat( 'a', 150 ) ) ) ) );
+
+		$in  = array( 'type' => 'wallet_credit', 'currency' => 'USD', 'value' => '5', 'max_uses' => '1', 'rules' => array(), 'name' => 'Gift for Sara' );
+		$v   = CodeService::validateSpec( $in, $this->f->now );
+		$id  = $this->svc->create( 1, $v['spec'], 1 )['ids'][0];
+		$this->assertSame( 'Gift for Sara', $this->cs->codes[ $id ]['name'] );
+
+		$this->svc->rename( 1, $id, 'Renamed' );
+		$this->assertSame( 'Renamed', $this->cs->codes[ $id ]['name'] );
+		$this->svc->rename( 1, $id, '' );
+		$this->assertNull( $this->cs->codes[ $id ]['name'] );
+	}
 }

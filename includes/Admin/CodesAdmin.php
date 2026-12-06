@@ -199,6 +199,7 @@ class CodesAdmin {
 			'valid_until'    => $this->toUtc( $this->s( $raw, 'valid_until' ) ),
 			'locked_user_id' => '',
 			'notes'          => $this->s( $raw, 'notes' ),
+			'name'           => $this->s( $raw, 'name' ),
 			'rules'          => array(
 				'batch_expiry_days'    => $this->s( $raw, 'batch_expiry_days', '0' ),
 				'usage_limit_per_user' => $this->s( $raw, 'usage_limit_per_user', '0' ),
@@ -349,6 +350,13 @@ class CodesAdmin {
 		if ( $id <= 0 || ! $valid || ! ctype_digit( $maxRaw ) || (int) $maxRaw > 4000000000 ) {
 			$this->flash( 'error', __( 'Enter a future expiry (or leave it empty) and a whole number of max uses.', 'dr-wallet' ) );
 		} else {
+			if ( isset( $_POST['name'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- verified above.
+				try {
+					$this->svc->rename( get_current_user_id(), $id, sanitize_text_field( wp_unslash( $_POST['name'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+				} catch ( NotAuthorized $e ) {
+					$this->deny();
+				}
+			}
 			$valueRaw = isset( $_POST['value'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['value'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- verified above.
 			try {
 				if ( '' !== $valueRaw ) {
@@ -425,11 +433,12 @@ class CodesAdmin {
 			echo '<p>' . esc_html__( 'Nothing here yet.', 'dr-wallet' ) . '</p></div>';
 			return;
 		}
-		echo '<table class="widefat striped drw-table"><thead><tr><th>#</th><th>' . esc_html__( 'Type', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Value', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Status', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Uses', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Expires', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Locked to', 'dr-wallet' ) . '</th><th></th></tr></thead><tbody>';
+		echo '<table class="widefat striped drw-table"><thead><tr><th>#</th><th>' . esc_html__( 'Name', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Type', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Value', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Status', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Uses', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Expires', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Locked to', 'dr-wallet' ) . '</th><th></th></tr></thead><tbody>';
 		foreach ( $res['rows'] as $r ) {
 			printf(
-				'<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><a href="%s">%s</a></td></tr>',
+				'<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><a href="%s">%s</a></td></tr>',
 				(int) $r['id'],
+				esc_html( (string) $r['name'] ),
 				esc_html( $this->typeLabel( $r['type'] ) ),
 				esc_html( $this->valueLabel( $r ) ),
 				esc_html( $this->statusLabel( $r['status'] ) ),
@@ -480,6 +489,7 @@ class CodesAdmin {
 			__( 'Expires', 'dr-wallet' )     => empty( $r['valid_until'] ) ? __( 'Never', 'dr-wallet' ) : $this->local( $r['valid_until'] ),
 			__( 'Locked to', 'dr-wallet' )   => empty( $r['locked_user_id'] ) ? '-' : $this->userLabel( (int) $r['locked_user_id'] ),
 			__( 'Created', 'dr-wallet' )     => $this->local( $r['created_at'] ) . ' / ' . $this->userLabel( (int) $r['created_by'] ),
+			__( 'Name', 'dr-wallet' )        => (string) $r['name'],
 			__( 'Notes', 'dr-wallet' )       => (string) $r['notes'],
 			__( 'Rules', 'dr-wallet' )       => wp_json_encode( $r['rules'], JSON_UNESCAPED_UNICODE ),
 		);
@@ -497,6 +507,7 @@ class CodesAdmin {
 		wp_nonce_field( 'dr_wallet_code_edit_' . $id );
 		echo '<input type="hidden" name="action" value="dr_wallet_code_edit" /><input type="hidden" name="code_id" value="' . (int) $id . '" />';
 		$until = empty( $r['valid_until'] ) ? '' : str_replace( ' ', 'T', $this->local( $r['valid_until'] ) );
+		echo '<div class="drw-row"><label>' . esc_html__( 'Name (for you)', 'dr-wallet' ) . '</label><input type="text" name="name" value="' . esc_attr( (string) $r['name'] ) . '" /></div>';
 		echo '<div class="drw-row"><label>' . esc_html__( 'Expires at (empty = never)', 'dr-wallet' ) . '</label><input type="datetime-local" name="valid_until" value="' . esc_attr( $until ) . '" /></div>';
 		echo '<div class="drw-row"><label>' . esc_html__( 'Max uses (0 = unlimited, not below uses made)', 'dr-wallet' ) . '</label><input type="text" name="max_uses" value="' . (int) $r['max_uses'] . '" /></div>';
 		if ( 'gift_card_game' !== $r['type'] ) {
@@ -672,6 +683,7 @@ class CodesAdmin {
 		} );
 		$row( 'batch_expiry_days', __( 'Credit expires after (days, 0 = open)', 'dr-wallet' ), $text( 'batch_expiry_days', '0' ) );
 		$row( 'usage_limit_per_user', __( 'Uses per customer (0 = no limit)', 'dr-wallet' ), $text( 'usage_limit_per_user', '0' ) );
+		$row( 'name', __( 'Name (for you, shown in the list)', 'dr-wallet' ), $text( 'name' ), __( 'Never shown to customers.', 'dr-wallet' ) );
 		$row( 'notes', __( 'Notes', 'dr-wallet' ), function () use ( $v ) {
 			echo '<textarea name="notes" rows="2">' . esc_textarea( $v( 'notes' ) ) . '</textarea>';
 		}, __( 'Visible to admins only. Do not write the code here.', 'dr-wallet' ) );

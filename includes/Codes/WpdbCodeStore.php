@@ -55,7 +55,7 @@ class WpdbCodeStore implements CodeStore {
 	}
 
 	public function updateCode( int $id, array $fields ): void {
-		$allowed = array( 'status', 'valid_until', 'max_uses', 'used_count' );
+		$allowed = array( 'status', 'valid_until', 'max_uses', 'used_count', 'name' );
 		$fields  = array_intersect_key( $fields, array_flip( $allowed ) );
 		if ( empty( $fields ) ) {
 			return;
@@ -100,8 +100,9 @@ class WpdbCodeStore implements CodeStore {
 		$search = isset( $filters['search'] ) ? trim( (string) $filters['search'] ) : '';
 		if ( '' !== $search ) {
 			$like    = '%' . $db->esc_like( $search ) . '%';
-			$where[] = '(id = %d OR notes LIKE %s)';
+			$where[] = '(id = %d OR notes LIKE %s OR name LIKE %s)';
 			$args[]  = (int) $search;
+			$args[]  = $like;
 			$args[]  = $like;
 		}
 		if ( ! empty( $filters['type'] ) ) {

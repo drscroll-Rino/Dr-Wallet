@@ -171,6 +171,7 @@ class CodeService {
 				'locked_user_id' => $locked,
 				'rules'          => $rules,
 				'notes'          => isset( $in['notes'] ) ? substr( (string) $in['notes'], 0, 1000 ) : '',
+				'name'           => self::cleanName( $in ),
 			),
 		);
 	}
@@ -228,6 +229,7 @@ class CodeService {
 							'created_by'     => $actor,
 							'rules'          => $spec['rules'],
 							'notes'          => $spec['notes'],
+							'name'           => $spec['name'],
 						)
 					);
 					$plain[] = $code;
@@ -311,6 +313,32 @@ class CodeService {
 						'max_uses'    => array( (int) $row['max_uses'], $maxUses ),
 					)
 				);
+				return array( 'ok' => true );
+			}
+		);
+	}
+
+	/** Admin label of a code: plain text, at most 100 characters, never shown to customers. */
+	public static function cleanName( array $in ): ?string {
+		$name = isset( $in['name'] ) && is_scalar( $in['name'] ) ? trim( (string) ( preg_replace( '/\s+/u', ' ', (string) $in['name'] ) ?? '' ) ) : '';
+		return '' === $name ? null : mb_substr( $name, 0, 100 );
+	}
+
+	/** Change the admin label of a code (any time, used or not). Audited. */
+	public function rename( int $actor, int $id, string $name ): void {
+		$this->requireCap( $actor );
+		$this->ledger->atomicOp(
+			$this->adminKey( 'rename', $id ),
+			'code_admin',
+			array( $actor ),
+			function () use ( $actor, $id, $name ) {
+				$row = $this->codes->getCode( $id, true );
+				if ( null === $row ) {
+					throw new InvalidOperation( 'Unknown code.' );
+				}
+				$new = self::cleanName( array( 'name' => $name ) );
+				$this->codes->updateCode( $id, array( 'name' => $new ) );
+				$this->ledger->auditWithin( $actor, 'code_renamed', null, array( 'code_id' => $id, 'name' => array( (string) $row['name'], (string) $new ) ) );
 				return array( 'ok' => true );
 			}
 		);
