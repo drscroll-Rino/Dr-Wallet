@@ -146,6 +146,8 @@ class CodesAdmin {
 			'Enter at least one order number.'                            => __( 'Enter at least one order number.', 'dr-wallet' ),
 			'The minimum amount cannot exceed the maximum.'               => __( 'The minimum amount cannot exceed the maximum.', 'dr-wallet' ),
 			'The minimum items cannot exceed the maximum.'                => __( 'The minimum items cannot exceed the maximum.', 'dr-wallet' ),
+			'A gift card has no value to change.'                         => __( 'A gift card has no value to change.', 'dr-wallet' ),
+			'The code has been used, so its value cannot change.'         => __( 'The code has been used, so its value cannot change.', 'dr-wallet' ),
 		);
 		return isset( $map[ $msg ] ) ? $map[ $msg ] : $msg;
 	}
@@ -347,11 +349,17 @@ class CodesAdmin {
 		if ( $id <= 0 || ! $valid || ! ctype_digit( $maxRaw ) || (int) $maxRaw > 4000000000 ) {
 			$this->flash( 'error', __( 'Enter a future expiry (or leave it empty) and a whole number of max uses.', 'dr-wallet' ) );
 		} else {
+			$valueRaw = isset( $_POST['value'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['value'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- verified above.
 			try {
+				if ( '' !== $valueRaw ) {
+					$this->svc->editValue( get_current_user_id(), $id, $valueRaw );
+				}
 				$this->svc->edit( get_current_user_id(), $id, '' === $until ? null : $until, (int) $maxRaw );
 				$this->flash( 'success', __( 'Code updated.', 'dr-wallet' ) );
 			} catch ( NotAuthorized $e ) {
 				$this->deny();
+			} catch ( InvalidOperation $e ) {
+				$this->flash( 'error', $this->tr( $e->getMessage() ) );
 			} catch ( \Throwable $e ) {
 				$this->flash( 'error', __( 'Max uses cannot be below the number of uses already made.', 'dr-wallet' ) );
 			}
@@ -482,7 +490,7 @@ class CodesAdmin {
 			printf( '<tr><th>%s</th><td>%s</td></tr>', esc_html( $k ), esc_html( (string) $v ) );
 		}
 		echo '</tbody></table>';
-		echo '<p class="description">' . esc_html__( 'The code itself is not stored and cannot be shown again. Type, value and currency cannot be changed.', 'dr-wallet' ) . '</p></div>';
+		echo '<p class="description">' . esc_html__( 'The code itself is not stored and cannot be shown again. Type and currency cannot be changed; the value only before the first use.', 'dr-wallet' ) . '</p></div>';
 
 		$enable = 'disabled' === $r['status'];
 		echo '<div class="drw-card"><h2>' . esc_html__( 'Edit', 'dr-wallet' ) . '</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-form">';
@@ -491,6 +499,13 @@ class CodesAdmin {
 		$until = empty( $r['valid_until'] ) ? '' : str_replace( ' ', 'T', $this->local( $r['valid_until'] ) );
 		echo '<div class="drw-row"><label>' . esc_html__( 'Expires at (empty = never)', 'dr-wallet' ) . '</label><input type="datetime-local" name="valid_until" value="' . esc_attr( $until ) . '" /></div>';
 		echo '<div class="drw-row"><label>' . esc_html__( 'Max uses (0 = unlimited, not below uses made)', 'dr-wallet' ) . '</label><input type="text" name="max_uses" value="' . (int) $r['max_uses'] . '" /></div>';
+		if ( 'gift_card_game' !== $r['type'] ) {
+			if ( (int) $r['used_count'] > 0 ) {
+				echo '<p class="description">' . esc_html__( 'The value cannot change: the code has been used.', 'dr-wallet' ) . '</p>';
+			} else {
+				echo '<div class="drw-row"><label>' . esc_html__( 'Value (only before the first use)', 'dr-wallet' ) . '</label><input type="text" name="value" value="' . esc_attr( (string) $r['value'] ) . '" /></div>';
+			}
+		}
 		echo '<p><button class="button button-primary">' . esc_html__( 'Save', 'dr-wallet' ) . '</button></p></form>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'dr_wallet_code_toggle_' . $id );

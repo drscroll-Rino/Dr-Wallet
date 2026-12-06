@@ -316,6 +316,72 @@ class CodeService {
 		);
 	}
 
+	/**
+	 * Value rule for one code, the same as on creation. Pure. Null when the value is fine.
+	 *
+	 * @param string $kind 'percent'|'fixed'|'' (wallet credit has no kind).
+	 */
+	public static function valueError( string $type, string $kind, string $raw ): ?string {
+		if ( 'gift_card_game' === $type ) {
+			return 'A gift card has no value to change.';
+		}
+		try {
+			$value = Money::fromDecimalString( trim( $raw ) );
+		} catch ( \InvalidArgumentException $x ) {
+			return 'Enter a value greater than 0 (up to 8 decimals).';
+		}
+		if ( ! $value->isPositive() ) {
+			return 'Enter a value greater than 0 (up to 8 decimals).';
+		}
+		if ( $value->compare( Money::fromUnits( 100000000 * Money::UNIT ) ) >= 0 ) {
+			return 'The value is too large.';
+		}
+		if ( 'cart_discount' === $type && 'percent' === $kind && $value->compare( Money::fromUnits( 100 * Money::UNIT ) ) > 0 ) {
+			return 'A percentage cannot exceed 100.';
+		}
+		return null;
+	}
+
+	/**
+	 * Change the value of a code that has NOT been used yet (a used code keeps its value: its usage rows depend on it).
+	 * Audited with the old and new value.
+	 *
+	 * @throws InvalidOperation
+	 */
+	public function editValue( int $actor, int $id, string $raw ): void {
+		$this->requireCap( $actor );
+		$this->ledger->atomicOp(
+			$this->adminKey( 'value', $id ),
+			'code_admin',
+			array( $actor ),
+			function () use ( $actor, $id, $raw ) {
+				$row = $this->codes->getCode( $id, true );
+				if ( null === $row ) {
+					throw new InvalidOperation( 'Unknown code.' );
+				}
+				if ( (int) $row['used_count'] > 0 ) {
+					throw new InvalidOperation( 'The code has been used, so its value cannot change.' );
+				}
+				$err = self::valueError( (string) $row['type'], (string) ( $row['discount_kind'] ?? '' ), $raw );
+				if ( null !== $err ) {
+					throw new InvalidOperation( $err );
+				}
+				$new = Money::fromDecimalString( trim( $raw ) )->toDecimalString( 8 );
+				$this->codes->updateCode( $id, array( 'value' => $new ) );
+				$this->ledger->auditWithin(
+					$actor,
+					'code_value_edited',
+					null,
+					array(
+						'code_id' => $id,
+						'value'   => array( (string) $row['value'], $new ),
+					)
+				);
+				return array( 'ok' => true );
+			}
+		);
+	}
+
 	/* ------------------------------------------------------------------ */
 	/* Customer: wallet credit                                            */
 	/* ------------------------------------------------------------------ */
