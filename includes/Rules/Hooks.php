@@ -46,6 +46,7 @@ class Hooks {
 		add_filter( 'woocommerce_cart_shipping_packages', array( $this, 'stamp_packages' ), 100 );
 		add_filter( 'woocommerce_package_rates', array( $this, 'free_shipping' ), 100, 2 );
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'attach_to_order' ), 20, 1 );
+		add_action( 'woocommerce_store_api_checkout_update_order_meta', array( $this, 'attach_to_order' ), 20, 1 ); // Checkout block.
 		add_action( 'woocommerce_single_product_summary', array( $this, 'render_tiers' ), 25 );
 		add_action( 'wp_footer', array( $this, 'print_js' ) );
 	}

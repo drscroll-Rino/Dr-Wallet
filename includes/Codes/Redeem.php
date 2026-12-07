@@ -53,6 +53,9 @@ class Redeem {
 		add_action( 'woocommerce_cart_calculate_fees', array( $this, 'apply_discount_fee' ), 10 );
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'attach_to_order' ), 10, 1 );
 		add_action( 'woocommerce_checkout_order_processed', array( $this, 'consume_for_order' ), 10, 3 );
+		// Checkout block (Store API): the same code use on the order, consumed before payment.
+		add_action( 'woocommerce_store_api_checkout_update_order_meta', array( $this, 'attach_to_order' ), 10, 1 );
+		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'consume_for_block_order' ), 10, 1 );
 		foreach ( array( 'cancelled', 'refunded' ) as $status ) {
 			add_action( 'woocommerce_order_status_' . $status, array( $this, 'release_for_order' ), 10, 1 );
 		}
@@ -319,6 +322,28 @@ class Redeem {
 		$d = WC()->session->get( self::SESSION_DISCOUNT );
 		if ( is_array( $d ) && ! empty( $d['code_id'] ) ) {
 			$order->update_meta_data( self::META, wp_json_encode( $d ) );
+		} elseif ( 'yes' !== $order->get_meta( self::META_APPLIED ) ) {
+			$order->delete_meta_data( self::META ); // A reused order must not keep a code the cart no longer has.
+		}
+	}
+
+	/**
+	 * `woocommerce_store_api_checkout_order_processed`: consume the code use for a Checkout block order. A refusal
+	 * stops the checkout with a message the block can show.
+	 *
+	 * @param \WC_Order $order Order.
+	 */
+	public function consume_for_block_order( $order ): void {
+		if ( ! $order instanceof \WC_Order ) {
+			return;
+		}
+		try {
+			$this->consume_for_order( (int) $order->get_id(), array(), $order );
+		} catch ( \Exception $e ) {
+			if ( class_exists( '\Automattic\WooCommerce\StoreApi\Exceptions\RouteException' ) ) {
+				throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'dr_wallet_code_invalid', esc_html( $e->getMessage() ), 400 );
+			}
+			throw $e;
 		}
 	}
 

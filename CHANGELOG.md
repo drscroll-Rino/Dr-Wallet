@@ -2,6 +2,15 @@
 
 ## Unreleased - Feature switches
 
+- **Checkout block (WooCommerce Blocks) support**, checked against the WooCommerce 9.4.0 source. Every hook the classic checkout used now has its Store API counterpart:
+  - **Money fix:** the wallet partial payment and discount codes were applied to a Checkout block cart but never written on the order (`woocommerce_checkout_create_order` / `woocommerce_checkout_order_processed` do not run there), so the wallet was not debited and a code use was not consumed. They now attach on `woocommerce_store_api_checkout_update_order_meta`, and the code is consumed on `woocommerce_store_api_checkout_order_processed` (a refused code stops the checkout with its message). The discount rules record attaches the same way.
+  - A reused order (resumed order, Checkout block draft) no longer keeps a wallet allocation or a code the cart no longer has.
+  - The wallet payment method is registered for the Checkout block (`assets/blocks-wallet-method.js`, plain script); the server still decides when it is offered.
+  - "Use my wallet balance" appears in the block's order summary (`assets/blocks-wallet-toggle.js`, `extensionCartUpdate`, namespace `dr-wallet`, cart data `extensions.dr-wallet`).
+  - Buy as a gift: the quantity cap and the payment-method rule are also checked on `woocommerce_store_api_checkout_update_order_from_request`. The cart clamp already ran there (the Store API runs `woocommerce_check_cart_items`), and gift lines were already saved (`woocommerce_checkout_create_order_line_item` runs for block orders too).
+  - Same feature switches as the classic checkout; nothing new to turn on.
+- Verified against WooCommerce 9.4.0 / WordPress 6.4.0 source (previously unverified): `woocommerce_order_edit_status` (fires inside `set_status()` for manual changes, before the status hooks), `woocommerce_cancel_unpaid_order`, `woocommerce_cod_process_payment_order_status`, order meta box save order (data 40, actions 50), `payment_gateways()` does not apply the available-gateways filter, meta `LIKE` wraps the value in `%...%`, `wpmu_drop_tables( $tables, $site_id )`, core `wp_initialize_site` at priority 10.
+
 - **Wallet currencies for any site** (feature `custom_currencies`, off by default: USD and EGP with one rate, exactly as before).
   - The Settings list "Wallet currencies" (ISO codes; the first is the base of the rates) replaces the fixed USD/EGP pair. Only 2-decimal currencies are accepted (KWD, JPY... are refused). A currency that holds balances, withdrawals or codes cannot be removed.
   - One manual rate per currency ("X per 1 base"), or FOX per currency with the manual value as fallback. A currency without a rate cannot be converted (its balance pays only orders in the same currency); never a silent default.

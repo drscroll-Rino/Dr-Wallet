@@ -203,6 +203,7 @@ final class BuyAsGift {
 		add_action( 'woocommerce_check_cart_items', array( $this, 'clamp_cart' ) );
 		add_filter( 'woocommerce_store_api_product_quantity_maximum', array( $this, 'store_api_maximum' ), 10, 3 );
 		add_action( 'woocommerce_after_checkout_validation', array( $this, 'validate_checkout' ), 10, 2 );
+		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( $this, 'validate_block_checkout' ), 10, 2 );
 		// A gift is paid for real: no cash on delivery (or other gateway that collects nothing).
 		add_filter( 'woocommerce_available_payment_gateways', array( $this, 'filter_gateways' ), 95, 1 );
 		add_action( 'woocommerce_order_status_processing', array( $this, 'issue' ), 20, 1 );
@@ -479,6 +480,32 @@ final class BuyAsGift {
 		$method = is_array( $data ) && isset( $data['payment_method'] ) ? (string) $data['payment_method'] : '';
 		if ( '' !== $method && ! self::payLater() && self::cartHasGift() && in_array( $method, self::unpaidGateways(), true ) ) {
 			$errors->add( 'dr_wallet_gift_gateway', __( 'A gift must be paid online. Choose another payment method.', 'dr-wallet' ) );
+		}
+	}
+
+	/**
+	 * Checkout block (Store API): the same last check, on the order built from the cart. Throwing stops the checkout and
+	 * the block shows the message.
+	 *
+	 * @param \WC_Order        $order   Draft order.
+	 * @param \WP_REST_Request $request Checkout request.
+	 */
+	public function validate_block_checkout( $order, $request ): void {
+		if ( ! is_object( $order ) || ! method_exists( $order, 'get_items' ) || ! class_exists( '\Automattic\WooCommerce\StoreApi\Exceptions\RouteException' ) ) {
+			return;
+		}
+		$lines = self::giftLines( $order );
+		if ( empty( $lines ) ) {
+			return;
+		}
+		foreach ( $lines as $line ) {
+			if ( ! GiftPolicy::qtyAllowed( (int) $line['qty'] ) ) {
+				throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'dr_wallet_gift_qty', esc_html( self::capMessage() ), 400 );
+			}
+		}
+		$method = is_object( $request ) && isset( $request['payment_method'] ) ? sanitize_text_field( wp_unslash( (string) $request['payment_method'] ) ) : '';
+		if ( '' !== $method && ! self::payLater() && in_array( $method, self::unpaidGateways(), true ) ) {
+			throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'dr_wallet_gift_gateway', esc_html__( 'A gift must be paid online. Choose another payment method.', 'dr-wallet' ), 400 );
 		}
 	}
 

@@ -36,6 +36,11 @@ class Checkout {
 		add_action( 'woocommerce_checkout_update_order_review', array( $this, 'capture_choice' ) );
 		add_action( 'woocommerce_cart_calculate_fees', array( $this, 'apply_fee' ), 20 );
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'attach_allocation' ), 10, 1 );
+		// Checkout block (Store API): same allocation on the order, the toggle as a cart extension.
+		add_action( 'woocommerce_store_api_checkout_update_order_meta', array( $this, 'attach_allocation' ), 10, 1 );
+		add_action( 'init', array( $this, 'register_store_api' ), 20 );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_block_toggle' ) );
+		add_action( 'woocommerce_blocks_payment_method_type_registration', array( $this, 'register_block_method' ) );
 		foreach ( array( 'processing', 'on-hold', 'completed' ) as $status ) {
 			add_action( 'woocommerce_order_status_' . $status, array( $this, 'spend_for_order' ), 10, 1 );
 		}
@@ -165,6 +170,88 @@ class Checkout {
 		$alloc = WC()->session->get( self::SESSION_ALLOC );
 		if ( is_array( $alloc ) && ! empty( $alloc['lines'] ) && get_current_user_id() > 0 ) {
 			$order->update_meta_data( self::META_ALLOC, wp_json_encode( $alloc ) );
+		} elseif ( 'yes' !== $order->get_meta( self::META_SPENT ) ) {
+			// A reused order (resumed / Checkout block draft) must not keep an allocation the cart no longer has.
+			$order->delete_meta_data( self::META_ALLOC );
+		}
+	}
+
+	/* ---------------- Checkout block (Store API) ---------------- */
+
+	/** Wallet info on the Store API cart, and the toggle as an extension update (`extensionCartUpdate`, namespace dr-wallet). */
+	public function register_store_api(): void {
+		if ( ! function_exists( 'woocommerce_store_api_register_endpoint_data' ) || ! function_exists( 'woocommerce_store_api_register_update_callback' ) ) {
+			return;
+		}
+		woocommerce_store_api_register_endpoint_data(
+			array(
+				'endpoint'        => 'cart',
+				'namespace'       => 'dr-wallet',
+				'data_callback'   => array( $this, 'store_api_cart_data' ),
+				'schema_callback' => array( $this, 'store_api_cart_schema' ),
+				'schema_type'     => ARRAY_A,
+			)
+		);
+		woocommerce_store_api_register_update_callback(
+			array(
+				'namespace' => 'dr-wallet',
+				'callback'  => array( $this, 'store_api_update' ),
+			)
+		);
+	}
+
+	/** @return array{allowed:bool,use:bool,label:string} */
+	public function store_api_cart_data(): array {
+		$out = array( 'allowed' => false, 'use' => false, 'label' => '' );
+		if ( ! $this->partial_allowed() || ! is_user_logged_in() ) {
+			return $out;
+		}
+		$balances = array();
+		foreach ( $this->ledger->balances( get_current_user_id() ) as $cur => $money ) {
+			if ( $money->isPositive() ) {
+				$balances[] = $money->toDecimalString( 2 ) . ' ' . $cur;
+			}
+		}
+		if ( empty( $balances ) ) {
+			return $out;
+		}
+		/* translators: %s: wallet balance list, e.g. "10.00 USD, 250.00 EGP". */
+		$out['label']   = sprintf( __( 'Use my wallet balance (%s)', 'dr-wallet' ), implode( ', ', $balances ) );
+		$out['allowed'] = true;
+		$out['use']     = WC()->session && (bool) WC()->session->get( self::SESSION_FLAG );
+		return $out;
+	}
+
+	public function store_api_cart_schema(): array {
+		return array(
+			'allowed' => array( 'type' => 'boolean', 'context' => array( 'view', 'edit' ), 'readonly' => true ),
+			'use'     => array( 'type' => 'boolean', 'context' => array( 'view', 'edit' ), 'readonly' => true ),
+			'label'   => array( 'type' => 'string', 'context' => array( 'view', 'edit' ), 'readonly' => true ),
+		);
+	}
+
+	/** @param array $data { use: bool } from the block. The cart is recalculated by the Store API afterwards. */
+	public function store_api_update( $data ): void {
+		if ( ! WC()->session ) {
+			return;
+		}
+		$use = $this->partial_allowed() && is_user_logged_in() && is_array( $data ) && ! empty( $data['use'] );
+		WC()->session->set( self::SESSION_FLAG, $use ? 1 : 0 );
+	}
+
+	/** The toggle script on the checkout page; it only draws something inside the Checkout block. */
+	public function enqueue_block_toggle(): void {
+		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || ! $this->partial_allowed() || ! is_user_logged_in() ) {
+			return;
+		}
+		// Prints only where the Checkout block registered its scripts (missing dependencies = not printed).
+		wp_enqueue_script( 'dr-wallet-blocks-toggle', plugins_url( 'assets/blocks-wallet-toggle.js', DR_WALLET_FILE ), array( 'wc-blocks-checkout', 'wp-plugins', 'wp-element' ), DR_WALLET_VERSION, true );
+	}
+
+	/** @param object $registry Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry. */
+	public function register_block_method( $registry ): void {
+		if ( is_object( $registry ) && method_exists( $registry, 'register' ) && class_exists( '\Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType' ) ) {
+			$registry->register( new BlocksWalletMethod() );
 		}
 	}
 
