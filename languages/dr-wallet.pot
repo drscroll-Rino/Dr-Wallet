@@ -2774,3 +2774,46 @@ msgstr ""
 
 msgid "Your gift code: %s"
 msgstr ""
+
+#. translators: %s: list of gateway ids.
+#, php-format
+msgid "Unknown payment gateway or kind: %s"
+msgstr ""
+
+msgid "Detect payment gateways automatically"
+msgstr ""
+
+msgid "Scan the payment gateways installed on this site and sort them into online payment, manual confirmation and cash on delivery. Check the result in \"Payment gateways\" below."
+msgstr ""
+
+msgid "Online gateways for top-up automatically"
+msgstr ""
+
+msgid "Offer every enabled online gateway for top-up, in addition to the ticked ones (needs automatic gateway detection)."
+msgstr ""
+
+msgid "Online payment"
+msgstr ""
+
+msgid "Manual confirmation (bank transfer, cheque)"
+msgstr ""
+
+msgid "Cash on delivery"
+msgstr ""
+
+msgid "Payment gateways"
+msgstr ""
+
+msgid "Found on this site. Used only when \"Detect payment gateways automatically\" is on. A guess is treated like cash on delivery (no credit at Processing, never offered for a gift) until you choose its kind here."
+msgstr ""
+
+msgid "not installed"
+msgstr ""
+
+msgid "guessed, please check"
+msgstr ""
+
+#. translators: %s: detected gateway kind.
+#, php-format
+msgid "Automatic: %s"
+msgstr ""

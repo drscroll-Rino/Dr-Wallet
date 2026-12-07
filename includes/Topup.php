@@ -57,7 +57,7 @@ class Topup {
 		if ( ! $order || ! $order->get_meta( self::META ) ) {
 			return $gateways;
 		}
-		$keep = TopupPolicy::gateways( array_map( 'strval', array_keys( $gateways ) ), Settings::topup_gateways() );
+		$keep = TopupPolicy::gateways( array_map( 'strval', array_keys( $gateways ) ), Gateways::topupAllowed() );
 		return array_intersect_key( $gateways, array_flip( $keep ) );
 	}
 
@@ -138,7 +138,7 @@ class Topup {
 		}
 		$max = Settings::topup_max();
 		$min = Settings::topup_min();
-		if ( empty( Settings::topup_gateways() ) ) {
+		if ( empty( Gateways::topupAllowed() ) ) {
 			echo '<p>' . esc_html__( 'Wallet top-up is not available right now: no payment method is enabled for it.', 'dr-wallet' ) . '</p>';
 			return;
 		}
@@ -186,7 +186,7 @@ class Topup {
 		}
 		$currency = isset( $_POST['currency'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_POST['currency'] ) ) ) : '';
 		$rawAmt   = isset( $_POST['amount'] ) ? sanitize_text_field( wp_unslash( $_POST['amount'] ) ) : '';
-		if ( empty( Settings::topup_gateways() ) ) { // Nothing could pay the order: do not create it.
+		if ( empty( Gateways::topupAllowed() ) ) { // Nothing could pay the order: do not create it.
 			wc_add_notice( __( 'Wallet top-up is not available right now: no payment method is enabled for it.', 'dr-wallet' ), 'error' );
 			return;
 		}
@@ -253,12 +253,12 @@ class Topup {
 
 	/** Offline gateways (nothing collected online). Filter `dr_wallet_offline_gateways`. */
 	public static function offlineGateways(): array {
-		return TopupPolicy::idList( apply_filters( 'dr_wallet_offline_gateways', TopupPolicy::OFFLINE ), TopupPolicy::OFFLINE );
+		return Gateways::offline();
 	}
 
 	/** Gateways whose `processing` status means an admin confirmed the money. Filter `dr_wallet_topup_processing_gateways`. */
 	public static function processingGateways(): array {
-		return TopupPolicy::idList( apply_filters( 'dr_wallet_topup_processing_gateways', TopupPolicy::PROCESSING_CONFIRMS ), TopupPolicy::PROCESSING_CONFIRMS );
+		return Gateways::processing();
 	}
 
 	/**

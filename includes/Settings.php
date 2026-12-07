@@ -30,6 +30,7 @@ final class Settings {
 			'dr_wallet_topup_min'               => '1',
 			'dr_wallet_topup_max'               => '100000',
 			'dr_wallet_topup_gateways'          => array(),
+			'dr_wallet_gateway_kinds'           => array(),
 			'dr_wallet_topup_allow_coupons'     => 0,
 			'dr_wallet_topup_gateway_charge'    => 0,
 			'dr_wallet_topup_fee_percent'       => '0',

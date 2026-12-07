@@ -2,6 +2,15 @@
 
 ## Unreleased - Feature switches
 
+- **Automatic payment-gateway detection** (feature `gateway_autodetect`, off by default). The plugin scans the gateways installed on the site (enabled or not) and sorts each into:
+  - *Online payment*: credited at payment complete / Completed; may pay for a gift.
+  - *Manual confirmation* (bank transfer, cheque, InstaPay...): a top-up is also credited when an admin moves the order to Processing.
+  - *Cash on delivery*: never credited at Processing, never offered for a gift.
+  - WooCommerce core gateways and any gateway class extending them are detected for sure; others are guessed from the id and title (English and Arabic words, the safer kind wins) and marked "guessed, please check". Until the admin confirms a guess in the new **Payment gateways** card, it is treated like cash on delivery for money decisions (no Processing credit, no gift). Admin choices are kept even if a gateway plugin is removed.
+  - With the switch off, nothing changes (bacs / cheque / cod as before). The three filters still apply on top of the detected lists.
+- **Online gateways for top-up automatically** (feature `topup_gateways_auto`, off by default, needs detection): every enabled online gateway is offered for top-up in addition to the ticked ones.
+- Arabic strings for both switches and the Payment gateways card.
+
 - **Gateway ids are no longer hard-coded.** Sites with other payment plugins set their own lists through filters (arrays of gateway ids; anything that is not an array keeps the default; `dr_wallet` is dropped from the two top-up lists but kept in the gift deny-list):
   - `dr_wallet_offline_gateways` (default `bacs`, `cheque`, `cod`): marked "offline" on the top-up settings screen; the warning now names the selected offline gateways and the ones credited at Processing (new translated string).
   - `dr_wallet_topup_processing_gateways` (default `bacs`, `cheque`): a top-up paid with these is credited when an admin moves the order to Processing. Every gateway is still credited at payment complete and at Completed.

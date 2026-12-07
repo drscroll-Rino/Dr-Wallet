@@ -21,6 +21,8 @@ use DrWallet\Rules\RuleTypes;
 use DrWallet\Scope;
 use DrWallet\Settings;
 use DrWallet\ActionSettings;
+use DrWallet\GatewayKinds;
+use DrWallet\Gateways;
 use DrWallet\Topup;
 use DrWallet\TopupPolicy;
 use DrWallet\SettingsValidator;
@@ -228,6 +230,10 @@ class Admin {
 			/* translators: %s: list of unknown user ids/logins. */
 			return sprintf( __( 'Unknown users: %s', 'dr-wallet' ), substr( $msg, 15 ) );
 		}
+		if ( 0 === strpos( $msg, 'Unknown payment gateway or kind: ' ) ) {
+			/* translators: %s: list of gateway ids. */
+			return sprintf( __( 'Unknown payment gateway or kind: %s', 'dr-wallet' ), substr( $msg, strlen( 'Unknown payment gateway or kind: ' ) ) );
+		}
 		if ( 0 === strpos( $msg, 'Unknown or not allowed payment gateways: ' ) ) {
 			/* translators: %s: list of gateway ids. */
 			return sprintf( __( 'Unknown or not allowed payment gateways: %s', 'dr-wallet' ), substr( $msg, strlen( 'Unknown or not allowed payment gateways: ' ) ) );
@@ -282,6 +288,55 @@ class Admin {
 	}
 
 	/** @return array<string,string> Payment gateway id => title, every gateway WooCommerce knows (enabled or not). */
+	/**
+	 * Payment gateways found on this site, the detected kind and the admin's choice.
+	 *
+	 * @param callable   $row Row renderer.
+	 * @param array|null $old Rejected input when the form is shown again.
+	 */
+	private function gateways_card( callable $row, ?array $old ): void {
+		$labels = array(
+			GatewayKinds::ONLINE => __( 'Online payment', 'dr-wallet' ),
+			GatewayKinds::MANUAL => __( 'Manual confirmation (bank transfer, cheque)', 'dr-wallet' ),
+			GatewayKinds::CASH   => __( 'Cash on delivery', 'dr-wallet' ),
+		);
+		$scan  = Gateways::scan();
+		$over  = Gateways::overrides();
+		$posted = null !== $old && isset( $old['gateway_kinds'] ) && is_array( $old['gateway_kinds'] ) ? $old['gateway_kinds'] : null;
+		$rows  = array();
+		$first = true;
+		foreach ( $scan as $id => $g ) {
+			$rows[ $id ] = $g + array( 'installed' => true );
+		}
+		foreach ( $over as $id => $kind ) { // Choices for gateways no longer installed stay visible (and saved).
+			if ( ! isset( $rows[ $id ] ) ) {
+				$rows[ $id ] = array( 'title' => $id, 'enabled' => false, 'kind' => $kind, 'sure' => false, 'installed' => false );
+			}
+		}
+		echo '<div class="drw-card"><h2>' . esc_html__( 'Payment gateways', 'dr-wallet' ) . '</h2>';
+		echo '<input type="hidden" name="gateway_kinds_form" value="1" />';
+		echo '<p class="description">' . esc_html__( 'Found on this site. Used only when "Detect payment gateways automatically" is on. A guess is treated like cash on delivery (no credit at Processing, never offered for a gift) until you choose its kind here.', 'dr-wallet' ) . '</p>';
+		if ( empty( $rows ) ) {
+			echo '<p><em>' . esc_html__( 'No payment gateways found.', 'dr-wallet' ) . '</em></p></div>';
+			return;
+		}
+		foreach ( $rows as $id => $g ) {
+			$id     = (string) $id;
+			$chosen = null !== $posted ? ( isset( $posted[ $id ] ) && is_scalar( $posted[ $id ] ) ? (string) $posted[ $id ] : GatewayKinds::AUTO ) : ( isset( $over[ $id ] ) ? $over[ $id ] : GatewayKinds::AUTO );
+			$state  = ! $g['installed'] ? __( 'not installed', 'dr-wallet' ) : ( $g['enabled'] ? __( 'Enabled', 'dr-wallet' ) : __( 'Disabled', 'dr-wallet' ) );
+			$guess  = $g['installed'] ? $labels[ $g['kind'] ] . ( $g['sure'] ? '' : ' - ' . __( 'guessed, please check', 'dr-wallet' ) ) : '-';
+			/* translators: %s: detected gateway kind. */
+			$sel = '<select name="gateway_kinds[' . esc_attr( $id ) . ']"><option value="auto"' . selected( $chosen, GatewayKinds::AUTO, false ) . '>' . esc_html( sprintf( __( 'Automatic: %s', 'dr-wallet' ), $guess ) ) . '</option>';
+			foreach ( $labels as $k => $label ) {
+				$sel .= '<option value="' . esc_attr( $k ) . '"' . selected( $chosen, $k, false ) . '>' . esc_html( $label ) . '</option>';
+			}
+			$sel .= '</select>';
+			$row( $g['title'] . ' (' . $id . ') - ' . $state, $first ? 'gateway_kinds' : 'gateway_kinds_' . $id, $sel ); // The error shows once.
+			$first = false;
+		}
+		echo '</div>';
+	}
+
 	private function gateway_list(): array {
 		$out = array();
 		if ( function_exists( 'WC' ) && WC() && WC()->payment_gateways() ) {
@@ -684,6 +739,8 @@ class Admin {
 		$row( __( 'Gateway charge fixed amount', 'dr-wallet' ), 'topup_fee_fixed', $text( 'topup_fee_fixed' ), __( 'Same number in every currency.', 'dr-wallet' ) );
 		echo '</div>';
 
+		$this->gateways_card( $row, $old );
+
 		$this->actions_card( $row, $text, $v, $e, $flag );
 
 		$info = Settings::rate_info();
@@ -781,6 +838,8 @@ class Admin {
 				$f( 'topup', __( 'Customer top-up', 'dr-wallet' ), __( 'The My Account top-up page (also needs the top-up gate below).', 'dr-wallet' ) ),
 				$f( 'topup_gateway_charge', __( 'Gateway charge', 'dr-wallet' ), __( 'Add a gateway charge line to top-up orders (percentage and fixed amount below).', 'dr-wallet' ) ),
 				$f( 'topup_coupons', __( 'Coupons on top-up', 'dr-wallet' ), __( 'Off: coupons and codes are refused on top-ups. On: the wallet is credited the full amount entered.', 'dr-wallet' ) ),
+				$f( 'gateway_autodetect', __( 'Detect payment gateways automatically', 'dr-wallet' ), __( 'Scan the payment gateways installed on this site and sort them into online payment, manual confirmation and cash on delivery. Check the result in "Payment gateways" below.', 'dr-wallet' ) ),
+				$f( 'topup_gateways_auto', __( 'Online gateways for top-up automatically', 'dr-wallet' ), __( 'Offer every enabled online gateway for top-up, in addition to the ticked ones (needs automatic gateway detection).', 'dr-wallet' ) ),
 			),
 			__( 'Codes', 'dr-wallet' )          => array(
 				$f( 'codes', __( 'Codes (master switch)', 'dr-wallet' ), __( 'Redeem page, cart discount codes and gift cards. Off keeps existing codes but stops all use.', 'dr-wallet' ) ),

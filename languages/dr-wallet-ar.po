@@ -2748,3 +2748,46 @@ msgstr "وصلك كود هدية لعبة"
 
 msgid "Your gift code: %s"
 msgstr "كود الهدية: %s"
+
+#. translators: %s: list of gateway ids.
+#, php-format
+msgid "Unknown payment gateway or kind: %s"
+msgstr "نوع أو بوابة دفع غير معروفة: %s"
+
+msgid "Detect payment gateways automatically"
+msgstr "اكتشاف بوابات الدفع تلقائيًا"
+
+msgid "Scan the payment gateways installed on this site and sort them into online payment, manual confirmation and cash on delivery. Check the result in \"Payment gateways\" below."
+msgstr "فحص بوابات الدفع المثبتة على هذا الموقع وتصنيفها إلى دفع إلكتروني وتأكيد يدوي ودفع عند الاستلام. راجع النتيجة في قسم \"بوابات الدفع\" بالأسفل."
+
+msgid "Online gateways for top-up automatically"
+msgstr "البوابات الإلكترونية لشحن المحفظة تلقائيًا"
+
+msgid "Offer every enabled online gateway for top-up, in addition to the ticked ones (needs automatic gateway detection)."
+msgstr "عرض كل بوابة دفع إلكترونية مفعّلة لشحن المحفظة، بالإضافة إلى البوابات المحددة (يتطلب الاكتشاف التلقائي للبوابات)."
+
+msgid "Online payment"
+msgstr "دفع إلكتروني"
+
+msgid "Manual confirmation (bank transfer, cheque)"
+msgstr "تأكيد يدوي (تحويل بنكي، شيك)"
+
+msgid "Cash on delivery"
+msgstr "الدفع عند الاستلام"
+
+msgid "Payment gateways"
+msgstr "بوابات الدفع"
+
+msgid "Found on this site. Used only when \"Detect payment gateways automatically\" is on. A guess is treated like cash on delivery (no credit at Processing, never offered for a gift) until you choose its kind here."
+msgstr "البوابات الموجودة على هذا الموقع. تُستخدم فقط عند تشغيل \"اكتشاف بوابات الدفع تلقائيًا\". التصنيف المُخمَّن يُعامل معاملة الدفع عند الاستلام (لا إضافة رصيد عند قيد المعالجة، ولا تُعرض للهدايا) حتى تختار نوعها هنا."
+
+msgid "not installed"
+msgstr "غير مثبتة"
+
+msgid "guessed, please check"
+msgstr "تخمين، برجاء المراجعة"
+
+#. translators: %s: detected gateway kind.
+#, php-format
+msgid "Automatic: %s"
+msgstr "تلقائي: %s"

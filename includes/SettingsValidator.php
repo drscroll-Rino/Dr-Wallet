@@ -229,6 +229,16 @@ final class SettingsValidator {
 		}
 		$v['dr_wallet_topup_fee_fixed'] = $fixed->toPlainString() ?: '0';
 
+		// Payment gateway kinds (admin choices over automatic detection): only when the card was posted.
+		if ( array_key_exists( 'gateway_kinds_form', $in ) ) {
+			$gk = GatewayKinds::cleanOverrides( isset( $in['gateway_kinds'] ) ? $in['gateway_kinds'] : array() );
+			if ( ! empty( $gk['bad'] ) ) {
+				$err['gateway_kinds'] = 'Unknown payment gateway or kind: ' . implode( ', ', $gk['bad'] );
+			} else {
+				$v['dr_wallet_gateway_kinds'] = $gk['values'];
+			}
+		}
+
 		// Wallet action switches (Features panel): absent = off, anything other than 0/1/empty is an error.
 		foreach ( array( 'act_signup', 'act_review', 'act_visit', 'act_referral', 'act_sell' ) as $sw ) {
 			if ( array_key_exists( $sw, $in ) && ( ! is_scalar( $in[ $sw ] ) || ! in_array( (string) $in[ $sw ], array( '', '0', '1' ), true ) ) ) {
