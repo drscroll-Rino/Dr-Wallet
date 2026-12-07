@@ -2407,3 +2407,120 @@ msgstr "أضف سطرًا آخر"
 
 msgid "Pick a product or a variation, its quantity and unit price. Categories are read from the real product."
 msgstr "اختر منتجًا أو اختلافًا وكميته وسعر الوحدة. التصنيفات تُقرأ من المنتج الحقيقي."
+
+msgid "%d code(s) changed."
+msgstr "تم تغيير %d كود."
+
+msgid "A gift card has no value to change."
+msgstr "كارت الهدية ليس له قيمة لتغييرها."
+
+msgid "Accept this code only in the mobile app. The website refuses it."
+msgstr "اقبل هذا الكود في تطبيق الموبايل فقط. الموقع يرفضه."
+
+msgid "Apply to selected"
+msgstr "تطبيق على المحدد"
+
+msgid "Balance by expiry"
+msgstr "الرصيد حسب تاريخ الانتهاء"
+
+msgid "Could not send the request. Please try again."
+msgstr "تعذر إرسال الطلب. حاول مرة أخرى."
+
+msgid "Credit"
+msgstr "إضافة"
+
+msgid "Customers allowed to withdraw"
+msgstr "العملاء المسموح لهم بالسحب"
+
+msgid "Debit"
+msgstr "خصم"
+
+msgid "Disable selected"
+msgstr "تعطيل المحدد"
+
+msgid "Enable selected"
+msgstr "تفعيل المحدد"
+
+msgid "Enter a currency and an amount."
+msgstr "أدخل العملة والمبلغ."
+
+msgid "Enter a valid amount."
+msgstr "أدخل مبلغًا صحيحًا."
+
+msgid "Let customers request a withdrawal (only the customers chosen in the withdrawal gate below)."
+msgstr "السماح للعملاء بطلب السحب (فقط العملاء المختارون في بوابة السحب أدناه)."
+
+msgid "Minimum: %s. The amount is held until the store reviews the request."
+msgstr "الحد الأدنى: %s. يتم حجز المبلغ لحين مراجعة الطلب."
+
+msgid "Mobile app only"
+msgstr "تطبيق الموبايل فقط"
+
+msgid "My Account > My wallet: balances with expiry dates, transactions, withdrawal requests."
+msgstr "حسابي > محفظتي: الأرصدة مع تواريخ الانتهاء والحركات وطلبات السحب."
+
+msgid "My wallet"
+msgstr "محفظتي"
+
+msgid "My wallet page"
+msgstr "صفحة محفظتي"
+
+msgid "My withdrawal requests"
+msgstr "طلبات السحب الخاصة بي"
+
+msgid "Name (for you)"
+msgstr "الاسم (للاستخدام الداخلي)"
+
+msgid "Name (for you, shown in the list)"
+msgstr "الاسم (للاستخدام الداخلي، يظهر في القائمة)"
+
+msgid "Never shown to customers."
+msgstr "لا يظهر للعملاء أبدًا."
+
+msgid "Not enough balance for this withdrawal."
+msgstr "الرصيد غير كافٍ لهذا السحب."
+
+msgid "Off for everyone until you choose. Needs the \"Withdrawals\" feature switch above too."
+msgstr "مغلق للجميع حتى تختار. يحتاج أيضًا مفتاح ميزة \"السحب\" أعلاه."
+
+msgid "Redeem wallet codes for a customer (mobile app)"
+msgstr "استبدال أكواد المحفظة لعميل (تطبيق الموبايل)"
+
+msgid "Request a withdrawal"
+msgstr "طلب سحب"
+
+msgid "Request withdrawal"
+msgstr "إرسال طلب السحب"
+
+msgid "The code has been used, so its value cannot change."
+msgstr "تم استخدام الكود، لذلك لا يمكن تغيير قيمته."
+
+msgid "The code itself is not stored and cannot be shown again. Type and currency cannot be changed; the value only before the first use."
+msgstr "الكود نفسه غير مخزَّن ولا يمكن عرضه مرة أخرى. لا يمكن تغيير النوع والعملة؛ ويمكن تغيير القيمة قبل أول استخدام فقط."
+
+msgid "The value cannot change: the code has been used."
+msgstr "لا يمكن تغيير القيمة: تم استخدام الكود."
+
+msgid "The wallet page is not available."
+msgstr "صفحة المحفظة غير متاحة."
+
+msgid "User ids, logins or emails, separated by commas, when the mode is \"Selected customers only\"."
+msgstr "أرقام المستخدمين أو أسماء الدخول أو البريد، مفصولة بفواصل، عندما يكون الوضع \"العملاء المختارون فقط\"."
+
+msgid "Uses: %1$d. Customers: %2$d. Total amount: %3$s."
+msgstr "الاستخدامات: %1$d. العملاء: %2$d. إجمالي المبلغ: %3$s."
+
+msgid "Value (only before the first use)"
+msgstr "القيمة (قبل أول استخدام فقط)"
+
+msgid "Who can request a withdrawal"
+msgstr "مين يقدر يطلب سحب"
+
+msgid "Withdrawals are not available for your account."
+msgstr "السحب غير متاح لحسابك."
+
+msgid "You have no balance to withdraw."
+msgstr "ليس لديك رصيد للسحب."
+
+msgid "Your withdrawal request was sent. The amount is held until it is reviewed."
+msgstr "تم إرسال طلب السحب. المبلغ محجوز لحين مراجعته."

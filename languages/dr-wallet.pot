@@ -2433,3 +2433,120 @@ msgstr ""
 
 msgid "Pick a product or a variation, its quantity and unit price. Categories are read from the real product."
 msgstr ""
+
+msgid "%d code(s) changed."
+msgstr ""
+
+msgid "A gift card has no value to change."
+msgstr ""
+
+msgid "Accept this code only in the mobile app. The website refuses it."
+msgstr ""
+
+msgid "Apply to selected"
+msgstr ""
+
+msgid "Balance by expiry"
+msgstr ""
+
+msgid "Could not send the request. Please try again."
+msgstr ""
+
+msgid "Credit"
+msgstr ""
+
+msgid "Customers allowed to withdraw"
+msgstr ""
+
+msgid "Debit"
+msgstr ""
+
+msgid "Disable selected"
+msgstr ""
+
+msgid "Enable selected"
+msgstr ""
+
+msgid "Enter a currency and an amount."
+msgstr ""
+
+msgid "Enter a valid amount."
+msgstr ""
+
+msgid "Let customers request a withdrawal (only the customers chosen in the withdrawal gate below)."
+msgstr ""
+
+msgid "Minimum: %s. The amount is held until the store reviews the request."
+msgstr ""
+
+msgid "Mobile app only"
+msgstr ""
+
+msgid "My Account > My wallet: balances with expiry dates, transactions, withdrawal requests."
+msgstr ""
+
+msgid "My wallet"
+msgstr ""
+
+msgid "My wallet page"
+msgstr ""
+
+msgid "My withdrawal requests"
+msgstr ""
+
+msgid "Name (for you)"
+msgstr ""
+
+msgid "Name (for you, shown in the list)"
+msgstr ""
+
+msgid "Never shown to customers."
+msgstr ""
+
+msgid "Not enough balance for this withdrawal."
+msgstr ""
+
+msgid "Off for everyone until you choose. Needs the \"Withdrawals\" feature switch above too."
+msgstr ""
+
+msgid "Redeem wallet codes for a customer (mobile app)"
+msgstr ""
+
+msgid "Request a withdrawal"
+msgstr ""
+
+msgid "Request withdrawal"
+msgstr ""
+
+msgid "The code has been used, so its value cannot change."
+msgstr ""
+
+msgid "The code itself is not stored and cannot be shown again. Type and currency cannot be changed; the value only before the first use."
+msgstr ""
+
+msgid "The value cannot change: the code has been used."
+msgstr ""
+
+msgid "The wallet page is not available."
+msgstr ""
+
+msgid "User ids, logins or emails, separated by commas, when the mode is \"Selected customers only\"."
+msgstr ""
+
+msgid "Uses: %1$d. Customers: %2$d. Total amount: %3$s."
+msgstr ""
+
+msgid "Value (only before the first use)"
+msgstr ""
+
+msgid "Who can request a withdrawal"
+msgstr ""
+
+msgid "Withdrawals are not available for your account."
+msgstr ""
+
+msgid "You have no balance to withdraw."
+msgstr ""
+
+msgid "Your withdrawal request was sent. The amount is held until it is reviewed."
+msgstr ""
