@@ -2783,7 +2783,7 @@ msgstr ""
 msgid "Detect payment gateways automatically"
 msgstr ""
 
-msgid "Scan the payment gateways installed on this site and sort them into online payment, manual confirmation and cash on delivery. Check the result in \"Payment gateways\" below."
+msgid "Scan the payment gateways installed on this site and sort them into online payment, manual confirmation and cash on delivery. Check the result in \"Payment gateways\" below: a gateway that is only guessed is not offered for a gift until you confirm it."
 msgstr ""
 
 msgid "Online gateways for top-up automatically"

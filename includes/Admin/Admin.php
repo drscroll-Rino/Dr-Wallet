@@ -848,7 +848,7 @@ class Admin {
 				$f( 'topup', __( 'Customer top-up', 'dr-wallet' ), __( 'The My Account top-up page (also needs the top-up gate below).', 'dr-wallet' ) ),
 				$f( 'topup_gateway_charge', __( 'Gateway charge', 'dr-wallet' ), __( 'Add a gateway charge line to top-up orders (percentage and fixed amount below).', 'dr-wallet' ) ),
 				$f( 'topup_coupons', __( 'Coupons on top-up', 'dr-wallet' ), __( 'Off: coupons and codes are refused on top-ups. On: the wallet is credited the full amount entered.', 'dr-wallet' ) ),
-				$f( 'gateway_autodetect', __( 'Detect payment gateways automatically', 'dr-wallet' ), __( 'Scan the payment gateways installed on this site and sort them into online payment, manual confirmation and cash on delivery. Check the result in "Payment gateways" below.', 'dr-wallet' ) ),
+				$f( 'gateway_autodetect', __( 'Detect payment gateways automatically', 'dr-wallet' ), __( 'Scan the payment gateways installed on this site and sort them into online payment, manual confirmation and cash on delivery. Check the result in "Payment gateways" below: a gateway that is only guessed is not offered for a gift until you confirm it.', 'dr-wallet' ) ),
 				$f( 'topup_gateways_auto', __( 'Online gateways for top-up automatically', 'dr-wallet' ), __( 'Offer every enabled gateway you confirmed as online payment for top-up, in addition to the ticked ones (needs automatic gateway detection).', 'dr-wallet' ) ),
 			),
 			__( 'Codes', 'dr-wallet' )          => array(

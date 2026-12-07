@@ -2757,8 +2757,8 @@ msgstr "نوع أو بوابة دفع غير معروفة: %s"
 msgid "Detect payment gateways automatically"
 msgstr "اكتشاف بوابات الدفع تلقائيًا"
 
-msgid "Scan the payment gateways installed on this site and sort them into online payment, manual confirmation and cash on delivery. Check the result in \"Payment gateways\" below."
-msgstr "فحص بوابات الدفع المثبتة على هذا الموقع وتصنيفها إلى دفع إلكتروني وتأكيد يدوي ودفع عند الاستلام. راجع النتيجة في قسم \"بوابات الدفع\" بالأسفل."
+msgid "Scan the payment gateways installed on this site and sort them into online payment, manual confirmation and cash on delivery. Check the result in \"Payment gateways\" below: a gateway that is only guessed is not offered for a gift until you confirm it."
+msgstr "فحص بوابات الدفع المثبتة على هذا الموقع وتصنيفها إلى دفع إلكتروني وتأكيد يدوي ودفع عند الاستلام. راجع النتيجة في قسم \"بوابات الدفع\" بالأسفل: البوابة المُخمَّن نوعها لا تُعرض للهدايا حتى تؤكدها."
 
 msgid "Online gateways for top-up automatically"
 msgstr "البوابات الإلكترونية لشحن المحفظة تلقائيًا"
