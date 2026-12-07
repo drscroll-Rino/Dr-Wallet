@@ -1256,6 +1256,11 @@ class Admin {
 		if ( ! empty( $res['errors'] ) ) {
 			set_transient( 'dr_wallet_form_' . get_current_user_id(), array( 'input' => $in, 'errors' => $res['errors'] ), 300 );
 			$this->flash( 'error', __( 'Settings were NOT saved. Please fix the highlighted fields.', 'dr-wallet' ) );
+			foreach ( $res['errors'] as $k => $msg ) {
+				if ( 0 === strpos( (string) $k, 'features_' ) ) { // The switches panel has no place for a message: say it here.
+					$this->flash( 'error', $this->tr( (string) $msg ) );
+				}
+			}
 			$this->redirect( 'settings' );
 		}
 		if ( isset( $res['values']['dr_wallet_rule_types'] ) && $res['values']['dr_wallet_rule_types'] !== RuleTypes::enabledMap() ) {
