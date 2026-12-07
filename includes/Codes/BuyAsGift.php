@@ -576,6 +576,7 @@ final class BuyAsGift {
 	/** Gift order not issued yet, in a status where money can still arrive. */
 	private static function canConfirm( $order ): bool {
 		return self::payLater()
+			&& (int) $order->get_user_id() > 0 // A guest order never gets a gift.
 			&& '' === (string) $order->get_meta( self::ORDER_ISSUED )
 			&& in_array( $order->get_status(), array( 'pending', 'on-hold', 'processing', 'completed' ), true )
 			&& ! self::isRecipientOrder( $order )
@@ -616,7 +617,11 @@ final class BuyAsGift {
 
 	/** Order action: the admin received the money. An unpaid order moves to Processing (which issues); a paid one issues now. */
 	public function confirm_payment( $order ): void {
-		if ( ! $order instanceof \WC_Order || ! current_user_can( 'edit_shop_orders' ) || ! self::canConfirm( $order ) ) {
+		if ( ! $order instanceof \WC_Order || ! current_user_can( 'edit_shop_orders' ) ) {
+			return;
+		}
+		$order = wc_get_order( (int) $order->get_id() ); // Fresh copy: the same save may already have issued (status changed by hand).
+		if ( ! $order instanceof \WC_Order || ! self::canConfirm( $order ) ) {
 			return;
 		}
 		if ( (int) $order->get_meta( self::ORDER_CONFIRMED ) <= 0 ) {
@@ -634,9 +639,12 @@ final class BuyAsGift {
 		return GiftPolicy::keepUnpaid( (bool) $cancel, self::payLater(), self::hasGiftLines( $order ) );
 	}
 
-	/** Cash on delivery: a gift order stays Pending payment instead of Processing, until the admin confirms. */
+	/**
+	 * Cash on delivery: a gift order waits On hold (unpaid, awaiting the admin) instead of Processing. On hold, not
+	 * Pending: WooCommerce still sends the new-order emails and holds the stock, and the admin confirms by moving it on.
+	 */
 	public function cod_status( $status, $order = null ) {
-		return ( self::payLater() && self::hasGiftLines( $order ) ) ? 'pending' : $status;
+		return ( self::payLater() && self::hasGiftLines( $order ) ) ? 'on-hold' : $status;
 	}
 
 	/** Admin order screen, under each gift line: who it goes to (the account, when there is one). */

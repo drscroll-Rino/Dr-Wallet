@@ -2832,5 +2832,5 @@ msgstr "بريد مستلم الهدية (بدون حساب): %s"
 msgid "Gift orders wait for payment"
 msgstr "طلبات الهدايا تنتظر الدفع"
 
-msgid "Any payment method may pay for a gift. An order that is not paid online stays Pending payment, with the gift details written on it, and is never cancelled automatically. The gift is issued once you confirm the money: change the status to Processing by hand, or use the order action \"Buy as a gift: payment received, issue the gift\"."
-msgstr "يمكن دفع الهدية بأي وسيلة دفع. الطلب غير المدفوع إلكترونيًا يبقى في حالة بانتظار الدفع، ومكتوب عليه كل بيانات الهدية، ولا يُلغى تلقائيًا أبدًا. تُصدر الهدية بعد أن تؤكد استلام المبلغ: غيّر الحالة إلى قيد المعالجة يدويًا، أو استخدم إجراء الطلب \"شراء كهدية: تم استلام الدفع، أصدر الهدية\"."
+msgid "Any payment method may pay for a gift. An order that is not paid online waits unpaid (Pending payment, or On hold for cash on delivery), with the gift details written on it, and is never cancelled automatically. The gift is issued once you confirm the money: change the status to Processing by hand, or use the order action \"Buy as a gift: payment received, issue the gift\"."
+msgstr "يمكن دفع الهدية بأي وسيلة دفع. الطلب غير المدفوع إلكترونيًا يبقى غير مدفوع (بانتظار الدفع، أو قيد الانتظار للدفع عند الاستلام)، ومكتوب عليه كل بيانات الهدية، ولا يُلغى تلقائيًا أبدًا. تُصدر الهدية بعد أن تؤكد استلام المبلغ: غيّر الحالة إلى قيد المعالجة يدويًا، أو استخدم إجراء الطلب \"شراء كهدية: تم استلام الدفع، أصدر الهدية\"."

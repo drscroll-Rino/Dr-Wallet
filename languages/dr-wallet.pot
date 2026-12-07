@@ -2858,5 +2858,5 @@ msgstr ""
 msgid "Gift orders wait for payment"
 msgstr ""
 
-msgid "Any payment method may pay for a gift. An order that is not paid online stays Pending payment, with the gift details written on it, and is never cancelled automatically. The gift is issued once you confirm the money: change the status to Processing by hand, or use the order action \"Buy as a gift: payment received, issue the gift\"."
+msgid "Any payment method may pay for a gift. An order that is not paid online waits unpaid (Pending payment, or On hold for cash on delivery), with the gift details written on it, and is never cancelled automatically. The gift is issued once you confirm the money: change the status to Processing by hand, or use the order action \"Buy as a gift: payment received, issue the gift\"."
 msgstr ""

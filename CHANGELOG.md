@@ -4,10 +4,12 @@
 
 - **Gift orders wait for payment** (feature `gift_pay_later`, off by default, needs Buy as a gift):
   - Any payment method may pay for a gift (cash on delivery and manual methods are no longer removed from gift checkout).
-  - A gift order that is not paid stays **Pending payment** in the buyer's account: cash on delivery gift orders are created as Pending payment instead of Processing, and WooCommerce's "cancel unpaid orders" job leaves gift orders alone.
+  - A gift order that is not paid stays unpaid in the buyer's account: an online payment that did not go through stays **Pending payment**; a cash on delivery gift order is created **On hold** instead of Processing (On hold, not Pending, so WooCommerce still sends the new-order emails and holds the stock). WooCommerce's "cancel unpaid orders" job leaves gift orders alone.
   - Every gift line shows a visible "Gift" row (buyer's order page, admin order screen, order emails): "Code shown to you" or "Sent to: <what the buyer typed>". The admin screen also shows the recipient account (id, name, email) or "email (no account)".
   - The gift is issued once the admin confirms the money: change the status to Processing (or Completed) **by hand** (order screen or bulk edit), or use the new order action "Buy as a gift: payment received, issue the gift" (an unpaid order is moved to Processing, which issues). The confirming admin is noted on the order. Then the flow continues as before: code shown to the buyer, or sent to the other customer.
   - Orders paid online (payment complete) are still issued automatically. A gateway that collects nothing never issues by itself: the order gets a note "waiting for you to confirm the payment".
+  - The confirm action is offered only for orders with a registered buyer, and always works on a fresh copy of the order.
+  - Not verified against WooCommerce source (unavailable offline): the hooks `woocommerce_order_edit_status`, `woocommerce_cod_process_payment_order_status`, `woocommerce_cancel_unpaid_order`, `woocommerce_after_order_itemmeta`, and whether REST status changes count as manual.
   - Switch off: unchanged behaviour.
 
 - **Automatic payment-gateway detection** (feature `gateway_autodetect`, off by default). The plugin scans the gateways installed on the site (enabled or not) and sorts each into:
