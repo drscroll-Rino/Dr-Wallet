@@ -325,7 +325,7 @@ final class BuyAsGift {
 			if ( null !== $plain ) {
 				echo '<section class="dr-wallet-gift-codes"><h2>' . esc_html__( 'Your gift code', 'dr-wallet' ) . '</h2>';
 				echo '<p><code>' . esc_html( $plain ) . '</code></p>';
-				echo '<p>' . esc_html__( 'Give this code to the person who will play. It works once, on the Redeem Code page. It stays here until it is used.', 'dr-wallet' ) . '</p></section>';
+				echo '<p>' . esc_html__( 'Give this code to the person who will receive the gift. It works once, on the Redeem Code page. It stays here until it is used.', 'dr-wallet' ) . '</p></section>';
 			}
 		}
 		if ( count( $keep ) !== count( $list ) ) {

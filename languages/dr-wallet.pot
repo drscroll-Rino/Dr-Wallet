@@ -2658,3 +2658,12 @@ msgstr ""
 
 msgid "Your order #%1$s is now processing, and we are working on it. We will send you the delivery details on this order."
 msgstr ""
+
+msgid "Gift code redeemed by the customer."
+msgstr ""
+
+msgid "Give this code to the person who will receive the gift. It works once, on the Redeem Code page. It stays here until it is used."
+msgstr ""
+
+msgid "Your code was accepted. Your order is being processed."
+msgstr ""

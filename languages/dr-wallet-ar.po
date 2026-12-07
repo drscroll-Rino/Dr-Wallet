@@ -2632,3 +2632,12 @@ msgstr "تقدر تتابعه من حسابك: %1$s"
 
 msgid "Your order #%1$s is now processing, and we are working on it. We will send you the delivery details on this order."
 msgstr "طلبك #%1$s قيد المعالجة الآن، ونحن نعمل عليه. هنبعتلك تفاصيل التسليم على نفس الطلب."
+
+msgid "Gift code redeemed by the customer."
+msgstr "تم استبدال كود الهدية من العميل."
+
+msgid "Give this code to the person who will receive the gift. It works once, on the Redeem Code page. It stays here until it is used."
+msgstr "أعطِ هذا الكود للشخص الذي سيستلم الهدية. يعمل مرة واحدة من صفحة استبدال الكود. يظل معروضًا هنا حتى يُستخدم."
+
+msgid "Your code was accepted. Your order is being processed."
+msgstr "تم قبول الكود. طلبك قيد المعالجة."

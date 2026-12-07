@@ -456,14 +456,6 @@ class CodesTest extends TestCase {
 		}
 	}
 
-	public function test_gift_details_validation() {
-		$ok = GiftCardFlow::validateDetails( array( 'billing_first_name' => 'A', 'billing_last_name' => 'B', 'billing_phone' => '+20 100 123 4567', 'game_account' => 'player#1' ) );
-		$this->assertTrue( $ok['complete'] );
-		$bad = GiftCardFlow::validateDetails( array( 'billing_first_name' => ' ', 'billing_last_name' => 'B', 'billing_phone' => 'abc', 'game_account' => '' ) );
-		$this->assertFalse( $bad['complete'] );
-		$this->assertSame( array( 'billing_first_name', 'billing_phone', 'game_account' ), $bad['missing'] );
-	}
-
 	/* ---- DiscountMath ---- */
 
 	private function lines(): array {

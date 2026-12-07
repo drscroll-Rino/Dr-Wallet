@@ -20,7 +20,6 @@ use DrWallet\Util;
 class Redeem {
 
 	const ENDPOINT      = 'dr-wallet-redeem';
-	const GIFT_ENDPOINT = 'dr-wallet-gift';
 	const ACTION        = 'dr_wallet_redeem';
 	const NONCE         = 'dr_wallet_redeem_nonce';
 	const GIFT_NONCE    = 'dr_wallet_gift_nonce';
@@ -33,7 +32,6 @@ class Redeem {
 	const META_RELEASED  = '_dr_wallet_code_released';
 	const META_GIFT      = '_dr_wallet_gift_code';
 	const META_GIFT_DONE = '_dr_wallet_gift_done';
-	const META_GAME      = '_dr_wallet_game_account';
 
 	/** Reasons that make a remembered code useless for good (the session forgets it). */
 	const PERMANENT = array( 'status', 'expired', 'used_up', 'locked', 'user_limit', 'type' );
@@ -50,9 +48,7 @@ class Redeem {
 		add_filter( 'query_vars', array( $this, 'query_vars' ), 0 );
 		add_filter( 'woocommerce_account_menu_items', array( $this, 'menu_item' ) );
 		add_action( 'woocommerce_account_' . self::ENDPOINT . '_endpoint', array( $this, 'render_redeem' ) );
-		add_action( 'woocommerce_account_' . self::GIFT_ENDPOINT . '_endpoint', array( $this, 'render_gift' ) );
 		add_action( 'template_redirect', array( $this, 'handle_redeem' ) );
-		add_action( 'template_redirect', array( $this, 'handle_gift' ) );
 		// Priority 10: before the Phase 1 wallet fee (20), so the wallet only covers what is left after the discount.
 		add_action( 'woocommerce_cart_calculate_fees', array( $this, 'apply_discount_fee' ), 10 );
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'attach_to_order' ), 10, 1 );
@@ -61,7 +57,7 @@ class Redeem {
 			add_action( 'woocommerce_order_status_' . $status, array( $this, 'release_for_order' ), 10, 1 );
 		}
 		add_filter( 'woocommerce_cancel_unpaid_order', array( $this, 'keep_gift_orders' ), 10, 2 );
-		// A gift order leaves `pending` only through handle_gift() (which consumes the code), never via a payment path.
+		// A gift order leaves `pending` only through handle_redeem() (which consumes the code), never via a payment path.
 		add_filter( 'woocommerce_valid_order_statuses_for_payment', array( $this, 'block_gift_payment' ), 99, 2 );
 		add_filter( 'woocommerce_valid_order_statuses_for_payment_complete', array( $this, 'block_gift_payment' ), 99, 2 );
 	}
@@ -81,7 +77,6 @@ class Redeem {
 
 	public function add_endpoints(): void {
 		add_rewrite_endpoint( self::ENDPOINT, EP_ROOT | EP_PAGES );
-		add_rewrite_endpoint( self::GIFT_ENDPOINT, EP_ROOT | EP_PAGES );
 		if ( '1' !== get_option( 'dr_wallet_rewrite_flushed_codes', '' ) ) {
 			flush_rewrite_rules( false ); // Once, so the new endpoints resolve without visiting Permalinks.
 			update_option( 'dr_wallet_rewrite_flushed_codes', '1' );
@@ -91,7 +86,6 @@ class Redeem {
 	/** @param array $vars Query vars. */
 	public function query_vars( $vars ) {
 		$vars[] = self::ENDPOINT;
-		$vars[] = self::GIFT_ENDPOINT;
 		return $vars;
 	}
 
@@ -151,16 +145,6 @@ class Redeem {
 		echo '<input type="hidden" name="dr_wallet_redeem_action" value="1" />';
 		echo '<p class="form-row"><label for="dr_wallet_code">' . esc_html__( 'Code', 'dr-wallet' ) . '</label> ';
 		echo '<input type="text" name="code" id="dr_wallet_code" autocomplete="off" maxlength="64" required /></p>';
-		echo '<p class="description">' . esc_html__( 'For a game code, also fill in your details below: the game order is created right away.', 'dr-wallet' ) . '</p>';
-		$fields = array(
-			'billing_first_name' => __( 'First name', 'dr-wallet' ),
-			'billing_last_name'  => __( 'Last name', 'dr-wallet' ),
-			'billing_phone'      => __( 'Phone', 'dr-wallet' ),
-			'game_account'       => __( 'Game account ID', 'dr-wallet' ),
-		);
-		foreach ( $fields as $name => $label ) {
-			printf( '<p class="form-row"><label for="drr_%1$s">%2$s</label> <input type="text" id="drr_%1$s" name="%1$s" autocomplete="off" /></p>', esc_attr( $name ), esc_html( $label ) );
-		}
 		echo '<p><button type="submit" class="button">' . esc_html__( 'Redeem', 'dr-wallet' ) . '</button></p></form>';
 		if ( function_exists( 'WC' ) && WC()->session && WC()->session->get( self::SESSION_CODE ) ) {
 			echo '<p>' . esc_html__( 'A discount code is saved for your next checkout.', 'dr-wallet' ) . '</p>';
@@ -225,19 +209,13 @@ class Redeem {
 					wc_add_notice( __( 'The discount code was saved. It is applied at checkout when your cart qualifies.', 'dr-wallet' ), 'success' );
 					break;
 				case 'gift_card_game':
-					$details = GiftCardFlow::validateDetails( $this->details_from_post() );
-					if ( ! $details['complete'] ) {
-						// Missing details: the code is NOT used and no order is created.
-						wc_add_notice( __( 'Enter your name, phone and game account ID to receive your game. The code was not used.', 'dr-wallet' ), 'error' );
-						return;
-					}
 					$orderId = $this->create_gift_order( $row, $uid );
 					$order   = wc_get_order( $orderId );
 					if ( ! $order ) {
 						throw new \RuntimeException( 'Gift order missing.' );
 					}
-					$this->finish_gift( $order, $details['clean'], (int) $row['id'] );
-					wc_add_notice( __( 'Your code was accepted. Your game order is being prepared.', 'dr-wallet' ), 'success' );
+					$this->finish_gift( $order, (int) $row['id'] );
+					wc_add_notice( __( 'Your code was accepted. Your order is being processed.', 'dr-wallet' ), 'success' );
 					wp_safe_redirect( $order->get_view_order_url() );
 					exit;
 				default:
@@ -448,6 +426,9 @@ class Redeem {
 		}
 		try {
 			$order->add_product( $product, 1 );
+			$order->set_billing_first_name( (string) get_user_meta( $uid, 'billing_first_name', true ) );
+			$order->set_billing_last_name( (string) get_user_meta( $uid, 'billing_last_name', true ) );
+			$order->set_billing_phone( (string) get_user_meta( $uid, 'billing_phone', true ) );
 			$order->update_meta_data( self::META_GIFT, (int) $code['id'] );
 			$order->calculate_totals( false );
 			$total = Money::fromNumeric( (string) $order->get_total() );
@@ -473,131 +454,17 @@ class Redeem {
 		return ( $order && $order->get_meta( self::META_GIFT ) ) ? false : $cancel;
 	}
 
-	/** @return \WC_Order|null The customer's own pending gift order. */
-	private function gift_order( int $orderId ) {
-		$order = $orderId > 0 ? wc_get_order( $orderId ) : null;
-		if ( ! $order || (int) $order->get_user_id() !== get_current_user_id() || ! $order->get_meta( self::META_GIFT ) ) {
-			return null;
-		}
-		return $order;
-	}
-
-	/** @param mixed $orderId Endpoint value (order id). */
-	public function render_gift( $orderId = 0 ): void {
-		if ( ! $this->allowed( 'gift_card_game' ) ) {
-			echo '<p>' . esc_html__( 'Gift cards are not available right now.', 'dr-wallet' ) . '</p>';
-			return;
-		}
-		$order = is_user_logged_in() ? $this->gift_order( absint( $orderId ) ) : null;
-		if ( ! $order ) {
-			echo '<p>' . esc_html__( 'Order not found.', 'dr-wallet' ) . '</p>';
-			return;
-		}
-		if ( 'pending' !== $order->get_status() ) {
-			echo '<p>' . esc_html__( 'Your details were received. We are preparing your order.', 'dr-wallet' ) . '</p>';
-			return;
-		}
-		echo '<p>' . esc_html__( 'Complete your details to receive your game. Your gift code is used only when you submit them.', 'dr-wallet' ) . '</p>';
-		echo '<form method="post" class="dr-wallet-gift-form">';
-		wp_nonce_field( 'dr_wallet_gift_' . $order->get_id(), self::GIFT_NONCE );
-		echo '<input type="hidden" name="dr_wallet_gift_action" value="1" /><input type="hidden" name="order_id" value="' . (int) $order->get_id() . '" />';
-		$fields = array(
-			'billing_first_name' => array( __( 'First name', 'dr-wallet' ), $order->get_billing_first_name() ),
-			'billing_last_name'  => array( __( 'Last name', 'dr-wallet' ), $order->get_billing_last_name() ),
-			'billing_phone'      => array( __( 'Phone', 'dr-wallet' ), $order->get_billing_phone() ),
-			'game_account'       => array( __( 'Game account ID', 'dr-wallet' ), (string) $order->get_meta( self::META_GAME ) ),
-		);
-		foreach ( $fields as $name => $f ) {
-			printf(
-				'<p class="form-row"><label for="drg_%1$s">%2$s</label> <input type="text" id="drg_%1$s" name="%1$s" value="%3$s" required /></p>',
-				esc_attr( $name ),
-				esc_html( $f[0] ),
-				esc_attr( $f[1] )
-			);
-		}
-		echo '<p><button type="submit" class="button">' . esc_html__( 'Submit details', 'dr-wallet' ) . '</button></p></form>';
-	}
-
-	/** The four detail fields from the redeem form (same names as the gift details page). */
-	private function details_from_post(): array {
-		return array(
-			'billing_first_name' => $this->post( 'billing_first_name' ),
-			'billing_last_name'  => $this->post( 'billing_last_name' ),
-			'billing_phone'      => $this->post( 'billing_phone' ),
-			'game_account'       => $this->post( 'game_account' ),
-		);
-	}
-
 	/**
-	 * Save the customer's details on a pending gift order, consume the code (once per order) and move the order on.
-	 * The code is consumed FIRST: a crash afterwards leaves a pending order that can be completed again.
-	 *
-	 * @param array $c Clean details from GiftCardFlow::validateDetails().
+	 * Consume the gift code (once per order) and move the order from pending to processing: the customer's order is
+	 * normal from here on. The code is consumed FIRST, so a crash afterwards leaves a pending order, never a free order.
 	 */
-	private function finish_gift( \WC_Order $order, array $c, int $codeId ): void {
-		$next = GiftCardFlow::nextStatus( true, $order->get_status() );
-		$order->set_billing_first_name( $c['billing_first_name'] );
-		$order->set_billing_last_name( $c['billing_last_name'] );
-		$order->set_billing_phone( $c['billing_phone'] );
-		$order->update_meta_data( self::META_GAME, $c['game_account'] );
-		$order->save();
+	private function finish_gift( \WC_Order $order, int $codeId ): void {
 		$this->svc->completeGift( $codeId, (int) $order->get_user_id(), (int) $order->get_id() );
+		$next = GiftCardFlow::nextStatus( true, $order->get_status() );
 		if ( $next !== $order->get_status() ) {
-			$order->update_status( $next, __( 'Gift card details completed by the customer.', 'dr-wallet' ) );
+			$order->update_status( $next, __( 'Gift code redeemed by the customer.', 'dr-wallet' ) );
 		}
 		$order->update_meta_data( self::META_GIFT_DONE, 'yes' );
 		$order->save();
-	}
-
-	public function handle_gift(): void {
-		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) || empty( $_POST['dr_wallet_gift_action'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			return;
-		}
-		if ( ! $this->allowed( 'gift_card_game' ) ) { // Off: the code is not consumed and the order is left as it is.
-			wc_add_notice( __( 'Gift cards are not available right now.', 'dr-wallet' ), 'error' );
-			return;
-		}
-		if ( ! is_user_logged_in() ) {
-			wc_add_notice( __( 'Please log in to continue.', 'dr-wallet' ), 'error' );
-			return;
-		}
-		$orderId = isset( $_POST['order_id'] ) ? absint( $_POST['order_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification -- the nonce action embeds the order id; verified next.
-		if ( ! wp_verify_nonce( $this->post( self::GIFT_NONCE ), 'dr_wallet_gift_' . $orderId ) ) {
-			wc_add_notice( __( 'Security check failed, please try again.', 'dr-wallet' ), 'error' );
-			return;
-		}
-		$order = $this->gift_order( $orderId );
-		if ( ! $order ) {
-			wc_add_notice( __( 'Order not found.', 'dr-wallet' ), 'error' );
-			return;
-		}
-		if ( 'pending' !== $order->get_status() ) {
-			// Already completed, or cancelled by the shop: never consume the code or rewrite details for it.
-			wc_add_notice( __( 'Your details were received. We are preparing your order.', 'dr-wallet' ), 'notice' );
-			return;
-		}
-		$check = GiftCardFlow::validateDetails(
-			array(
-				'billing_first_name' => $this->post( 'billing_first_name' ),
-				'billing_last_name'  => $this->post( 'billing_last_name' ),
-				'billing_phone'      => $this->post( 'billing_phone' ),
-				'game_account'       => $this->post( 'game_account' ),
-			)
-		);
-		if ( ! $check['complete'] ) {
-			wc_add_notice( __( 'Please fill in all the fields with valid values. Your order stays pending until then.', 'dr-wallet' ), 'error' );
-			return;
-		}
-		try {
-			$this->finish_gift( $order, $check['clean'], (int) $order->get_meta( self::META_GIFT ) );
-			wc_add_notice( __( 'Thank you. Your details were received.', 'dr-wallet' ), 'success' );
-			wp_safe_redirect( $order->get_view_order_url() );
-			exit;
-		} catch ( CodeRejected $e ) {
-			wc_add_notice( __( 'This gift code can no longer be used. Your order was not processed.', 'dr-wallet' ), 'error' );
-		} catch ( \Throwable $e ) {
-			error_log( 'Dr Wallet: gift completion failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
-			wc_add_notice( __( 'Could not save your details. Please try again.', 'dr-wallet' ), 'error' );
-		}
 	}
 }
