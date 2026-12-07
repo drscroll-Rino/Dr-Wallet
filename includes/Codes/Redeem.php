@@ -27,6 +27,7 @@ class Redeem {
 	const SESSION_CODE     = 'dr_wallet_code_id';
 	const SESSION_DISCOUNT = 'dr_wallet_code_discount';
 
+	const SESSION_HELD   = 'dr_wallet_code_order'; // Unpaid order of this customer holding the current code's use.
 	const META           = '_dr_wallet_code';
 	const META_APPLIED   = '_dr_wallet_code_applied';
 	const META_RELEASED  = '_dr_wallet_code_released';
@@ -327,7 +328,9 @@ class Redeem {
 		if ( ! WC()->session ) {
 			return 0;
 		}
-		foreach ( array( 'order_awaiting_payment', 'store_api_draft_order' ) as $key ) {
+		// Our own key first: WooCommerce replaces its keys (a Checkout block page load makes a new draft when the cart
+		// changed; emptying the cart clears order_awaiting_payment). holds_code_use() re-validates whatever is found.
+		foreach ( array( self::SESSION_HELD, 'order_awaiting_payment', 'store_api_draft_order' ) as $key ) {
 			$id    = absint( WC()->session->get( $key ) );
 			$order = $id > 0 ? wc_get_order( $id ) : null;
 			if ( $order && $this->holds_code_use( $order, $codeId, $uid ) ) {
@@ -417,6 +420,9 @@ class Redeem {
 			$this->svc->applyDiscount( (int) $d['code_id'], (int) $order->get_user_id(), (int) $orderId, Money::fromDecimalString( (string) $d['amount'] ), (string) $d['currency'] );
 			$order->update_meta_data( self::META_APPLIED, 'yes' );
 			$order->save();
+			if ( WC()->session ) {
+				WC()->session->set( self::SESSION_HELD, (int) $orderId ); // The order holding the use, until it is paid.
+			}
 			// The code stays in the session until the order is paid: a declined payment retried by the customer keeps
 			// the same discount, so the same order (already holding the use) is reused instead of a full-price one.
 		} catch ( \Throwable $e ) {
@@ -546,6 +552,7 @@ class Redeem {
 		if ( is_array( $used ) && isset( $used['code_id'] ) && $cur > 0 && (int) $used['code_id'] === $cur ) {
 			WC()->session->set( self::SESSION_CODE, null );
 			WC()->session->set( self::SESSION_DISCOUNT, null );
+			WC()->session->set( self::SESSION_HELD, null );
 		}
 	}
 
