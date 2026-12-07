@@ -103,12 +103,12 @@ class Redeem {
 		$new = array();
 		foreach ( $items as $k => $label ) {
 			if ( 'customer-logout' === $k ) {
-				$new[ self::ENDPOINT ] = __( 'Redeem a code', 'dr-wallet' );
+				$new[ self::ENDPOINT ] = __( 'Redeem Code', 'dr-wallet' );
 			}
 			$new[ $k ] = $label;
 		}
 		if ( ! isset( $new[ self::ENDPOINT ] ) ) {
-			$new[ self::ENDPOINT ] = __( 'Redeem a code', 'dr-wallet' );
+			$new[ self::ENDPOINT ] = __( 'Redeem Code', 'dr-wallet' );
 		}
 		return $new;
 	}
@@ -151,6 +151,16 @@ class Redeem {
 		echo '<input type="hidden" name="dr_wallet_redeem_action" value="1" />';
 		echo '<p class="form-row"><label for="dr_wallet_code">' . esc_html__( 'Code', 'dr-wallet' ) . '</label> ';
 		echo '<input type="text" name="code" id="dr_wallet_code" autocomplete="off" maxlength="64" required /></p>';
+		echo '<p class="description">' . esc_html__( 'For a game code, also fill in your details below: the game order is created right away.', 'dr-wallet' ) . '</p>';
+		$fields = array(
+			'billing_first_name' => __( 'First name', 'dr-wallet' ),
+			'billing_last_name'  => __( 'Last name', 'dr-wallet' ),
+			'billing_phone'      => __( 'Phone', 'dr-wallet' ),
+			'game_account'       => __( 'Game account ID', 'dr-wallet' ),
+		);
+		foreach ( $fields as $name => $label ) {
+			printf( '<p class="form-row"><label for="drr_%1$s">%2$s</label> <input type="text" id="drr_%1$s" name="%1$s" autocomplete="off" /></p>', esc_attr( $name ), esc_html( $label ) );
+		}
 		echo '<p><button type="submit" class="button">' . esc_html__( 'Redeem', 'dr-wallet' ) . '</button></p></form>';
 		if ( function_exists( 'WC' ) && WC()->session && WC()->session->get( self::SESSION_CODE ) ) {
 			echo '<p>' . esc_html__( 'A discount code is saved for your next checkout.', 'dr-wallet' ) . '</p>';
@@ -215,8 +225,20 @@ class Redeem {
 					wc_add_notice( __( 'The discount code was saved. It is applied at checkout when your cart qualifies.', 'dr-wallet' ), 'success' );
 					break;
 				case 'gift_card_game':
+					$details = GiftCardFlow::validateDetails( $this->details_from_post() );
+					if ( ! $details['complete'] ) {
+						// Missing details: the code is NOT used and no order is created.
+						wc_add_notice( __( 'Enter your name, phone and game account ID to receive your game. The code was not used.', 'dr-wallet' ), 'error' );
+						return;
+					}
 					$orderId = $this->create_gift_order( $row, $uid );
-					wp_safe_redirect( wc_get_endpoint_url( self::GIFT_ENDPOINT, $orderId, wc_get_page_permalink( 'myaccount' ) ) );
+					$order   = wc_get_order( $orderId );
+					if ( ! $order ) {
+						throw new \RuntimeException( 'Gift order missing.' );
+					}
+					$this->finish_gift( $order, $details['clean'], (int) $row['id'] );
+					wc_add_notice( __( 'Your code was accepted. Your game order is being prepared.', 'dr-wallet' ), 'success' );
+					wp_safe_redirect( $order->get_view_order_url() );
 					exit;
 				default:
 					$invalid();
@@ -496,6 +518,37 @@ class Redeem {
 		echo '<p><button type="submit" class="button">' . esc_html__( 'Submit details', 'dr-wallet' ) . '</button></p></form>';
 	}
 
+	/** The four detail fields from the redeem form (same names as the gift details page). */
+	private function details_from_post(): array {
+		return array(
+			'billing_first_name' => $this->post( 'billing_first_name' ),
+			'billing_last_name'  => $this->post( 'billing_last_name' ),
+			'billing_phone'      => $this->post( 'billing_phone' ),
+			'game_account'       => $this->post( 'game_account' ),
+		);
+	}
+
+	/**
+	 * Save the customer's details on a pending gift order, consume the code (once per order) and move the order on.
+	 * The code is consumed FIRST: a crash afterwards leaves a pending order that can be completed again.
+	 *
+	 * @param array $c Clean details from GiftCardFlow::validateDetails().
+	 */
+	private function finish_gift( \WC_Order $order, array $c, int $codeId ): void {
+		$next = GiftCardFlow::nextStatus( true, $order->get_status() );
+		$order->set_billing_first_name( $c['billing_first_name'] );
+		$order->set_billing_last_name( $c['billing_last_name'] );
+		$order->set_billing_phone( $c['billing_phone'] );
+		$order->update_meta_data( self::META_GAME, $c['game_account'] );
+		$order->save();
+		$this->svc->completeGift( $codeId, (int) $order->get_user_id(), (int) $order->get_id() );
+		if ( $next !== $order->get_status() ) {
+			$order->update_status( $next, __( 'Gift card details completed by the customer.', 'dr-wallet' ) );
+		}
+		$order->update_meta_data( self::META_GIFT_DONE, 'yes' );
+		$order->save();
+	}
+
 	public function handle_gift(): void {
 		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) || empty( $_POST['dr_wallet_gift_action'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return;
@@ -535,21 +588,8 @@ class Redeem {
 			wc_add_notice( __( 'Please fill in all the fields with valid values. Your order stays pending until then.', 'dr-wallet' ), 'error' );
 			return;
 		}
-		$next = GiftCardFlow::nextStatus( true, $order->get_status() );
 		try {
-			$c = $check['clean'];
-			$order->set_billing_first_name( $c['billing_first_name'] );
-			$order->set_billing_last_name( $c['billing_last_name'] );
-			$order->set_billing_phone( $c['billing_phone'] );
-			$order->update_meta_data( self::META_GAME, $c['game_account'] );
-			$order->save();
-			// Consume the code FIRST (idempotent per order): a crash afterwards leaves a pending order that can be re-submitted.
-			$this->svc->completeGift( (int) $order->get_meta( self::META_GIFT ), (int) $order->get_user_id(), (int) $order->get_id() );
-			if ( $next !== $order->get_status() ) {
-				$order->update_status( $next, __( 'Gift card details completed by the customer.', 'dr-wallet' ) );
-			}
-			$order->update_meta_data( self::META_GIFT_DONE, 'yes' );
-			$order->save();
+			$this->finish_gift( $order, $check['clean'], (int) $order->get_meta( self::META_GIFT ) );
 			wc_add_notice( __( 'Thank you. Your details were received.', 'dr-wallet' ), 'success' );
 			wp_safe_redirect( $order->get_view_order_url() );
 			exit;

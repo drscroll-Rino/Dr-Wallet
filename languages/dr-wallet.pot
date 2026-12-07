@@ -2550,3 +2550,75 @@ msgstr ""
 
 msgid "Your withdrawal request was sent. The amount is held until it is reviewed."
 msgstr ""
+
+msgid "A game gift for you from %s"
+msgstr ""
+
+msgid "A game option: the buyer gets a gift code to show, or sends it to a registered customer."
+msgstr ""
+
+msgid "Buy as a gift"
+msgstr ""
+
+msgid "Buy as a gift is not available for this product or your account."
+msgstr ""
+
+msgid "Buy as a gift: %d code(s) issued."
+msgstr ""
+
+msgid "Buy as a gift: the code could not be issued. Create one manually."
+msgstr ""
+
+msgid "Buy as a gift: the code was emailed to the registered customer."
+msgstr ""
+
+msgid "Buy as a gift: the recipient has no email on the account. The code was not sent."
+msgstr ""
+
+msgid "Choose another customer. You cannot send the gift to yourself."
+msgstr ""
+
+msgid "Code shown to you"
+msgstr ""
+
+msgid "Customer email or phone (the one on their account)"
+msgstr ""
+
+msgid "Enter your name, phone and game account ID to receive your game. The code was not used."
+msgstr ""
+
+msgid "For a game code, also fill in your details below: the game order is created right away."
+msgstr ""
+
+msgid "Give this code to the person who will play. It works once, on the Redeem Code page. It stays here until it is used."
+msgstr ""
+
+msgid "Redeem Code"
+msgstr ""
+
+msgid "Redeem it on the Redeem Code page of your account and enter your game account details:"
+msgstr ""
+
+msgid "Send it to a registered customer"
+msgstr ""
+
+msgid "Sent to a customer"
+msgstr ""
+
+msgid "Show me the code"
+msgstr ""
+
+msgid "Show the \"Buy as a gift\" option on this game. Needs the Buy as a gift switch in Dr Wallet settings."
+msgstr ""
+
+msgid "Someone sent you a game gift code."
+msgstr ""
+
+msgid "We could not find a registered customer with that email or phone number."
+msgstr ""
+
+msgid "Your code was accepted. Your game order is being prepared."
+msgstr ""
+
+msgid "Your gift code"
+msgstr ""

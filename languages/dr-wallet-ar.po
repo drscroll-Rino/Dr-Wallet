@@ -2524,3 +2524,75 @@ msgstr "ليس لديك رصيد للسحب."
 
 msgid "Your withdrawal request was sent. The amount is held until it is reviewed."
 msgstr "تم إرسال طلب السحب. المبلغ محجوز لحين مراجعته."
+
+msgid "A game gift for you from %s"
+msgstr "هدية لعبة لك من %s"
+
+msgid "A game option: the buyer gets a gift code to show, or sends it to a registered customer."
+msgstr "خيار للعبة: المشتري يحصل على كود هدية يعرضه، أو يرسله لعميل مسجل."
+
+msgid "Buy as a gift"
+msgstr "شراء كهدية"
+
+msgid "Buy as a gift is not available for this product or your account."
+msgstr "شراء كهدية غير متاح لهذا المنتج أو لحسابك."
+
+msgid "Buy as a gift: %d code(s) issued."
+msgstr "شراء كهدية: تم إصدار %d كود."
+
+msgid "Buy as a gift: the code could not be issued. Create one manually."
+msgstr "شراء كهدية: تعذر إصدار الكود. أنشئه يدويًا."
+
+msgid "Buy as a gift: the code was emailed to the registered customer."
+msgstr "شراء كهدية: تم إرسال الكود بالإيميل للعميل المسجل."
+
+msgid "Buy as a gift: the recipient has no email on the account. The code was not sent."
+msgstr "شراء كهدية: المستلم ليس لديه إيميل في حسابه. لم يتم إرسال الكود."
+
+msgid "Choose another customer. You cannot send the gift to yourself."
+msgstr "اختر عميلًا آخر. لا يمكنك إرسال الهدية لنفسك."
+
+msgid "Code shown to you"
+msgstr "الكود معروض لك"
+
+msgid "Customer email or phone (the one on their account)"
+msgstr "إيميل العميل أو موبايله (المسجل في حسابه)"
+
+msgid "Enter your name, phone and game account ID to receive your game. The code was not used."
+msgstr "أدخل اسمك وموبايلك ورقم حساب اللعبة لاستلام اللعبة. لم يتم استخدام الكود."
+
+msgid "For a game code, also fill in your details below: the game order is created right away."
+msgstr "لكود اللعبة، املأ بياناتك أسفل أيضًا: يتم إنشاء طلب اللعبة فورًا."
+
+msgid "Give this code to the person who will play. It works once, on the Redeem Code page. It stays here until it is used."
+msgstr "أعطِ هذا الكود للشخص الذي سيلعب. يعمل مرة واحدة من صفحة استبدال الكود. يظل معروضًا هنا حتى يُستخدم."
+
+msgid "Redeem Code"
+msgstr "استبدال كود"
+
+msgid "Redeem it on the Redeem Code page of your account and enter your game account details:"
+msgstr "استبدله من صفحة استبدال الكود في حسابك وأدخل بيانات حساب اللعبة:"
+
+msgid "Send it to a registered customer"
+msgstr "إرساله لعميل مسجل"
+
+msgid "Sent to a customer"
+msgstr "أُرسل لعميل"
+
+msgid "Show me the code"
+msgstr "اعرض لي الكود"
+
+msgid "Show the \"Buy as a gift\" option on this game. Needs the Buy as a gift switch in Dr Wallet settings."
+msgstr "أظهر خيار \"شراء كهدية\" لهذه اللعبة. يحتاج مفتاح \"شراء كهدية\" في إعدادات Dr Wallet."
+
+msgid "Someone sent you a game gift code."
+msgstr "شخص ما أرسل لك كود هدية لعبة."
+
+msgid "We could not find a registered customer with that email or phone number."
+msgstr "لم نجد عميلًا مسجلًا بهذا الإيميل أو الموبايل."
+
+msgid "Your code was accepted. Your game order is being prepared."
+msgstr "تم قبول الكود. جاري تجهيز طلب اللعبة."
+
+msgid "Your gift code"
+msgstr "كود الهدية الخاص بك"

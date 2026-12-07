@@ -197,8 +197,10 @@ class CodeService {
 	 * @return array{ids:int[],codes:string[]}
 	 * @throws NotAuthorized|InvalidOperation
 	 */
-	public function create( int $actor, array $spec, int $n ): array {
-		$this->requireCap( $actor );
+	public function create( int $actor, array $spec, int $n, bool $system = false ): array {
+		if ( ! $system ) { // $system = the shop issues the code for an order (buy as a gift); the buyer id is then the lock user.
+			$this->requireCap( $actor );
+		}
 		if ( $n < 1 || $n > self::MAX_BATCH ) {
 			throw new InvalidOperation( 'Batch size must be between 1 and ' . self::MAX_BATCH . '.' );
 		}

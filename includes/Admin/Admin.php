@@ -781,6 +781,7 @@ class Admin {
 				$f( 'codes_wallet_credit', __( 'Wallet-credit codes', 'dr-wallet' ), __( 'Codes that add credit to the wallet.', 'dr-wallet' ) ),
 				$f( 'codes_cart_discount', __( 'Cart-discount codes', 'dr-wallet' ), __( 'Codes that discount the cart at checkout.', 'dr-wallet' ) ),
 				$f( 'codes_gift_cards', __( 'Gift cards', 'dr-wallet' ), __( 'Gift codes that create a game order.', 'dr-wallet' ) ),
+				$f( 'buy_as_gift', __( 'Buy as a gift', 'dr-wallet' ), __( 'A game option: the buyer gets a gift code to show, or sends it to a registered customer.', 'dr-wallet' ) ),
 			),
 			__( 'Actions', 'dr-wallet' )        => array(
 				$f( 'actions', __( 'Wallet actions (master switch)', 'dr-wallet' ), __( 'Automatic credits and sell content; each one also has its own switch.', 'dr-wallet' ) ),

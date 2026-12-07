@@ -34,6 +34,7 @@ final class Features {
 			'api'            => false, // Application API (dr-wallet/v1): opt-in; every route answers 503 while off.
 			'codes'                => true,  // Whole Codes system (redeem endpoint, cart discount codes, wallet-credit codes, gift cards).
 			'codes_gift_cards'     => true,  // Gift card -> game order path only (needs `codes`).
+			'buy_as_gift'          => false, // Game product option: buy as a gift, code shown or sent to a registered customer (needs `codes_gift_cards`).
 			'codes_wallet_credit'  => true,  // Wallet-credit codes only (needs `codes`).
 			'codes_cart_discount'  => true,  // Cart-discount codes only (needs `codes`).
 			'partial_payment'      => true,  // "Use my wallet balance" toggle + wallet fee at checkout (needs `wallet_payment`).
