@@ -25,6 +25,7 @@ use DrWallet\GatewayKinds;
 use DrWallet\Gateways;
 use DrWallet\Topup;
 use DrWallet\TopupPolicy;
+use DrWallet\SettingsTransfer;
 use DrWallet\SettingsValidator;
 use DrWallet\InvalidOperation;
 use DrWallet\FeatureDisabled;
@@ -40,7 +41,7 @@ class Admin {
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
-		foreach ( array( 'adjust', 'settings', 'withdraw', 'migrate', 'reconcile' ) as $a ) {
+		foreach ( array( 'adjust', 'settings', 'withdraw', 'migrate', 'reconcile', 'settings_export', 'settings_import' ) as $a ) {
 			add_action( 'admin_post_dr_wallet_' . $a, array( $this, 'handle_' . $a ) );
 		}
 		$this->codes()->register();
@@ -643,13 +644,12 @@ class Admin {
 		echo '<p><button class="button button-primary">' . esc_html__( 'Apply', 'dr-wallet' ) . '</button></p></form></div>';
 	}
 
-	private function tab_settings(): void {
-		$f   = $this->take( 'form' );
-		$old = isset( $f['input'] ) && is_array( $f['input'] ) ? $f['input'] : null;
-		$err = isset( $f['errors'] ) && is_array( $f['errors'] ) ? $f['errors'] : array();
-		$e   = function ( $k ) use ( $err ) {
-			return isset( $err[ $k ] ) ? '<span class="drw-err">' . esc_html( $this->tr( $err[ $k ] ) ) . '</span>' : '';
-		};
+	/**
+	 * The Settings form's text fields as they are saved now (what the form shows, and what an export carries).
+	 *
+	 * @return array<string,string>
+	 */
+	private function settings_form_fields(): array {
 		$gate = Settings::topup_gate();
 		$cb   = Settings::cashback();
 		$users = array();
@@ -690,6 +690,46 @@ class Admin {
 		$cur['act_referral_referee_amount']   = $ref['referee_amount']->toPlainString() ?: '0';
 		$cur['act_referral_currency']         = $ref['currency'];
 		$cur['act_referral_expiry_days']      = (string) $ref['expiry_days'];
+		return $cur;
+	}
+
+	/**
+	 * The whole Settings form as it would be posted: text fields, every switch as '0'/'1', lists and the form markers.
+	 * Used by the settings export and as the base an import is merged into.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function settings_form_state(): array {
+		$form = $this->settings_form_fields();
+		$form['features'] = array();
+		foreach ( Features::all() as $k => $on ) {
+			$form['features'][ $k ] = $on ? '1' : '0';
+		}
+		foreach ( array( 'signup', 'review', 'visit', 'referral' ) as $a ) {
+			$form[ 'act_' . $a ] = ! empty( Settings::action( $a )['enabled'] ) ? '1' : '0';
+		}
+		$form['act_sell']                 = (int) get_option( 'dr_wallet_act_sell', 0 ) ? '1' : '0';
+		$form['act_review_approved_only'] = ! empty( Settings::action( 'review' )['approved_only'] ) ? '1' : '0';
+		$form['act_form']                 = '1';
+		$form['rule_types']               = array();
+		foreach ( RuleTypes::enabledMap() as $t => $on ) {
+			$form['rule_types'][ $t ] = $on ? '1' : '0';
+		}
+		$form['rule_types_form']    = '1';
+		$form['topup_gateways']     = Settings::topup_gateways();
+		$form['gateway_kinds']      = Gateways::overrides();
+		$form['gateway_kinds_form'] = '1';
+		return $form;
+	}
+
+	private function tab_settings(): void {
+		$f   = $this->take( 'form' );
+		$old = isset( $f['input'] ) && is_array( $f['input'] ) ? $f['input'] : null;
+		$err = isset( $f['errors'] ) && is_array( $f['errors'] ) ? $f['errors'] : array();
+		$e   = function ( $k ) use ( $err ) {
+			return isset( $err[ $k ] ) ? '<span class="drw-err">' . esc_html( $this->tr( $err[ $k ] ) ) . '</span>' : '';
+		};
+		$cur = $this->settings_form_fields();
 		// Checkboxes and the gateway list: saved values, or the rejected input when the form is shown again.
 		$flag = function ( string $field, bool $saved ) use ( $old ): bool {
 			return null !== $old ? isset( $old[ $field ] ) && '1' === (string) $old[ $field ] : $saved;
@@ -799,7 +839,26 @@ class Admin {
 		echo '</div><p><button class="button button-primary">' . esc_html__( 'Save settings', 'dr-wallet' ) . '</button></p></form>';
 		echo '<script>(function(){var m=document.getElementById("drw-manual-rate");if(!m)return;document.querySelectorAll("input[name=rate_source]").forEach(function(r){r.addEventListener("change",function(){m.classList.toggle("drw-hidden",this.value!=="manual"||!this.checked);});});})();</script>';
 
+		$this->transfer_card();
 		$this->migration_card();
+	}
+
+	/** Settings export / import (feature `settings_transfer`). Its own forms, outside the Settings form. */
+	private function transfer_card(): void {
+		if ( ! Features::enabled( 'settings_transfer' ) ) {
+			return;
+		}
+		echo '<div class="drw-card"><h2>' . esc_html__( 'Export / import settings', 'dr-wallet' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'Copy these settings to another site running this plugin. The file holds the settings only: no balances, codes, rules, API keys or customer lists. An import is checked like a normal save and replaces the settings it carries; payment gateways that do not exist on this site are left out.', 'dr-wallet' ) . '</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-inline">';
+		wp_nonce_field( 'dr_wallet_settings_export' );
+		echo '<input type="hidden" name="action" value="dr_wallet_settings_export" /><button class="button">' . esc_html__( 'Download settings file', 'dr-wallet' ) . '</button></form>';
+		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" onsubmit="return confirm(\'' . esc_js( __( 'Replace the settings of this site with the imported ones?', 'dr-wallet' ) ) . '\');">';
+		wp_nonce_field( 'dr_wallet_settings_import' );
+		echo '<input type="hidden" name="action" value="dr_wallet_settings_import" />';
+		echo '<p><label>' . esc_html__( 'Settings file', 'dr-wallet' ) . ' <input type="file" name="settings_file" accept=".json,application/json" /></label></p>';
+		echo '<p><label>' . esc_html__( 'Or paste its content', 'dr-wallet' ) . '<br /><textarea name="settings_json" rows="4" cols="60"></textarea></label></p>';
+		echo '<p><button class="button">' . esc_html__( 'Import settings', 'dr-wallet' ) . '</button></p></form></div>';
 	}
 
 	/**
@@ -874,6 +933,7 @@ class Admin {
 			),
 			__( 'Integrations', 'dr-wallet' )   => array(
 				$f( 'api', __( 'Application API', 'dr-wallet' ), __( 'The signed REST API for the app connector (off by default; routes answer 503 while off).', 'dr-wallet' ) ),
+				$f( 'settings_transfer', __( 'Export / import settings', 'dr-wallet' ), __( 'Download these settings as a file and import them on another site running this plugin.', 'dr-wallet' ) ),
 			),
 		);
 		echo '<div class="drw-card drw-features"><h2>' . esc_html__( 'Features', 'dr-wallet' ) . '</h2>';
@@ -1106,6 +1166,16 @@ class Admin {
 			$in['topup_users'] = sanitize_textarea_field( wp_unslash( $_POST['topup_users'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		}
 		$in['topup_gateways'] = isset( $_POST['topup_gateways'] ) && is_array( $_POST['topup_gateways'] ) ? array_map( 'sanitize_text_field', array_map( 'wp_unslash', $_POST['topup_gateways'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput
+		$this->save_settings( $in, __( 'Settings saved.', 'dr-wallet' ) );
+	}
+
+	/**
+	 * Validate and store a full Settings form (normal save and import). Nothing is stored when anything is refused.
+	 * Never returns: redirects to the Settings tab.
+	 *
+	 * @param array<string,mixed> $in Form input.
+	 */
+	private function save_settings( array $in, string $okMessage ): void {
 		$res = SettingsValidator::validate( $in, array( $this, 'resolveUser' ), array_keys( $this->gateway_list() ) );
 		if ( ! empty( $res['errors'] ) ) {
 			set_transient( 'dr_wallet_form_' . get_current_user_id(), array( 'input' => $in, 'errors' => $res['errors'] ), 300 );
@@ -1123,8 +1193,64 @@ class Admin {
 		foreach ( $res['values'] as $name => $value ) {
 			update_option( $name, $value );
 		}
-		$this->flash( 'success', __( 'Settings saved.', 'dr-wallet' ) );
+		$this->flash( 'success', $okMessage );
 		$this->redirect( 'settings' );
+	}
+
+	public function handle_settings_export(): void {
+		$this->guard( 'dr_wallet_settings_export' );
+		if ( ! Features::enabled( 'settings_transfer' ) ) {
+			wp_die( esc_html__( 'This feature is turned off.', 'dr-wallet' ), '', array( 'response' => 403 ) );
+		}
+		$doc  = SettingsTransfer::pack( $this->settings_form_state(), defined( 'DR_WALLET_VERSION' ) ? (string) DR_WALLET_VERSION : '', gmdate( 'c' ) );
+		$host = sanitize_file_name( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		nocache_headers();
+		header( 'Content-Type: application/json; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="dr-wallet-settings-' . $host . '-' . gmdate( 'Y-m-d' ) . '.json"' );
+		echo wp_json_encode( $doc, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput -- a JSON download.
+		exit;
+	}
+
+	public function handle_settings_import(): void {
+		$this->guard( 'dr_wallet_settings_import' );
+		if ( ! Features::enabled( 'settings_transfer' ) ) {
+			wp_die( esc_html__( 'This feature is turned off.', 'dr-wallet' ), '', array( 'response' => 403 ) );
+		}
+		$raw = '';
+		// phpcs:disable WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput -- nonce checked in guard(); the JSON is decoded and cleaned field by field below.
+		if ( isset( $_FILES['settings_file']['tmp_name'], $_FILES['settings_file']['size'] ) && '' !== (string) $_FILES['settings_file']['tmp_name'] ) {
+			$tmp = (string) $_FILES['settings_file']['tmp_name'];
+			if ( (int) $_FILES['settings_file']['size'] > SettingsTransfer::MAX_BYTES ) {
+				$raw = str_repeat( ' ', SettingsTransfer::MAX_BYTES + 1 ); // Reported as too large below.
+			} elseif ( is_uploaded_file( $tmp ) ) {
+				$raw = (string) file_get_contents( $tmp ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			}
+		}
+		if ( '' === trim( $raw ) && isset( $_POST['settings_json'] ) ) {
+			$raw = (string) wp_unslash( $_POST['settings_json'] );
+		}
+		// phpcs:enable
+		$doc = SettingsTransfer::unpack( $raw );
+		if ( '' !== $doc['error'] ) {
+			$why = array(
+				'too_large'     => __( 'The file is too large.', 'dr-wallet' ),
+				'not_json'      => __( 'This is not a settings file (not valid JSON).', 'dr-wallet' ),
+				'wrong_format'  => __( 'This is not a settings file of this plugin.', 'dr-wallet' ),
+				'newer_version' => __( 'The file comes from a newer version of the plugin. Update this site first.', 'dr-wallet' ),
+				'empty'         => __( 'The file holds no settings.', 'dr-wallet' ),
+			);
+			$this->flash( 'error', __( 'Nothing was imported.', 'dr-wallet' ) . ' ' . ( isset( $why[ $doc['error'] ] ) ? $why[ $doc['error'] ] : '' ) );
+			$this->redirect( 'settings' );
+		}
+		$form = SettingsTransfer::merge( $this->settings_form_state(), $doc['settings'] );
+		$drop = SettingsTransfer::dropUnknownGateways( $form, array_keys( $this->gateway_list() ) );
+		$form = map_deep( $drop['form'], 'sanitize_text_field' );
+		$msg  = __( 'Settings imported.', 'dr-wallet' );
+		if ( ! empty( $drop['dropped'] ) ) {
+			/* translators: %s: gateway ids. */
+			$msg .= ' ' . sprintf( __( 'Payment gateways not found on this site were left out: %s', 'dr-wallet' ), implode( ', ', array_map( 'sanitize_key', $drop['dropped'] ) ) );
+		}
+		$this->save_settings( is_array( $form ) ? $form : array(), $msg );
 	}
 
 	public function handle_withdraw(): void {

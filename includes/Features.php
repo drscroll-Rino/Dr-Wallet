@@ -43,6 +43,7 @@ final class Features {
 			'topup_coupons'        => false, // Policy: allow coupons / codes on top-up carts (off = refused).
 			'gateway_autodetect'   => false, // Scan this site's payment gateways and classify them (online / manual confirmation / cash on delivery).
 			'topup_gateways_auto'  => false, // Offer every enabled online gateway for top-up automatically (needs `gateway_autodetect`).
+			'settings_transfer'    => false, // Settings export / import (Settings tab card).
 			'sell_content'         => true,  // [dr-wallet-sell-content] shortcode and unlock endpoint (also needs `actions` and the sell action switch).
 		);
 	}

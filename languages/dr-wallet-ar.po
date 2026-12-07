@@ -2834,3 +2834,56 @@ msgstr "طلبات الهدايا تنتظر الدفع"
 
 msgid "Any payment method may pay for a gift. An order that is not paid online waits unpaid (Pending payment, or On hold for cash on delivery), with the gift details written on it, and is never cancelled automatically. The gift is issued once you confirm the money: change the status to Processing by hand, or use the order action \"Buy as a gift: payment received, issue the gift\"."
 msgstr "يمكن دفع الهدية بأي وسيلة دفع. الطلب غير المدفوع إلكترونيًا يبقى غير مدفوع (بانتظار الدفع، أو قيد الانتظار للدفع عند الاستلام)، ومكتوب عليه كل بيانات الهدية، ولا يُلغى تلقائيًا أبدًا. تُصدر الهدية بعد أن تؤكد استلام المبلغ: غيّر الحالة إلى قيد المعالجة يدويًا، أو استخدم إجراء الطلب \"شراء كهدية: تم استلام الدفع، أصدر الهدية\"."
+
+msgid "Export / import settings"
+msgstr "تصدير / استيراد الإعدادات"
+
+msgid "Download these settings as a file and import them on another site running this plugin."
+msgstr "تنزيل هذه الإعدادات كملف واستيرادها على موقع آخر يعمل عليه هذا البلجن."
+
+msgid "Copy these settings to another site running this plugin. The file holds the settings only: no balances, codes, rules, API keys or customer lists. An import is checked like a normal save and replaces the settings it carries; payment gateways that do not exist on this site are left out."
+msgstr "انقل هذه الإعدادات إلى موقع آخر يعمل عليه هذا البلجن. الملف يحتوي على الإعدادات فقط: بدون أرصدة أو أكواد أو قواعد أو مفاتيح API أو قوائم عملاء. يُفحص الاستيراد مثل الحفظ العادي ويستبدل الإعدادات الموجودة في الملف؛ وتُستبعد بوابات الدفع غير الموجودة على هذا الموقع."
+
+msgid "Download settings file"
+msgstr "تنزيل ملف الإعدادات"
+
+msgid "Replace the settings of this site with the imported ones?"
+msgstr "استبدال إعدادات هذا الموقع بالإعدادات المستوردة؟"
+
+msgid "Settings file"
+msgstr "ملف الإعدادات"
+
+msgid "Or paste its content"
+msgstr "أو الصق محتواه"
+
+msgid "Import settings"
+msgstr "استيراد الإعدادات"
+
+msgid "This feature is turned off."
+msgstr "هذه الميزة مغلقة."
+
+msgid "The file is too large."
+msgstr "الملف كبير جدًا."
+
+msgid "This is not a settings file (not valid JSON)."
+msgstr "هذا ليس ملف إعدادات (JSON غير صالح)."
+
+msgid "This is not a settings file of this plugin."
+msgstr "هذا ليس ملف إعدادات خاص بهذا البلجن."
+
+msgid "The file comes from a newer version of the plugin. Update this site first."
+msgstr "الملف من إصدار أحدث من البلجن. حدّث هذا الموقع أولًا."
+
+msgid "The file holds no settings."
+msgstr "الملف لا يحتوي على إعدادات."
+
+msgid "Nothing was imported."
+msgstr "لم يتم استيراد أي شيء."
+
+msgid "Settings imported."
+msgstr "تم استيراد الإعدادات."
+
+#. translators: %s: gateway ids.
+#, php-format
+msgid "Payment gateways not found on this site were left out: %s"
+msgstr "تم استبعاد بوابات الدفع غير الموجودة على هذا الموقع: %s"

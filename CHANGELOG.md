@@ -2,6 +2,11 @@
 
 ## Unreleased - Feature switches
 
+- **Export / import settings** (feature `settings_transfer`, off by default; Integrations group). A card at the bottom of the Settings tab downloads the whole Settings form as a JSON file (`format: dr-wallet-settings`, `version: 1`) and imports one (file upload or pasted text).
+  - The file holds settings only: no balances, codes, rules, API keys, secrets or customer lists (the top-up and withdrawal customer lists are never exported, and an import keeps this site's lists).
+  - An import is merged over this site's current settings and goes through the same validator as a normal save: if anything is refused, nothing is saved and the form shows the fields. Payment gateways that are not installed here are left out and listed.
+  - A file from a newer plugin version is refused. Switches missing from an older file import as off.
+
 - **Gift orders wait for payment** (feature `gift_pay_later`, off by default, needs Buy as a gift):
   - Any payment method may pay for a gift (cash on delivery and manual methods are no longer removed from gift checkout).
   - A gift order that is not paid stays unpaid in the buyer's account: an online payment that did not go through stays **Pending payment**; a cash on delivery gift order is created **On hold** instead of Processing (On hold, not Pending, so WooCommerce still sends the new-order emails and holds the stock). WooCommerce's "cancel unpaid orders" job leaves gift orders alone.

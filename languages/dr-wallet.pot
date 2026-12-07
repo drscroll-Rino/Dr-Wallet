@@ -2860,3 +2860,56 @@ msgstr ""
 
 msgid "Any payment method may pay for a gift. An order that is not paid online waits unpaid (Pending payment, or On hold for cash on delivery), with the gift details written on it, and is never cancelled automatically. The gift is issued once you confirm the money: change the status to Processing by hand, or use the order action \"Buy as a gift: payment received, issue the gift\"."
 msgstr ""
+
+msgid "Export / import settings"
+msgstr ""
+
+msgid "Download these settings as a file and import them on another site running this plugin."
+msgstr ""
+
+msgid "Copy these settings to another site running this plugin. The file holds the settings only: no balances, codes, rules, API keys or customer lists. An import is checked like a normal save and replaces the settings it carries; payment gateways that do not exist on this site are left out."
+msgstr ""
+
+msgid "Download settings file"
+msgstr ""
+
+msgid "Replace the settings of this site with the imported ones?"
+msgstr ""
+
+msgid "Settings file"
+msgstr ""
+
+msgid "Or paste its content"
+msgstr ""
+
+msgid "Import settings"
+msgstr ""
+
+msgid "This feature is turned off."
+msgstr ""
+
+msgid "The file is too large."
+msgstr ""
+
+msgid "This is not a settings file (not valid JSON)."
+msgstr ""
+
+msgid "This is not a settings file of this plugin."
+msgstr ""
+
+msgid "The file comes from a newer version of the plugin. Update this site first."
+msgstr ""
+
+msgid "The file holds no settings."
+msgstr ""
+
+msgid "Nothing was imported."
+msgstr ""
+
+msgid "Settings imported."
+msgstr ""
+
+#. translators: %s: gateway ids.
+#, php-format
+msgid "Payment gateways not found on this site were left out: %s"
+msgstr ""
