@@ -358,8 +358,8 @@ final class BuyAsGift {
 		foreach ( $over as $key ) {
 			WC()->cart->set_quantity( $key, self::MAX_UNITS, true );
 		}
-		if ( ! empty( $over ) && ! wc_has_notice( self::capMessage(), 'error' ) ) {
-			wc_add_notice( self::capMessage(), 'error' );
+		if ( ! empty( $over ) && function_exists( 'wc_add_notice' ) && ! wc_has_notice( self::capMessage(), 'error' ) ) {
+			wc_add_notice( self::capMessage(), 'error' ); // The quantity is already corrected; this only explains it.
 		}
 	}
 
