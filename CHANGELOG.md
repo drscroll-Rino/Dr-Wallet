@@ -2,6 +2,12 @@
 
 ## Unreleased - Feature switches
 
+- **Gateway ids are no longer hard-coded.** Sites with other payment plugins set their own lists through filters (arrays of gateway ids; anything that is not an array keeps the default; `dr_wallet` is always dropped):
+  - `dr_wallet_offline_gateways` (default `bacs`, `cheque`, `cod`): marked "offline" on the top-up settings screen, with the warning.
+  - `dr_wallet_topup_processing_gateways` (default `bacs`, `cheque`): a top-up paid with these is credited when an admin moves the order to Processing. Every gateway is still credited at payment complete and at Completed.
+  - `dr_wallet_gift_unpaid_gateways` (default `cod`): now cleaned the same way.
+- HPOS audit: orders are read only through `wc_get_orders()` / `wc_get_order()`; the one direct SQL query (lifetime spend) has separate HPOS and legacy branches. Product meta is still post meta (products are not orders).
+
 - **Review fixes (codes and Buy as a gift).**
   - Editing a code's value now reaches the database (the production store dropped the `value` column; tests used a store that kept it). Both stores share one column list.
   - Buy as a gift is issued only for a really paid order: gateways that collect no money (`cod` by default, filter `dr_wallet_gift_unpaid_gateways`) are removed from checkout when the cart holds a gift, and issuing checks `is_paid()` and the gateway. Nothing is issued for cash on delivery.

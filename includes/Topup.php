@@ -251,6 +251,16 @@ class Topup {
 		}
 	}
 
+	/** Offline gateways (nothing collected online). Filter `dr_wallet_offline_gateways`. */
+	public static function offlineGateways(): array {
+		return TopupPolicy::idList( apply_filters( 'dr_wallet_offline_gateways', TopupPolicy::OFFLINE ), TopupPolicy::OFFLINE );
+	}
+
+	/** Gateways whose `processing` status means an admin confirmed the money. Filter `dr_wallet_topup_processing_gateways`. */
+	public static function processingGateways(): array {
+		return TopupPolicy::idList( apply_filters( 'dr_wallet_topup_processing_gateways', TopupPolicy::PROCESSING_CONFIRMS ), TopupPolicy::PROCESSING_CONFIRMS );
+	}
+
 	/**
 	 * `woocommerce_order_status_processing`: credits only where processing means "money confirmed by an admin"
 	 * (bacs, cheque). Cash on delivery and online gateways are credited at payment_complete / completed.
@@ -259,7 +269,7 @@ class Topup {
 	 */
 	public function credit_on_processing( $orderId ): void {
 		$order = wc_get_order( $orderId );
-		if ( $order && TopupPolicy::creditsAt( (string) $order->get_payment_method(), 'processing' ) ) {
+		if ( $order && TopupPolicy::creditsAt( (string) $order->get_payment_method(), 'processing', self::processingGateways() ) ) {
 			$this->credit_for_order( $orderId );
 		}
 	}

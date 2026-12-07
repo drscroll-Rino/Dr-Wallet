@@ -21,6 +21,7 @@ use DrWallet\Rules\RuleTypes;
 use DrWallet\Scope;
 use DrWallet\Settings;
 use DrWallet\ActionSettings;
+use DrWallet\Topup;
 use DrWallet\TopupPolicy;
 use DrWallet\SettingsValidator;
 use DrWallet\InvalidOperation;
@@ -665,13 +666,14 @@ class Admin {
 		$row( __( 'Top-up expiry (days, 0 = open)', 'dr-wallet' ), 'topup_expiry_days', $text( 'topup_expiry_days' ) );
 		$gwHtml = '';
 		$known  = $this->gateway_list();
+		$offIds = Topup::offlineGateways();
 		foreach ( $known as $id => $title ) {
-			$off     = in_array( $id, TopupPolicy::OFFLINE, true );
+			$off     = in_array( $id, $offIds, true );
 			$gwHtml .= '<label><input type="checkbox" name="topup_gateways[]" value="' . esc_attr( $id ) . '"' . checked( in_array( $id, $gwSel, true ), true, false ) . ' /> ' . esc_html( $title . ' (' . $id . ')' . ( $off ? ' - ' . __( 'offline', 'dr-wallet' ) : '' ) ) . '</label><br />';
 		}
 		$gwHtml = '' === $gwHtml ? '<em>' . esc_html__( 'No payment gateways found.', 'dr-wallet' ) . '</em>' : $gwHtml;
 		$row( __( 'Payment gateways allowed for top-up', 'dr-wallet' ), 'topup_gateways', $gwHtml, __( 'Only the ticked gateways are offered when a customer pays a top-up order. With none ticked, top-up cannot be paid and the customer page says so.', 'dr-wallet' ) );
-		if ( ! empty( TopupPolicy::offlineSelected( $gwSel ) ) ) {
+		if ( ! empty( TopupPolicy::offlineSelected( $gwSel, $offIds ) ) ) {
 			echo '<p class="drw-err">' . esc_html__( 'Warning: an offline gateway (bank transfer, cheque or cash on delivery) is selected. Money is not collected online, so the wallet is credited only when the order is moved to Processing (bank transfer, cheque) or Completed (every offline gateway, including cash on delivery). Check the payment before you do that.', 'dr-wallet' ) . '</p>';
 		}
 		$row( __( 'Gateway charge percentage (0-100)', 'dr-wallet' ), 'topup_fee_percent', $text( 'topup_fee_percent' ) );

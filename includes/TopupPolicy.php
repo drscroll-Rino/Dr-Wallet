@@ -13,8 +13,42 @@ final class TopupPolicy {
 	/** The wallet gateway can never pay a top-up (it would turn scoped/expiring balance into fresh open credit). */
 	const NEVER_GATEWAY = 'dr_wallet';
 
-	/** Gateways where nothing is collected online: the order is credited when an admin moves it on. */
+	/**
+	 * Default gateways where nothing is collected online: the order is credited when an admin moves it on.
+	 * Sites extend it through the filter `dr_wallet_offline_gateways` (Topup::offlineGateways()).
+	 */
 	const OFFLINE = array( 'bacs', 'cheque', 'cod' );
+
+	/**
+	 * Default gateways whose `processing` status means "an admin confirmed the money" (never cash on delivery, which enters
+	 * processing before any cash exists). Filter: `dr_wallet_topup_processing_gateways` (Topup::processingGateways()).
+	 */
+	const PROCESSING_CONFIRMS = array( 'bacs', 'cheque' );
+
+	/**
+	 * A gateway-id list from a filter: strings only, trimmed, non-empty, unique, never the wallet gateway itself.
+	 * Anything that is not an array falls back to the default, so a broken filter cannot empty or widen a list by accident.
+	 *
+	 * @param mixed    $raw      Filter result.
+	 * @param string[] $fallback Default list.
+	 * @return string[]
+	 */
+	public static function idList( $raw, array $fallback ): array {
+		if ( ! is_array( $raw ) ) {
+			return array_values( $fallback );
+		}
+		$out = array();
+		foreach ( $raw as $id ) {
+			if ( ! is_string( $id ) ) {
+				continue;
+			}
+			$id = trim( $id );
+			if ( '' !== $id && self::NEVER_GATEWAY !== $id && ! in_array( $id, $out, true ) ) {
+				$out[] = $id;
+			}
+		}
+		return $out;
+	}
 
 	/**
 	 * Amount the customer typed against the configured limits (same numbers in every currency, no conversion).
@@ -57,9 +91,13 @@ final class TopupPolicy {
 		return $out;
 	}
 
-	/** @param string[] $allowedIds Selected gateways. @return string[] The offline ones (the settings screen warns about them). */
-	public static function offlineSelected( array $allowedIds ): array {
-		return array_values( array_intersect( $allowedIds, self::OFFLINE ) );
+	/**
+	 * @param string[] $allowedIds Selected gateways.
+	 * @param string[] $offline    Offline gateway ids (default OFFLINE).
+	 * @return string[] The offline ones (the settings screen warns about them).
+	 */
+	public static function offlineSelected( array $allowedIds, array $offline = self::OFFLINE ): array {
+		return array_values( array_intersect( $allowedIds, $offline ) );
 	}
 
 	/**
@@ -103,11 +141,13 @@ final class TopupPolicy {
 	 * Which order events may credit a top-up. `payment_complete` and `completed` always. `processing` only for the offline
 	 * gateways where an admin reaches it after confirming the money (bacs, cheque): cash on delivery enters `processing`
 	 * automatically before any cash is collected, so it is credited at `completed` only.
+	 *
+	 * @param string[] $processingConfirms Gateways whose processing status confirms the money (default PROCESSING_CONFIRMS).
 	 */
-	public static function creditsAt( string $gatewayId, string $event ): bool {
+	public static function creditsAt( string $gatewayId, string $event, array $processingConfirms = self::PROCESSING_CONFIRMS ): bool {
 		if ( 'payment_complete' === $event || 'completed' === $event ) {
 			return true;
 		}
-		return 'processing' === $event && in_array( $gatewayId, array( 'bacs', 'cheque' ), true );
+		return 'processing' === $event && '' !== $gatewayId && in_array( $gatewayId, $processingConfirms, true );
 	}
 }

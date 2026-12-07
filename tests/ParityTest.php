@@ -122,6 +122,24 @@ class ParityTest extends TestCase {
 		$this->assertFalse( TopupPolicy::creditsAt( 'bacs', 'on-hold' ) );
 	}
 
+	public function test_credit_triggers_follow_the_site_list() {
+		$list = array( 'paymob_manual', 'bacs' );
+		$this->assertTrue( TopupPolicy::creditsAt( 'paymob_manual', 'processing', $list ) );
+		$this->assertFalse( TopupPolicy::creditsAt( 'cheque', 'processing', $list ) ); // Removed by the site.
+		$this->assertFalse( TopupPolicy::creditsAt( '', 'processing', array( '' ) ) ); // No method never credits at processing.
+		$this->assertFalse( TopupPolicy::creditsAt( 'bacs', 'processing', array() ) );
+		$this->assertTrue( TopupPolicy::creditsAt( 'bacs', 'completed', array() ) );
+		$this->assertSame( array( 'fawry' ), TopupPolicy::offlineSelected( array( 'fawry', 'stripe' ), array( 'fawry' ) ) );
+	}
+
+	public function test_gateway_id_list_from_filter() {
+		$def = array( 'bacs', 'cheque' );
+		$this->assertSame( $def, TopupPolicy::idList( null, $def ) );
+		$this->assertSame( $def, TopupPolicy::idList( 'bacs', $def ) );
+		$this->assertSame( array(), TopupPolicy::idList( array(), $def ) ); // A site may empty the list on purpose.
+		$this->assertSame( array( 'cod', 'fawry' ), TopupPolicy::idList( array( ' cod ', 'fawry', 'cod', '', 7, null, array( 'x' ), 'dr_wallet' ), $def ) );
+	}
+
 	/* ---------------- settings validation ---------------- */
 
 	private function base(): array {
