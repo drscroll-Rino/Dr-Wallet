@@ -21,6 +21,10 @@ use DrWallet\Money;
 
 class Hooks {
 
+	/** @var string Payment method of the Checkout block POST being handled ('' when none). */
+	private $storeApiMethod = '';
+
+
 	const SESSION_RESULT = 'dr_wallet_rules_result';
 	const META           = '_dr_wallet_rules';
 
@@ -243,10 +247,25 @@ class Hooks {
 			return $response;
 		}
 		$method = sanitize_text_field( wp_unslash( (string) $request->get_param( 'payment_method' ) ) );
-		if ( '' !== $method && function_exists( 'WC' ) && WC()->session ) {
+		if ( '' === $method ) {
+			return $response;
+		}
+		// The session does not exist yet here (the Store API route loads it inside its callback): write the method as
+		// soon as the cart is read from the session, which happens before the route recalculates the totals.
+		$this->storeApiMethod = $method;
+		if ( function_exists( 'WC' ) && WC()->session ) {
 			WC()->session->set( 'chosen_payment_method', $method );
+		} elseif ( ! has_action( 'woocommerce_load_cart_from_session', array( $this, 'write_store_api_method' ) ) ) {
+			add_action( 'woocommerce_load_cart_from_session', array( $this, 'write_store_api_method' ) );
 		}
 		return $response;
+	}
+
+	/** `woocommerce_load_cart_from_session`: the Checkout block's chosen payment method into the session (see above). */
+	public function write_store_api_method(): void {
+		if ( '' !== $this->storeApiMethod && function_exists( 'WC' ) && WC()->session ) {
+			WC()->session->set( 'chosen_payment_method', $this->storeApiMethod );
+		}
 	}
 
 	/* ---------------- storefront ---------------- */

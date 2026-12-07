@@ -497,8 +497,8 @@ class Redeem {
 			return;
 		}
 		$used = json_decode( (string) $order->get_meta( self::META ), true );
-		$cur  = WC()->session->get( self::SESSION_DISCOUNT );
-		if ( is_array( $used ) && is_array( $cur ) && isset( $used['code_id'], $cur['code_id'] ) && (int) $used['code_id'] === (int) $cur['code_id'] ) {
+		$cur  = (int) WC()->session->get( self::SESSION_CODE ); // The code id (the computed discount may be empty).
+		if ( is_array( $used ) && isset( $used['code_id'] ) && $cur > 0 && (int) $used['code_id'] === $cur ) {
 			WC()->session->set( self::SESSION_CODE, null );
 			WC()->session->set( self::SESSION_DISCOUNT, null );
 		}

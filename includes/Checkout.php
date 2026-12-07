@@ -244,9 +244,8 @@ class Checkout {
 		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || ! $this->partial_allowed() || ! is_user_logged_in() ) {
 			return;
 		}
-		if ( function_exists( 'has_block' ) && function_exists( 'wc_get_page_id' ) && ! has_block( 'woocommerce/checkout', (int) wc_get_page_id( 'checkout' ) ) ) {
-			return; // Classic checkout page: the classic toggle is already there.
-		}
+		// Not gated on has_block(): block themes place the Checkout block in a template, not in the page content. On a
+		// classic checkout page the script loads but draws nothing (no checkout plugin area there).
 		wp_enqueue_script( 'dr-wallet-blocks-toggle', plugins_url( 'assets/blocks-wallet-toggle.js', DR_WALLET_FILE ), array( 'wc-blocks-checkout', 'wp-plugins', 'wp-element' ), DR_WALLET_VERSION, true );
 	}
 
