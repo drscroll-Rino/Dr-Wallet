@@ -34,6 +34,8 @@ final class BuyAsGift {
 	const ORDER_ATTEMPT = '_dr_wallet_gift_attempt';   // Bumped by the admin retry: part of the lock key.
 	const ORDER_REFUSED = '_dr_wallet_gift_refused';   // 'yes' once the "not issued" note was written.
 	const ORDER_REVOKED = '_dr_wallet_gift_revoked';   // 'yes' once the unused codes were disabled.
+	const ORDER_CONFIRMED = '_dr_wallet_gift_confirmed'; // Admin user id who confirmed the payment (feature `gift_pay_later`).
+	const ORDER_WAITING   = '_dr_wallet_gift_waiting';   // 'yes' once the "waiting for your confirmation" note was written.
 	/** On a RECIPIENT order: the buyer order it came from. Such orders earn no cashback and cannot be paid. */
 	const RECIPIENT_META = '_dr_wallet_gift_from_order';
 	const MAX_UNITS      = GiftPolicy::MAX_UNITS;
@@ -42,7 +44,11 @@ final class BuyAsGift {
 	const ADD_NONCE  = 'dr_wallet_gift_add_nonce';
 	const ADD_FLAG   = 'dr_wallet_gift_add';
 
-	const RETRY_ACTION = 'dr_wallet_gift_retry';
+	const RETRY_ACTION   = 'dr_wallet_gift_retry';
+	const CONFIRM_ACTION = 'dr_wallet_gift_confirm';
+
+	/** @var array<int,int> Orders whose status an admin changed by hand in this request (order id => user id). */
+	private static $confirmedNow = array();
 
 	const MODE_SHOW = 'show';
 	const MODE_SEND = 'send';
@@ -116,6 +122,16 @@ final class BuyAsGift {
 		return \DrWallet\Gateways::unpaid();
 	}
 
+	/** Gift orders may wait for payment and are issued once an admin confirms (needs Buy as a gift). */
+	public static function payLater(): bool {
+		return Features::enabled( 'buy_as_gift' ) && Features::enabled( 'gift_pay_later' );
+	}
+
+	/** True when the order (duck-typed: get_items()) holds at least one gift line. */
+	public static function hasGiftLines( $order ): bool {
+		return is_object( $order ) && method_exists( $order, 'get_items' ) && ! empty( self::giftLines( $order ) );
+	}
+
 	/* ---------------- wiring ---------------- */
 
 	public function register(): void {
@@ -142,6 +158,11 @@ final class BuyAsGift {
 		add_filter( 'woocommerce_order_actions', array( $this, 'order_actions' ), 10, 2 );
 		add_action( 'woocommerce_order_action_' . self::RETRY_ACTION, array( $this, 'retry' ), 10, 1 );
 		// A recipient order is paid by the buyer's order, never through a payment page.
+		add_filter( 'woocommerce_cancel_unpaid_order', array( $this, 'keep_unpaid' ), 20, 2 );
+		add_filter( 'woocommerce_cod_process_payment_order_status', array( $this, 'cod_status' ), 20, 2 );
+		add_action( 'woocommerce_order_edit_status', array( $this, 'note_manual_status' ), 10, 2 );
+		add_action( 'woocommerce_order_action_' . self::CONFIRM_ACTION, array( $this, 'confirm_payment' ), 10, 1 );
+		add_action( 'woocommerce_after_order_itemmeta', array( $this, 'admin_item_details' ), 10, 2 );
 		add_filter( 'woocommerce_valid_order_statuses_for_payment', array( $this, 'block_recipient_payment' ), 99, 2 );
 		add_filter( 'woocommerce_valid_order_statuses_for_payment_complete', array( $this, 'block_recipient_payment' ), 99, 2 );
 	}
@@ -252,7 +273,7 @@ final class BuyAsGift {
 				// One answer for every refusal: unknown, ambiguous, yourself, badly typed or too many tries.
 				$fail( __( 'We could not use that email or phone number for the gift. Check it, or choose to see the code yourself.', 'dr-wallet' ) );
 			}
-			$choice = array( 'mode' => $mode ) + $found;
+			$choice = array( 'mode' => $mode ) + $found + array( 'to_label' => GiftPolicy::recipientLabel( $to ) );
 		}
 		$qtys = isset( $_POST['gift_qty'] ) && is_array( $_POST['gift_qty'] ) ? wp_unslash( $_POST['gift_qty'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification
 		$lines = array(); // [product id, variation id, qty, attributes]
@@ -308,8 +329,26 @@ final class BuyAsGift {
 	/** @param \WC_Order_Item_Product $item */
 	public function save_line( $item, $cartKey, $values, $order ): void {
 		if ( isset( $values[ self::CART_KEY ] ) && GiftPolicy::isGift( $values[ self::CART_KEY ] ) ) {
-			$item->add_meta_data( self::ITEM_META, $values[ self::CART_KEY ], true );
+			$gift = $values[ self::CART_KEY ];
+			$item->add_meta_data( self::ITEM_META, $gift, true );
+			if ( self::payLater() ) {
+				// Visible on the order for the buyer, the admin and the order emails.
+				$item->add_meta_data( __( 'Gift', 'dr-wallet' ), self::giftSummary( $gift ), true );
+			}
 		}
+	}
+
+	/** One line describing a gift choice, in the buyer's own words (never whether the recipient has an account). */
+	public static function giftSummary( array $gift ): string {
+		if ( self::MODE_SEND !== ( isset( $gift['mode'] ) ? $gift['mode'] : '' ) ) {
+			return __( 'Code shown to you', 'dr-wallet' );
+		}
+		$label = isset( $gift['to_label'] ) ? (string) $gift['to_label'] : '';
+		if ( '' === $label ) {
+			return __( 'Sent to the person you chose', 'dr-wallet' );
+		}
+		/* translators: %s: email or phone number the buyer typed for the recipient. */
+		return sprintf( __( 'Sent to: %s', 'dr-wallet' ), $label );
 	}
 
 	/* ---------------- quantity cap ---------------- */
@@ -381,7 +420,7 @@ final class BuyAsGift {
 			$errors->add( 'dr_wallet_gift_qty', self::capMessage() );
 		}
 		$method = is_array( $data ) && isset( $data['payment_method'] ) ? (string) $data['payment_method'] : '';
-		if ( '' !== $method && self::cartHasGift() && in_array( $method, self::unpaidGateways(), true ) ) {
+		if ( '' !== $method && ! self::payLater() && self::cartHasGift() && in_array( $method, self::unpaidGateways(), true ) ) {
 			$errors->add( 'dr_wallet_gift_gateway', __( 'A gift must be paid online. Choose another payment method.', 'dr-wallet' ) );
 		}
 	}
@@ -399,6 +438,9 @@ final class BuyAsGift {
 			$hasGift = $order && ! empty( self::giftLines( $order ) );
 		} else {
 			$hasGift = self::cartHasGift();
+		}
+		if ( self::payLater() ) {
+			return $gateways; // Any gateway: an order that collects nothing waits for the admin's confirmation.
 		}
 		$keep = GiftPolicy::payableGateways( array_keys( $gateways ), $hasGift, self::unpaidGateways() );
 		return array_intersect_key( $gateways, array_flip( $keep ) );
@@ -447,19 +489,29 @@ final class BuyAsGift {
 		if ( empty( $lines ) || '' !== (string) $order->get_meta( self::ORDER_ISSUED ) ) { // Orders paid before a switch change still get their gift.
 			return;
 		}
+		$confirmed = self::payLater() && self::confirmedBy( $order ) > 0;
 		try {
 			$res = GiftIssuer::run(
 				array(
 					'buyer'  => (int) $order->get_user_id(),
 					'paid'   => (bool) $order->is_paid(),
 					'method' => (string) $order->get_payment_method(),
-					'unpaid' => self::unpaidGateways(),
-					'lines'  => $lines,
+					'unpaid'    => self::unpaidGateways(),
+					'lines'     => $lines,
+					'confirmed' => $confirmed,
 				),
 				new WcGiftPort( $order, \DrWallet\Plugin::codes(), \DrWallet\Plugin::store() )
 			);
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: gift issuing failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			return;
+		}
+		if ( GiftIssuer::UNPAID === $res['status'] && 'unpaid_gateway' === $res['reason'] && self::payLater() ) {
+			if ( 'yes' !== $order->get_meta( self::ORDER_WAITING ) ) {
+				$order->update_meta_data( self::ORDER_WAITING, 'yes' );
+				$order->add_order_note( __( 'Buy as a gift: waiting for you to confirm the payment. Once the money is received, change the status to Processing by hand, or use the order action "Buy as a gift: payment received, issue the gift".', 'dr-wallet' ) );
+				$order->save();
+			}
 			return;
 		}
 		if ( GiftIssuer::UNPAID === $res['status'] && 'unpaid_gateway' === $res['reason'] && 'yes' !== $order->get_meta( self::ORDER_REFUSED ) ) {
@@ -515,7 +567,97 @@ final class BuyAsGift {
 		if ( is_array( $actions ) && $order && 'failed' === $order->get_meta( self::ORDER_ISSUED ) ) {
 			$actions[ self::RETRY_ACTION ] = __( 'Buy as a gift: issue the gift again', 'dr-wallet' );
 		}
+		if ( is_array( $actions ) && $order && self::canConfirm( $order ) ) {
+			$actions[ self::CONFIRM_ACTION ] = __( 'Buy as a gift: payment received, issue the gift', 'dr-wallet' );
+		}
 		return $actions;
+	}
+
+	/** Gift order not issued yet, in a status where money can still arrive. */
+	private static function canConfirm( $order ): bool {
+		return self::payLater()
+			&& '' === (string) $order->get_meta( self::ORDER_ISSUED )
+			&& in_array( $order->get_status(), array( 'pending', 'on-hold', 'processing', 'completed' ), true )
+			&& ! self::isRecipientOrder( $order )
+			&& self::hasGiftLines( $order );
+	}
+
+	/** Admin user id who confirmed the payment: stored on the order, or a status changed by hand in this request. */
+	private static function confirmedBy( $order ): int {
+		$id = (int) $order->get_meta( self::ORDER_CONFIRMED );
+		if ( $id > 0 ) {
+			return $id;
+		}
+		$now = isset( self::$confirmedNow[ (int) $order->get_id() ] ) ? (int) self::$confirmedNow[ (int) $order->get_id() ] : 0;
+		if ( $now > 0 ) {
+			self::markConfirmed( $order, $now );
+		}
+		return $now;
+	}
+
+	private static function markConfirmed( $order, int $userId ): void {
+		$user = get_userdata( $userId );
+		$order->update_meta_data( self::ORDER_CONFIRMED, $userId );
+		/* translators: %s: admin user name. */
+		$order->add_order_note( sprintf( __( 'Buy as a gift: payment confirmed by %s. The gift is being issued.', 'dr-wallet' ), $user ? $user->display_name : '#' . $userId ) );
+		$order->save();
+	}
+
+	/**
+	 * `woocommerce_order_edit_status`: fires when an admin changes the status BY HAND (order screen, bulk edit). Moving a
+	 * gift order to Processing or Completed that way is the admin's confirmation that the money arrived.
+	 */
+	public function note_manual_status( $orderId, $status ): void {
+		if ( ! self::payLater() || ! in_array( (string) $status, array( 'processing', 'completed' ), true ) || ! current_user_can( 'edit_shop_orders' ) ) {
+			return;
+		}
+		self::$confirmedNow[ (int) $orderId ] = get_current_user_id();
+	}
+
+	/** Order action: the admin received the money. An unpaid order moves to Processing (which issues); a paid one issues now. */
+	public function confirm_payment( $order ): void {
+		if ( ! $order instanceof \WC_Order || ! current_user_can( 'edit_shop_orders' ) || ! self::canConfirm( $order ) ) {
+			return;
+		}
+		if ( (int) $order->get_meta( self::ORDER_CONFIRMED ) <= 0 ) {
+			self::markConfirmed( $order, get_current_user_id() );
+		}
+		if ( ! $order->is_paid() ) {
+			$order->update_status( 'processing', __( 'Buy as a gift: payment received.', 'dr-wallet' ) ); // The status hook issues.
+			return;
+		}
+		$this->issue( (int) $order->get_id() );
+	}
+
+	/** `woocommerce_cancel_unpaid_order`: an unpaid gift order stays pending (it is kept until the admin decides). */
+	public function keep_unpaid( $cancel, $order = null ) {
+		return GiftPolicy::keepUnpaid( (bool) $cancel, self::payLater(), self::hasGiftLines( $order ) );
+	}
+
+	/** Cash on delivery: a gift order stays Pending payment instead of Processing, until the admin confirms. */
+	public function cod_status( $status, $order = null ) {
+		return ( self::payLater() && self::hasGiftLines( $order ) ) ? 'pending' : $status;
+	}
+
+	/** Admin order screen, under each gift line: who it goes to (the account, when there is one). */
+	public function admin_item_details( $itemId, $item ): void {
+		if ( ! self::payLater() || ! is_object( $item ) || ! method_exists( $item, 'get_meta' ) ) {
+			return;
+		}
+		$gift = $item->get_meta( self::ITEM_META, true );
+		if ( ! GiftPolicy::isGift( $gift ) || self::MODE_SEND !== $gift['mode'] ) {
+			return;
+		}
+		$to = isset( $gift['to_user'] ) ? (int) $gift['to_user'] : 0;
+		if ( $to > 0 ) {
+			$user = get_userdata( $to );
+			/* translators: 1: user id, 2: name, 3: email. */
+			$text = sprintf( __( 'Gift recipient account: #%1$d %2$s (%3$s)', 'dr-wallet' ), $to, $user ? $user->display_name : '-', $user ? $user->user_email : '-' );
+		} else {
+			/* translators: %s: email. */
+			$text = sprintf( __( 'Gift recipient email (no account): %s', 'dr-wallet' ), isset( $gift['to_email'] ) ? (string) $gift['to_email'] : '-' );
+		}
+		echo '<p class="dr-wallet-gift-admin"><small>' . esc_html( $text ) . '</small></p>';
 	}
 
 	/** @param \WC_Order $order */

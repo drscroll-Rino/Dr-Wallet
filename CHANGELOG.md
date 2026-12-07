@@ -2,6 +2,14 @@
 
 ## Unreleased - Feature switches
 
+- **Gift orders wait for payment** (feature `gift_pay_later`, off by default, needs Buy as a gift):
+  - Any payment method may pay for a gift (cash on delivery and manual methods are no longer removed from gift checkout).
+  - A gift order that is not paid stays **Pending payment** in the buyer's account: cash on delivery gift orders are created as Pending payment instead of Processing, and WooCommerce's "cancel unpaid orders" job leaves gift orders alone.
+  - Every gift line shows a visible "Gift" row (buyer's order page, admin order screen, order emails): "Code shown to you" or "Sent to: <what the buyer typed>". The admin screen also shows the recipient account (id, name, email) or "email (no account)".
+  - The gift is issued once the admin confirms the money: change the status to Processing (or Completed) **by hand** (order screen or bulk edit), or use the new order action "Buy as a gift: payment received, issue the gift" (an unpaid order is moved to Processing, which issues). The confirming admin is noted on the order. Then the flow continues as before: code shown to the buyer, or sent to the other customer.
+  - Orders paid online (payment complete) are still issued automatically. A gateway that collects nothing never issues by itself: the order gets a note "waiting for you to confirm the payment".
+  - Switch off: unchanged behaviour.
+
 - **Automatic payment-gateway detection** (feature `gateway_autodetect`, off by default). The plugin scans the gateways installed on the site (enabled or not) and sorts each into:
   - *Online payment*: credited at payment complete / Completed; may pay for a gift.
   - *Manual confirmation* (bank transfer, cheque, InstaPay...): a top-up is also credited when an admin moves the order to Processing.

@@ -857,6 +857,7 @@ class Admin {
 				$f( 'codes_cart_discount', __( 'Cart-discount codes', 'dr-wallet' ), __( 'Codes that discount the cart at checkout.', 'dr-wallet' ) ),
 				$f( 'codes_gift_cards', __( 'Gift cards', 'dr-wallet' ), __( 'Gift codes that create a game order.', 'dr-wallet' ) ),
 				$f( 'buy_as_gift', __( 'Buy as a gift', 'dr-wallet' ), __( 'A game option: the buyer gets a gift code to show, or sends it to a registered customer.', 'dr-wallet' ) ),
+				$f( 'gift_pay_later', __( 'Gift orders wait for payment', 'dr-wallet' ), __( 'Any payment method may pay for a gift. An order that is not paid online stays Pending payment, with the gift details written on it, and is never cancelled automatically. The gift is issued once you confirm the money: change the status to Processing by hand, or use the order action "Buy as a gift: payment received, issue the gift".', 'dr-wallet' ) ),
 			),
 			__( 'Actions', 'dr-wallet' )        => array(
 				$f( 'actions', __( 'Wallet actions (master switch)', 'dr-wallet' ), __( 'Automatic credits and sell content; each one also has its own switch.', 'dr-wallet' ) ),

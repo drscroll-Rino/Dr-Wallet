@@ -72,7 +72,8 @@ final class GiftPolicy {
 	/**
 	 * Why nothing may be issued for an order, or null when issuing may start.
 	 *
-	 * @param array $order buyer (int), paid (bool, WC_Order::is_paid()), method (string), unpaid (string[]), lines (array[]).
+	 * @param array $order buyer (int), paid (bool, WC_Order::is_paid()), method (string), unpaid (string[]), lines (array[]),
+	 *                     confirmed (bool, optional: an admin confirmed the payment).
 	 * @return string|null 'no_gift' | 'guest' | 'unpaid' | 'unpaid_gateway' | null.
 	 */
 	public static function refusal( array $order ): ?string {
@@ -85,7 +86,9 @@ final class GiftPolicy {
 		if ( empty( $order['paid'] ) ) {
 			return 'unpaid';
 		}
-		if ( in_array( (string) $order['method'], (array) $order['unpaid'], true ) ) {
+		// An admin who confirmed the money (feature `gift_pay_later`) answers for any gateway; otherwise a gateway that
+		// collects nothing never issues, even when WooCommerce calls the order paid.
+		if ( empty( $order['confirmed'] ) && in_array( (string) $order['method'], (array) $order['unpaid'], true ) ) {
 			return 'unpaid_gateway';
 		}
 		return null;
@@ -107,6 +110,23 @@ final class GiftPolicy {
 		}
 		$email = isset( $gift['to_email'] ) ? (string) $gift['to_email'] : '';
 		return self::validEmail( $email ) ? self::ACTION_EMAIL : self::ACTION_SHOW;
+	}
+
+	/**
+	 * What the buyer typed as the recipient, as shown back to the buyer and the admin on the order: trimmed, one line,
+	 * at most 100 characters. It is the buyer's own input, so it never tells whether that person has an account.
+	 */
+	public static function recipientLabel( string $raw ): string {
+		$raw = trim( (string) preg_replace( '/\s+/u', ' ', $raw ) );
+		return function_exists( 'mb_substr' ) ? mb_substr( $raw, 0, 100, 'UTF-8' ) : substr( $raw, 0, 100 );
+	}
+
+	/**
+	 * Should WooCommerce's "cancel unpaid orders" job leave this order alone? Yes for an order holding gift lines while
+	 * gifts may wait for payment.
+	 */
+	public static function keepUnpaid( bool $cancel, bool $payLater, bool $hasGift ): bool {
+		return ( $payLater && $hasGift ) ? false : $cancel;
 	}
 
 	public static function validEmail( string $email ): bool {

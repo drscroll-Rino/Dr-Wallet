@@ -100,6 +100,30 @@ class BuyAsGiftTest extends TestCase {
 		$this->assertSame( 'no_gift', GiftPolicy::refusal( array( 'lines' => array() ) + $ok ) );
 	}
 
+	public function test_admin_confirmation_answers_for_a_gateway_that_collects_nothing() {
+		$line = array( 'gift' => array( 'mode' => 'show' ) );
+		$cod  = array( 'buyer' => 5, 'paid' => true, 'method' => 'cod', 'unpaid' => array( 'cod' ), 'lines' => array( $line ) );
+		$this->assertSame( 'unpaid_gateway', GiftPolicy::refusal( $cod ) );
+		$this->assertSame( 'unpaid_gateway', GiftPolicy::refusal( array( 'confirmed' => false ) + $cod ) );
+		$this->assertNull( GiftPolicy::refusal( array( 'confirmed' => true ) + $cod ) );
+		// Confirmation never skips the other checks: the order must still be paid (Processing) and have a buyer.
+		$this->assertSame( 'unpaid', GiftPolicy::refusal( array( 'confirmed' => true, 'paid' => false ) + $cod ) );
+		$this->assertSame( 'guest', GiftPolicy::refusal( array( 'confirmed' => true, 'buyer' => 0 ) + $cod ) );
+	}
+
+	public function test_unpaid_gift_orders_are_kept_only_when_pay_later_is_on() {
+		$this->assertFalse( GiftPolicy::keepUnpaid( true, true, true ) );
+		$this->assertTrue( GiftPolicy::keepUnpaid( true, false, true ) );  // Switch off: WooCommerce decides, as before.
+		$this->assertTrue( GiftPolicy::keepUnpaid( true, true, false ) );  // Ordinary order: untouched.
+		$this->assertFalse( GiftPolicy::keepUnpaid( false, false, false ) );
+	}
+
+	public function test_recipient_label_is_one_short_line() {
+		$this->assertSame( 'a@b.co', GiftPolicy::recipientLabel( "  a@b.co \n" ) );
+		$this->assertSame( '010 1234 5678', GiftPolicy::recipientLabel( "010\t1234   5678" ) );
+		$this->assertSame( 100, mb_strlen( GiftPolicy::recipientLabel( str_repeat( 'ب', 300 ) ), 'UTF-8' ) );
+	}
+
 	/* ---- who receives what ---- */
 
 	public function test_a_gift_choice_needs_a_known_mode() {

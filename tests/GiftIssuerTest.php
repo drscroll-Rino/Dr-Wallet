@@ -69,6 +69,15 @@ class GiftIssuerTest extends TestCase {
 		$this->assertSame( array(), $port->log, 'not even the lock is taken' );
 	}
 
+	public function test_admin_confirmed_cash_order_is_issued_once() {
+		$lines = array( $this->line( 'show', 2 ) );
+		$res   = GiftIssuer::run( $this->order( $lines, array( 'method' => 'cod', 'paid' => true, 'confirmed' => true ) ), $this->port() );
+		$this->assertSame( GiftIssuer::ISSUED, $res['status'] );
+		$this->assertCount( 2, $this->cs->codes );
+		$this->assertSame( GiftIssuer::LOCKED, GiftIssuer::run( $this->order( $lines, array( 'method' => 'cod', 'paid' => true, 'confirmed' => true ) ), $this->port() )['status'] );
+		$this->assertCount( 2, $this->cs->codes );
+	}
+
 	public function test_unpaid_order_issues_nothing() {
 		$port = $this->port();
 		$res  = GiftIssuer::run( $this->order( array( $this->line( 'show' ), $this->line( 'send', 1, self::RECIPIENT ) ), array( 'paid' => false ) ), $port );

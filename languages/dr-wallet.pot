@@ -2822,3 +2822,41 @@ msgstr ""
 #, php-format
 msgid "Please choose the kind of these gateways: %s. Until you do, they are never offered for a gift, never credited at Processing, and never added to top-up automatically."
 msgstr ""
+
+msgid "Gift"
+msgstr ""
+
+#. translators: %s: email or phone number the buyer typed for the recipient.
+#, php-format
+msgid "Sent to: %s"
+msgstr ""
+
+msgid "Buy as a gift: waiting for you to confirm the payment. Once the money is received, change the status to Processing by hand, or use the order action \"Buy as a gift: payment received, issue the gift\"."
+msgstr ""
+
+msgid "Buy as a gift: payment received, issue the gift"
+msgstr ""
+
+#. translators: %s: admin user name.
+#, php-format
+msgid "Buy as a gift: payment confirmed by %s. The gift is being issued."
+msgstr ""
+
+msgid "Buy as a gift: payment received."
+msgstr ""
+
+#. translators: 1: user id, 2: name, 3: email.
+#, php-format
+msgid "Gift recipient account: #%1$d %2$s (%3$s)"
+msgstr ""
+
+#. translators: %s: email.
+#, php-format
+msgid "Gift recipient email (no account): %s"
+msgstr ""
+
+msgid "Gift orders wait for payment"
+msgstr ""
+
+msgid "Any payment method may pay for a gift. An order that is not paid online stays Pending payment, with the gift details written on it, and is never cancelled automatically. The gift is issued once you confirm the money: change the status to Processing by hand, or use the order action \"Buy as a gift: payment received, issue the gift\"."
+msgstr ""

@@ -35,6 +35,7 @@ final class Features {
 			'codes'                => true,  // Whole Codes system (redeem endpoint, cart discount codes, wallet-credit codes, gift cards).
 			'codes_gift_cards'     => true,  // Gift card -> game order path only (needs `codes`).
 			'buy_as_gift'          => false, // Game product option: buy as a gift, code shown or sent to a registered customer (needs `codes_gift_cards`).
+			'gift_pay_later'       => false, // Gift orders may wait for payment: kept pending with the gift details, issued once an admin confirms (needs `buy_as_gift`).
 			'codes_wallet_credit'  => true,  // Wallet-credit codes only (needs `codes`).
 			'codes_cart_discount'  => true,  // Cart-discount codes only (needs `codes`).
 			'partial_payment'      => true,  // "Use my wallet balance" toggle + wallet fee at checkout (needs `wallet_payment`).

@@ -2796,3 +2796,41 @@ msgstr "تلقائي: %s"
 #, php-format
 msgid "Please choose the kind of these gateways: %s. Until you do, they are never offered for a gift, never credited at Processing, and never added to top-up automatically."
 msgstr "برجاء اختيار نوع هذه البوابات: %s. حتى تفعل ذلك، لن تُعرض للهدايا، ولن يُضاف الرصيد عند قيد المعالجة، ولن تُضاف لشحن المحفظة تلقائيًا."
+
+msgid "Gift"
+msgstr "هدية"
+
+#. translators: %s: email or phone number the buyer typed for the recipient.
+#, php-format
+msgid "Sent to: %s"
+msgstr "تُرسل إلى: %s"
+
+msgid "Buy as a gift: waiting for you to confirm the payment. Once the money is received, change the status to Processing by hand, or use the order action \"Buy as a gift: payment received, issue the gift\"."
+msgstr "شراء كهدية: في انتظار تأكيدك للدفع. بعد استلام المبلغ، غيّر الحالة إلى قيد المعالجة يدويًا، أو استخدم إجراء الطلب \"شراء كهدية: تم استلام الدفع، أصدر الهدية\"."
+
+msgid "Buy as a gift: payment received, issue the gift"
+msgstr "شراء كهدية: تم استلام الدفع، أصدر الهدية"
+
+#. translators: %s: admin user name.
+#, php-format
+msgid "Buy as a gift: payment confirmed by %s. The gift is being issued."
+msgstr "شراء كهدية: تم تأكيد الدفع بواسطة %s. جارٍ إصدار الهدية."
+
+msgid "Buy as a gift: payment received."
+msgstr "شراء كهدية: تم استلام الدفع."
+
+#. translators: 1: user id, 2: name, 3: email.
+#, php-format
+msgid "Gift recipient account: #%1$d %2$s (%3$s)"
+msgstr "حساب مستلم الهدية: #%1$d %2$s (%3$s)"
+
+#. translators: %s: email.
+#, php-format
+msgid "Gift recipient email (no account): %s"
+msgstr "بريد مستلم الهدية (بدون حساب): %s"
+
+msgid "Gift orders wait for payment"
+msgstr "طلبات الهدايا تنتظر الدفع"
+
+msgid "Any payment method may pay for a gift. An order that is not paid online stays Pending payment, with the gift details written on it, and is never cancelled automatically. The gift is issued once you confirm the money: change the status to Processing by hand, or use the order action \"Buy as a gift: payment received, issue the gift\"."
+msgstr "يمكن دفع الهدية بأي وسيلة دفع. الطلب غير المدفوع إلكترونيًا يبقى في حالة بانتظار الدفع، ومكتوب عليه كل بيانات الهدية، ولا يُلغى تلقائيًا أبدًا. تُصدر الهدية بعد أن تؤكد استلام المبلغ: غيّر الحالة إلى قيد المعالجة يدويًا، أو استخدم إجراء الطلب \"شراء كهدية: تم استلام الدفع، أصدر الهدية\"."
