@@ -59,7 +59,10 @@ class Redeem {
 		foreach ( array( 'cancelled', 'refunded' ) as $status ) {
 			add_action( 'woocommerce_order_status_' . $status, array( $this, 'release_for_order' ), 10, 1 );
 		}
+		add_filter( 'woocommerce_cancel_unpaid_order', array( $this, 'cancel_unpaid_code_orders' ), 9, 2 );
 		add_filter( 'woocommerce_cancel_unpaid_order', array( $this, 'keep_gift_orders' ), 10, 2 );
+		add_action( 'woocommerce_payment_complete', array( $this, 'forget_paid_code' ), 10, 1 );
+		add_action( 'woocommerce_thankyou', array( $this, 'forget_paid_code' ), 10, 1 );
 		// A gift order leaves `pending` only through handle_redeem() (which consumes the code), never via a payment path.
 		add_filter( 'woocommerce_valid_order_statuses_for_payment', array( $this, 'block_gift_payment' ), 99, 2 );
 		add_filter( 'woocommerce_valid_order_statuses_for_payment_complete', array( $this, 'block_gift_payment' ), 99, 2 );
@@ -341,7 +344,8 @@ class Redeem {
 			$this->consume_for_order( (int) $order->get_id(), array(), $order );
 		} catch ( \Exception $e ) {
 			if ( class_exists( '\Automattic\WooCommerce\StoreApi\Exceptions\RouteException' ) ) {
-				throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'dr_wallet_code_invalid', esc_html( $e->getMessage() ), 400 );
+				// 409: the Store API then sends the refreshed cart, so the block stops showing the discount.
+				throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'dr_wallet_code_invalid', esc_html( $e->getMessage() ), 409 );
 			}
 			throw $e;
 		}
@@ -368,10 +372,8 @@ class Redeem {
 			$this->svc->applyDiscount( (int) $d['code_id'], (int) $order->get_user_id(), (int) $orderId, Money::fromDecimalString( (string) $d['amount'] ), (string) $d['currency'] );
 			$order->update_meta_data( self::META_APPLIED, 'yes' );
 			$order->save();
-			if ( WC()->session ) {
-				WC()->session->set( self::SESSION_CODE, null );
-				WC()->session->set( self::SESSION_DISCOUNT, null );
-			}
+			// The code stays in the session until the order is paid: a declined payment retried by the customer keeps
+			// the same discount, so the same order (already holding the use) is reused instead of a full-price one.
 		} catch ( \Throwable $e ) {
 			if ( ! ( $e instanceof CodeRejected ) ) {
 				error_log( 'Dr Wallet: applying discount code failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
@@ -472,6 +474,34 @@ class Redeem {
 			throw $e;
 		}
 		return (int) $order->get_id();
+	}
+
+	/**
+	 * `woocommerce_cancel_unpaid_order`: WooCommerce only cancels unpaid orders created by the classic checkout. A Checkout
+	 * block order (`store-api`) that holds a code use is cancelled the same way, so the use is released.
+	 */
+	public function cancel_unpaid_code_orders( $cancel, $order ) {
+		if ( ! $cancel && $order instanceof \WC_Order && 'store-api' === $order->get_created_via() && 'yes' === $order->get_meta( self::META_APPLIED ) && ! $order->get_meta( self::META_GIFT ) ) {
+			return true;
+		}
+		return $cancel;
+	}
+
+	/** The order holding the code use is paid: the code leaves the customer's session (it cannot be used again). */
+	public function forget_paid_code( $orderId ): void {
+		if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+			return;
+		}
+		$order = wc_get_order( (int) $orderId );
+		if ( ! $order || 'yes' !== $order->get_meta( self::META_APPLIED ) || (int) $order->get_user_id() !== get_current_user_id() ) {
+			return;
+		}
+		$used = json_decode( (string) $order->get_meta( self::META ), true );
+		$cur  = WC()->session->get( self::SESSION_DISCOUNT );
+		if ( is_array( $used ) && is_array( $cur ) && isset( $used['code_id'], $cur['code_id'] ) && (int) $used['code_id'] === (int) $cur['code_id'] ) {
+			WC()->session->set( self::SESSION_CODE, null );
+			WC()->session->set( self::SESSION_DISCOUNT, null );
+		}
 	}
 
 	/** Gift orders wait for the customer's details: WooCommerce must not auto-cancel them as unpaid. */

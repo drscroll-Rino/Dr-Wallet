@@ -85,38 +85,54 @@ class Gateway extends \WC_Payment_Gateway {
 		return $alloc->total()->compare( $total ) >= 0;
 	}
 
+	/**
+	 * A refused wallet payment. The classic checkout shows notices; the Checkout block (Store API) clears them and shows
+	 * the message of an exception instead, so there the message is thrown.
+	 *
+	 * @throws \Exception In a Store API request.
+	 */
+	private function fail( string $message ): array {
+		if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+			throw new \Exception( $message ); // phpcs:ignore WordPress.Security.EscapeOutput -- shown escaped by the block.
+		}
+		wc_add_notice( $message, 'error' );
+		return array( 'result' => 'failure', 'redirect' => '' );
+	}
+
 	public function process_payment( $order_id ) {
 		$order    = wc_get_order( $order_id );
 		$checkout = Plugin::checkout();
 		if ( ! $order || $order->get_user_id() <= 0 || (int) $order->get_user_id() !== get_current_user_id() ) {
-			wc_add_notice( __( 'You must be logged in to pay with your wallet.', 'dr-wallet' ), 'error' );
-			return array( 'result' => 'failure' );
+			return $this->fail( __( 'You must be logged in to pay with your wallet.', 'dr-wallet' ) );
 		}
 		if ( $order->get_meta( Topup::META ) ) {
 			// A top-up paid from the wallet would turn scoped/expiring or other-currency balance into a fresh open batch.
-			wc_add_notice( __( 'A wallet top-up cannot be paid with the wallet.', 'dr-wallet' ), 'error' );
-			return array( 'result' => 'failure' );
+			return $this->fail( __( 'A wallet top-up cannot be paid with the wallet.', 'dr-wallet' ) );
 		}
 		$currency = strtoupper( (string) $order->get_currency() );
 		if ( ! Currency::isSupported( $currency ) ) {
-			wc_add_notice( __( 'Wallet payment is not available for this currency.', 'dr-wallet' ), 'error' );
-			return array( 'result' => 'failure' );
+			return $this->fail( __( 'Wallet payment is not available for this currency.', 'dr-wallet' ) );
 		}
+		$short = false;
 		try {
 			$total                 = Money::fromNumeric( (string) $order->get_total() );
 			list( $lines, $extra ) = $checkout->lines_from_order( $order );
 			$alloc                 = $checkout->allocate( (int) $order->get_user_id(), $currency, $lines, $extra, $total );
-			if ( $alloc->total()->compare( $total ) < 0 ) {
-				wc_add_notice( __( 'Your eligible wallet balance is not enough for this order.', 'dr-wallet' ), 'error' );
-				return array( 'result' => 'failure' );
-			}
+			$short                 = $alloc->total()->compare( $total ) < 0;
+		} catch ( \Throwable $e ) {
+			error_log( 'Dr Wallet: wallet allocation failed for order ' . (int) $order_id . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			return $this->fail( __( 'The wallet payment could not be completed. Please try again.', 'dr-wallet' ) );
+		}
+		if ( $short ) {
+			return $this->fail( __( 'Your eligible wallet balance is not enough for this order.', 'dr-wallet' ) );
+		}
+		try {
 			$order->update_meta_data( Checkout::META_ALLOC, wp_json_encode( $alloc->toArray() ) );
 			$order->save();
 			$checkout->spend_now( $order );
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: gateway payment failed for order ' . (int) $order_id . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
-			wc_add_notice( __( 'The wallet payment could not be completed. Please try again.', 'dr-wallet' ), 'error' );
-			return array( 'result' => 'failure' );
+			return $this->fail( __( 'The wallet payment could not be completed. Please try again.', 'dr-wallet' ) );
 		}
 		$order->payment_complete();
 		WC()->cart->empty_cart();

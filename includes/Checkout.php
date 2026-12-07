@@ -244,7 +244,9 @@ class Checkout {
 		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || ! $this->partial_allowed() || ! is_user_logged_in() ) {
 			return;
 		}
-		// Prints only where the Checkout block registered its scripts (missing dependencies = not printed).
+		if ( function_exists( 'has_block' ) && function_exists( 'wc_get_page_id' ) && ! has_block( 'woocommerce/checkout', (int) wc_get_page_id( 'checkout' ) ) ) {
+			return; // Classic checkout page: the classic toggle is already there.
+		}
 		wp_enqueue_script( 'dr-wallet-blocks-toggle', plugins_url( 'assets/blocks-wallet-toggle.js', DR_WALLET_FILE ), array( 'wc-blocks-checkout', 'wp-plugins', 'wp-element' ), DR_WALLET_VERSION, true );
 	}
 

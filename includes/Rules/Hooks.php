@@ -47,6 +47,7 @@ class Hooks {
 		add_filter( 'woocommerce_package_rates', array( $this, 'free_shipping' ), 100, 2 );
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'attach_to_order' ), 20, 1 );
 		add_action( 'woocommerce_store_api_checkout_update_order_meta', array( $this, 'attach_to_order' ), 20, 1 ); // Checkout block.
+		add_filter( 'rest_request_before_callbacks', array( $this, 'store_api_payment_method' ), 10, 3 );
 		add_action( 'woocommerce_single_product_summary', array( $this, 'render_tiers' ), 25 );
 		add_action( 'wp_footer', array( $this, 'print_js' ) );
 	}
@@ -161,6 +162,8 @@ class Hooks {
 		$rec = WC()->session->get( self::SESSION_RESULT );
 		if ( is_array( $rec ) && ( ! empty( $rec['rules'] ) || ! empty( $rec['free_shipping_rules'] ) ) ) {
 			$order->update_meta_data( self::META, wp_json_encode( $rec ) );
+		} else {
+			$order->delete_meta_data( self::META ); // Reused order (Checkout block draft): no stale record.
 		}
 	}
 
@@ -224,6 +227,26 @@ class Hooks {
 			}
 		}
 		return $rates;
+	}
+
+	/**
+	 * Checkout block: the Store API never writes `chosen_payment_method` to the session (the classic checkout does), so
+	 * payment-method rules would read an old value. On the checkout POST the chosen method is put in the session before
+	 * WooCommerce recalculates the cart, so the order is priced with the method really used.
+	 *
+	 * @param mixed            $response Response so far (returned unchanged).
+	 * @param array            $handler  Route handler.
+	 * @param \WP_REST_Request $request  Request.
+	 */
+	public function store_api_payment_method( $response, $handler, $request ) {
+		if ( ! $request instanceof \WP_REST_Request || 'POST' !== $request->get_method() || ! preg_match( '#^/wc/store(/v\d+)?/checkout/?$#', (string) $request->get_route() ) ) {
+			return $response;
+		}
+		$method = sanitize_text_field( wp_unslash( (string) $request->get_param( 'payment_method' ) ) );
+		if ( '' !== $method && function_exists( 'WC' ) && WC()->session ) {
+			WC()->session->set( 'chosen_payment_method', $method );
+		}
+		return $response;
 	}
 
 	/* ---------------- storefront ---------------- */
