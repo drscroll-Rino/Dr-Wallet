@@ -138,6 +138,9 @@ class ParityTest extends TestCase {
 		$this->assertSame( $def, TopupPolicy::idList( 'bacs', $def ) );
 		$this->assertSame( array(), TopupPolicy::idList( array(), $def ) ); // A site may empty the list on purpose.
 		$this->assertSame( array( 'cod', 'fawry' ), TopupPolicy::idList( array( ' cod ', 'fawry', 'cod', '', 7, null, array( 'x' ), 'dr_wallet' ), $def ) );
+		// Deny-lists (gift unpaid gateways) keep the wallet gateway when a site lists it.
+		$this->assertSame( array( 'cod', 'dr_wallet' ), TopupPolicy::idList( array( 'cod', 'dr_wallet' ), array( 'cod' ), false ) );
+		$this->assertSame( array(), TopupPolicy::idList( array( 'fawry' => true ), $def ) ); // Keyed flags are not ids.
 	}
 
 	/* ---------------- settings validation ---------------- */

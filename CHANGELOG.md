@@ -2,8 +2,8 @@
 
 ## Unreleased - Feature switches
 
-- **Gateway ids are no longer hard-coded.** Sites with other payment plugins set their own lists through filters (arrays of gateway ids; anything that is not an array keeps the default; `dr_wallet` is always dropped):
-  - `dr_wallet_offline_gateways` (default `bacs`, `cheque`, `cod`): marked "offline" on the top-up settings screen, with the warning.
+- **Gateway ids are no longer hard-coded.** Sites with other payment plugins set their own lists through filters (arrays of gateway ids; anything that is not an array keeps the default; `dr_wallet` is dropped from the two top-up lists but kept in the gift deny-list):
+  - `dr_wallet_offline_gateways` (default `bacs`, `cheque`, `cod`): marked "offline" on the top-up settings screen; the warning now names the selected offline gateways and the ones credited at Processing (new translated string).
   - `dr_wallet_topup_processing_gateways` (default `bacs`, `cheque`): a top-up paid with these is credited when an admin moves the order to Processing. Every gateway is still credited at payment complete and at Completed.
   - `dr_wallet_gift_unpaid_gateways` (default `cod`): now cleaned the same way.
 - HPOS audit: orders are read only through `wc_get_orders()` / `wc_get_order()`; the one direct SQL query (lifetime spend) has separate HPOS and legacy branches. Product meta is still post meta (products are not orders).

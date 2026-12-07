@@ -673,8 +673,12 @@ class Admin {
 		}
 		$gwHtml = '' === $gwHtml ? '<em>' . esc_html__( 'No payment gateways found.', 'dr-wallet' ) . '</em>' : $gwHtml;
 		$row( __( 'Payment gateways allowed for top-up', 'dr-wallet' ), 'topup_gateways', $gwHtml, __( 'Only the ticked gateways are offered when a customer pays a top-up order. With none ticked, top-up cannot be paid and the customer page says so.', 'dr-wallet' ) );
-		if ( ! empty( TopupPolicy::offlineSelected( $gwSel, $offIds ) ) ) {
-			echo '<p class="drw-err">' . esc_html__( 'Warning: an offline gateway (bank transfer, cheque or cash on delivery) is selected. Money is not collected online, so the wallet is credited only when the order is moved to Processing (bank transfer, cheque) or Completed (every offline gateway, including cash on delivery). Check the payment before you do that.', 'dr-wallet' ) . '</p>';
+		$offSel = TopupPolicy::offlineSelected( $gwSel, $offIds );
+		if ( ! empty( $offSel ) ) {
+			$procIds = Topup::processingGateways();
+			/* translators: 1: selected offline gateway ids, 2: gateway ids credited at Processing ("-" when none). */
+			$warn = __( 'Warning: an offline gateway is selected (%1$s). Money is not collected online, so the wallet is credited only when the order is moved to Processing (only for: %2$s) or to Completed (every gateway). Check the payment before you do that.', 'dr-wallet' );
+			echo '<p class="drw-err">' . esc_html( sprintf( $warn, implode( ', ', $offSel ), empty( $procIds ) ? '-' : implode( ', ', $procIds ) ) ) . '</p>';
 		}
 		$row( __( 'Gateway charge percentage (0-100)', 'dr-wallet' ), 'topup_fee_percent', $text( 'topup_fee_percent' ) );
 		$row( __( 'Gateway charge fixed amount', 'dr-wallet' ), 'topup_fee_fixed', $text( 'topup_fee_fixed' ), __( 'Same number in every currency.', 'dr-wallet' ) );

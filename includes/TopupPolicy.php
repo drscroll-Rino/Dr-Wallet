@@ -26,14 +26,16 @@ final class TopupPolicy {
 	const PROCESSING_CONFIRMS = array( 'bacs', 'cheque' );
 
 	/**
-	 * A gateway-id list from a filter: strings only, trimmed, non-empty, unique, never the wallet gateway itself.
-	 * Anything that is not an array falls back to the default, so a broken filter cannot empty or widen a list by accident.
+	 * A gateway-id list from a filter: strings only, trimmed, non-empty, unique. Anything that is not an array falls back to
+	 * the default, so a broken filter cannot empty or widen a list by accident.
 	 *
-	 * @param mixed    $raw      Filter result.
-	 * @param string[] $fallback Default list.
+	 * @param mixed    $raw        Filter result.
+	 * @param string[] $fallback   Default list.
+	 * @param bool     $dropWallet Remove the wallet gateway (lists that would mark it as an offline / confirmed payment).
+	 *                             Keep false for deny-lists, where a site may deliberately list the wallet gateway.
 	 * @return string[]
 	 */
-	public static function idList( $raw, array $fallback ): array {
+	public static function idList( $raw, array $fallback, bool $dropWallet = true ): array {
 		if ( ! is_array( $raw ) ) {
 			return array_values( $fallback );
 		}
@@ -43,7 +45,7 @@ final class TopupPolicy {
 				continue;
 			}
 			$id = trim( $id );
-			if ( '' !== $id && self::NEVER_GATEWAY !== $id && ! in_array( $id, $out, true ) ) {
+			if ( '' !== $id && ! ( $dropWallet && self::NEVER_GATEWAY === $id ) && ! in_array( $id, $out, true ) ) {
 				$out[] = $id;
 			}
 		}

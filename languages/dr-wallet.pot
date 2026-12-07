@@ -1934,7 +1934,9 @@ msgstr ""
 msgid "Only the ticked gateways are offered when a customer pays a top-up order. With none ticked, top-up cannot be paid and the customer page says so."
 msgstr ""
 
-msgid "Warning: an offline gateway (bank transfer, cheque or cash on delivery) is selected. Money is not collected online, so the wallet is credited only when the order is moved to Processing (bank transfer, cheque) or Completed (every offline gateway, including cash on delivery). Check the payment before you do that."
+#. translators: 1: selected offline gateway ids, 2: gateway ids credited at Processing ("-" when none).
+#, php-format
+msgid "Warning: an offline gateway is selected (%1$s). Money is not collected online, so the wallet is credited only when the order is moved to Processing (only for: %2$s) or to Completed (every gateway). Check the payment before you do that."
 msgstr ""
 
 msgid "Allow coupons on wallet top-up"

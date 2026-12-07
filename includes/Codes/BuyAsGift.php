@@ -113,7 +113,7 @@ final class BuyAsGift {
 
 	/** Gateways that collect no money: never offered for a gift, never issued for. */
 	public static function unpaidGateways(): array {
-		return \DrWallet\TopupPolicy::idList( apply_filters( 'dr_wallet_gift_unpaid_gateways', GiftPolicy::UNPAID_GATEWAYS ), GiftPolicy::UNPAID_GATEWAYS );
+		return \DrWallet\TopupPolicy::idList( apply_filters( 'dr_wallet_gift_unpaid_gateways', GiftPolicy::UNPAID_GATEWAYS ), GiftPolicy::UNPAID_GATEWAYS, false ); // A deny-list: a site may list dr_wallet here.
 	}
 
 	/* ---------------- wiring ---------------- */

@@ -1908,8 +1908,10 @@ msgstr "بوابات الدفع المسموحة للشحن"
 msgid "Only the ticked gateways are offered when a customer pays a top-up order. With none ticked, top-up cannot be paid and the customer page says so."
 msgstr "تظهر البوابات المحددة فقط عند دفع طلب شحن. إذا لم تحدد أي بوابة يتعذر دفع الشحن وتوضح صفحة العميل ذلك."
 
-msgid "Warning: an offline gateway (bank transfer, cheque or cash on delivery) is selected. Money is not collected online, so the wallet is credited only when the order is moved to Processing (bank transfer, cheque) or Completed (every offline gateway, including cash on delivery). Check the payment before you do that."
-msgstr "تحذير: تم اختيار بوابة دفع غير إلكترونية (تحويل بنكي أو شيك أو دفع عند الاستلام). لا يُحصَّل المال إلكترونيًا، لذلك تُضاف الأموال إلى المحفظة فقط عند نقل الطلب إلى قيد المعالجة (التحويل البنكي والشيك) أو إلى مكتمل (كل البوابات غير الإلكترونية بما فيها الدفع عند الاستلام). تحقق من الدفع قبل ذلك."
+#. translators: 1: selected offline gateway ids, 2: gateway ids credited at Processing ("-" when none).
+#, php-format
+msgid "Warning: an offline gateway is selected (%1$s). Money is not collected online, so the wallet is credited only when the order is moved to Processing (only for: %2$s) or to Completed (every gateway). Check the payment before you do that."
+msgstr "تحذير: تم اختيار بوابة دفع غير إلكترونية (%1$s). لا يُحصَّل المال إلكترونيًا، لذلك تُضاف الأموال إلى المحفظة فقط عند نقل الطلب إلى قيد المعالجة (فقط لـ: %2$s) أو إلى مكتمل (كل البوابات). تحقق من الدفع قبل ذلك."
 
 msgid "Allow coupons on wallet top-up"
 msgstr "السماح بالكوبونات على شحن المحفظة"
