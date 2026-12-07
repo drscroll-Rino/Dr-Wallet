@@ -2,6 +2,11 @@
 
 ## Unreleased - Feature switches
 
+- Withdrawals: customers request a withdrawal only when the **withdrawal gate** allows them (closed | all | selected customers, off by default) and the Withdrawals feature is on. Requests are held at once and reviewed by the admin.
+- My Account > **My wallet** (feature `wallet_page`, off by default): balances per currency with expiry dates, recent transactions, the customer's withdrawal requests and the request form.
+- Codes: bulk enable/disable from the list; usage summary (uses, customers, totals) on each code page.
+- Arabic strings for everything added in this round.
+
 - Codes can be marked **Mobile app only** (new checkbox on the code form). Such codes are refused on the website and accepted by the new `POST /me/codes/redeem` endpoint (scope `codes:redeem`). Only wallet-credit codes are redeemed through the API for now.
 
 - Every user-facing feature can be switched on or off in one grouped Settings > Features panel (Wallet, Top-up, Codes, Actions, Discount rules, Integrations). Off stops the feature fully and keeps all data. Existing defaults are unchanged.
