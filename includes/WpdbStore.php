@@ -217,6 +217,9 @@ class WpdbStore implements BatchStore {
 	}
 
 	public function setMirror( int $userId, string $value ): void {
+		if ( ! Plugin::is_legacy_site() ) {
+			return; // Multisite: the legacy balance meta is network-wide; only the legacy site writes it.
+		}
 		update_user_meta( $userId, self::MIRROR_META, $value );
 		$this->touched[] = $userId;
 	}

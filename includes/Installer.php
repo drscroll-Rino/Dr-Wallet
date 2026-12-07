@@ -13,7 +13,26 @@ final class Installer {
 	const DB_VERSION        = '6';
 	const DB_VERSION_OPTION = 'dr_wallet_db_version';
 
-	public static function activate(): void {
+	/** Sites handled at once on network activation; the rest install themselves on their first page load. */
+	const NETWORK_BATCH = 200;
+
+	/**
+	 * Activation. Network-wide on a multisite: every site gets its own tables, options and cron (up to NETWORK_BATCH
+	 * sites now; any other site self-heals through maybe_upgrade() the first time it loads).
+	 *
+	 * @param bool $networkWide Passed by WordPress.
+	 */
+	public static function activate( $networkWide = false ): void {
+		self::forEachSite( (bool) $networkWide, array( __CLASS__, 'install_site' ) );
+	}
+
+	/** @param bool $networkWide Passed by WordPress. */
+	public static function deactivate( $networkWide = false ): void {
+		self::forEachSite( (bool) $networkWide, array( __CLASS__, 'clear_site' ) );
+	}
+
+	/** Tables, default options and cron for the current site. */
+	public static function install_site(): void {
 		self::create_tables();
 		foreach ( Settings::defaults() as $name => $value ) {
 			add_option( $name, $value ); // No-op when the option already exists.
@@ -23,15 +42,77 @@ final class Installer {
 		}
 	}
 
-	public static function deactivate(): void {
+	public static function clear_site(): void {
 		wp_clear_scheduled_hook( Expiry::HOOK );
 		wp_clear_scheduled_hook( Plugin::MIGRATION_HOOK );
+	}
+
+	/**
+	 * `wp_initialize_site`: a site added to the network while the plugin is network-active gets installed at once.
+	 *
+	 * @param \WP_Site|object $site New site.
+	 */
+	public static function new_site( $site ): void {
+		if ( ! is_object( $site ) || empty( $site->blog_id ) || ! function_exists( 'is_plugin_active_for_network' ) ) {
+			return;
+		}
+		if ( ! is_plugin_active_for_network( plugin_basename( DR_WALLET_FILE ) ) ) {
+			return;
+		}
+		switch_to_blog( (int) $site->blog_id );
+		try {
+			self::install_site();
+		} finally {
+			restore_current_blog();
+		}
+	}
+
+	/**
+	 * `wpmu_drop_tables`: a deleted site takes its wallet tables with it (WordPress only drops its own tables).
+	 *
+	 * @param string[] $tables Tables WordPress will drop for the site being deleted.
+	 * @param int      $blogId The site being deleted.
+	 * @return string[]
+	 */
+	public static function drop_site_tables( $tables, $blogId = 0 ): array {
+		global $wpdb;
+		$tables = is_array( $tables ) ? $tables : array();
+		$blogId = (int) $blogId;
+		if ( $blogId <= 0 ) {
+			return $tables;
+		}
+		$prefix = $wpdb->get_blog_prefix( $blogId ); // Never the current site's prefix by accident.
+		return array_values( array_unique( array_merge( $tables, Tables::ownTables( $prefix ) ) ) );
+	}
+
+	/**
+	 * Run `$fn` for this site, or for every site of the network when network-wide.
+	 *
+	 * @param callable $fn Work for one site (the current blog).
+	 */
+	private static function forEachSite( bool $networkWide, callable $fn ): void {
+		if ( ! $networkWide || ! function_exists( 'is_multisite' ) || ! is_multisite() ) {
+			call_user_func( $fn );
+			return;
+		}
+		$ids = get_sites( array( 'fields' => 'ids', 'number' => self::NETWORK_BATCH ) );
+		foreach ( (array) $ids as $id ) {
+			switch_to_blog( (int) $id );
+			try {
+				call_user_func( $fn );
+			} finally {
+				restore_current_blog();
+			}
+		}
 	}
 
 	/** Run on plugins_loaded so updates and manual file drops self-heal. */
 	public static function maybe_upgrade(): void {
 		if ( get_option( self::DB_VERSION_OPTION ) !== self::DB_VERSION ) {
 			self::create_tables();
+			foreach ( Settings::defaults() as $name => $value ) {
+				add_option( $name, $value ); // A site of a network that was never activated on its own gets its defaults too.
+			}
 		}
 		if ( ! wp_next_scheduled( Expiry::HOOK ) ) {
 			wp_schedule_event( time() + 300, 'hourly', Expiry::HOOK );

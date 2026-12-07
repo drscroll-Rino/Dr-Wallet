@@ -87,14 +87,14 @@ class ActionHooks {
 		if ( $referrer > 0 && false === get_userdata( $referrer ) ) {
 			$referrer = 0; // The referrer no longer exists.
 		}
-		$already = '' !== (string) get_user_meta( $newUser, self::META_REFERRED_BY, true );
+		$already = '' !== (string) get_user_meta( $newUser, Tables::siteKey( self::META_REFERRED_BY ), true );
 		if ( ! Referrals::eligible( $referrer, $newUser, $already ) ) {
 			return;
 		}
 		$extra = array( 'referrer' => $referrer, 'referee' => $newUser );
 		$this->pay( 'referral', 'referral', $referrer, Actions::referralKey( 'referrer', $newUser ), 'Referral reward (user #' . $newUser . ' joined)', $extra, 'referrer' );
 		$this->pay( 'referral', 'referral', $newUser, Actions::referralKey( 'referee', $newUser ), 'Referral welcome bonus (invited by user #' . $referrer . ')', $extra, 'referee' );
-		update_user_meta( $newUser, self::META_REFERRED_BY, $referrer );
+		update_user_meta( $newUser, Tables::siteKey( self::META_REFERRED_BY ), $referrer );
 		if ( ! headers_sent() ) {
 			setcookie( Referrals::COOKIE, '', time() - DAY_IN_SECONDS, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), true );
 		}
@@ -194,12 +194,12 @@ class ActionHooks {
 			return;
 		}
 		$today = wp_date( 'Y-m-d' ); // Site time zone.
-		if ( ! Actions::visitDue( (string) get_user_meta( $uid, self::META_VISIT_DAY, true ), $today ) ) {
+		if ( ! Actions::visitDue( (string) get_user_meta( $uid, Tables::siteKey( self::META_VISIT_DAY ), true ), $today ) ) {
 			return;
 		}
 		try {
 			$this->pay( 'visit', 'visit', $uid, Actions::visitKey( $uid, $today ), 'Daily visit reward (' . $today . ')', array( 'day' => $today ) );
-			update_user_meta( $uid, self::META_VISIT_DAY, $today ); // Cheap pre-check only; the ledger key is the real guard.
+			update_user_meta( $uid, Tables::siteKey( self::META_VISIT_DAY ), $today ); // Cheap pre-check only; the ledger key is the real guard.
 		} catch ( \Throwable $e ) {
 			$this->log( 'visit credit', $e );
 		}

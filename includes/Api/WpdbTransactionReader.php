@@ -18,7 +18,7 @@ final class WpdbTransactionReader implements TransactionReader {
 		if ( empty( $cols ) ) {
 			throw new \RuntimeException( 'woo_wallet_transactions table not found' );
 		}
-		$where = 'user_id = %d' . ( in_array( 'deleted', $cols, true ) ? ' AND deleted = 0' : '' );
+		$where = 'user_id = %d' . ( in_array( 'deleted', $cols, true ) ? ' AND deleted = 0' : '' ) . Tables::legacyBlogClause( $cols );
 		$total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . $table . ' WHERE ' . $where, $userId ) );
 		$rows  = (array) $wpdb->get_results(
 			$wpdb->prepare(

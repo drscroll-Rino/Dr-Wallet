@@ -38,6 +38,10 @@ spl_autoload_register(
 register_activation_hook( __FILE__, array( 'DrWallet\\Installer', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'DrWallet\\Installer', 'deactivate' ) );
 
+// Multisite: a new site of the network gets its tables at once; a deleted site drops them.
+add_action( 'wp_initialize_site', array( 'DrWallet\\Installer', 'new_site' ), 900, 1 ); // After WordPress has built the site.
+add_filter( 'wpmu_drop_tables', array( 'DrWallet\\Installer', 'drop_site_tables' ), 10, 2 );
+
 // WooCommerce HPOS (custom order tables) compatibility: orders are only touched through the CRUD API.
 add_action(
 	'before_woocommerce_init',

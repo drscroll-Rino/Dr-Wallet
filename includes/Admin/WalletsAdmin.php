@@ -107,7 +107,7 @@ class WalletsAdmin {
 		$db   = $this->db();
 		$per  = WalletRows::PER_PAGE;
 		$cols = $this->legacy_columns();
-		$del  = in_array( 'deleted', $cols, true ) ? ' WHERE deleted = 0' : '';
+		$del  = ' WHERE 1=1' . ( in_array( 'deleted', $cols, true ) ? ' AND deleted = 0' : '' ) . Tables::legacyBlogClause( $cols );
 		// Wallet users: anyone with a batch or a ledger row.
 		$where = 'u.ID IN (SELECT user_id FROM ' . Tables::batches() . ( empty( $cols ) ? '' : ' UNION SELECT user_id FROM ' . Tables::legacy_transactions() . $del ) . ')';
 		$wArgs = array();
@@ -169,7 +169,7 @@ class WalletsAdmin {
 			$sql     = 'SELECT user_id, ' . $curExpr . ' AS cur,'
 				. ' SUM(CASE WHEN ' . $typeCol . ' = %s AND (mode IS NULL OR mode <> %s) THEN amount ELSE 0 END) AS deposits,'
 				. ' SUM(CASE WHEN ' . $typeCol . ' = %s AND mode = %s THEN amount ELSE 0 END) AS spent'
-				. ' FROM ' . Tables::legacy_transactions() . ' WHERE user_id IN (' . $in . ')' . ( in_array( 'deleted', $cols, true ) ? ' AND deleted = 0' : '' )
+				. ' FROM ' . Tables::legacy_transactions() . ' WHERE user_id IN (' . $in . ')' . ( in_array( 'deleted', $cols, true ) ? ' AND deleted = 0' : '' ) . Tables::legacyBlogClause( $cols )
 				. ' GROUP BY user_id, cur';
 			$args    = array_merge( in_array( 'currency', $cols, true ) ? array() : array( \DrWallet\Settings::legacy_currency() ), array( 'credit', 'wallet_migration', 'debit', 'wallet_payment' ), $ids );
 			foreach ( (array) $db->get_results( $db->prepare( $sql, $args ), ARRAY_A ) as $r ) {

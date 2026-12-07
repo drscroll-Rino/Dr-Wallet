@@ -159,7 +159,20 @@ final class Plugin {
 	}
 
 	/** Queue the automatic legacy-balance migration until it reports that nothing is left. */
+	/**
+	 * The site that owns the legacy wallet balances. Always true on a single site. On a multisite, only the main site by
+	 * default: the legacy balance meta lives in the network-wide user meta, so migrating it on every site would credit
+	 * the same money once per site. Filter `dr_wallet_is_legacy_site` to choose another site.
+	 */
+	public static function is_legacy_site(): bool {
+		$own = ! function_exists( 'is_multisite' ) || ! is_multisite() || is_main_site();
+		return (bool) apply_filters( 'dr_wallet_is_legacy_site', $own );
+	}
+
 	public static function schedule_migration(): void {
+		if ( ! self::is_legacy_site() ) {
+			return;
+		}
 		if ( '1' === (string) get_option( self::MIGRATION_DONE, '' ) || wp_next_scheduled( self::MIGRATION_HOOK ) ) {
 			return;
 		}
@@ -172,6 +185,9 @@ final class Plugin {
 	 * most Migration::MAX_ATTEMPTS times, then skipped (and logged), so the job always finishes and marks itself done.
 	 */
 	public static function run_migration_batch(): void {
+		if ( ! self::is_legacy_site() ) {
+			return;
+		}
 		$failures = get_option( self::MIGRATION_FAILURES, array() );
 		$failures = is_array( $failures ) ? $failures : array();
 		try {
