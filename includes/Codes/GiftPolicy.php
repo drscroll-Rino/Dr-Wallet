@@ -131,7 +131,7 @@ final class GiftPolicy {
 
 	/** Digits only (any country, any formatting: spaces, dashes, brackets, +). */
 	public static function phoneDigits( string $raw ): string {
-		return (string) preg_replace( '/\D+/', '', strtr( $raw, array( '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9' ) ) );
+		return (string) preg_replace( '/\D+/', '', strtr( $raw, array( '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9', '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9' ) ) );
 	}
 
 	/** True when a stored phone number ends with the key (both compared as digits only). */

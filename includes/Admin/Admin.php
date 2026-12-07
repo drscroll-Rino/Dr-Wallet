@@ -1005,6 +1005,10 @@ class Admin {
 	private function migration_card(): void {
 		$report = $this->take( 'report' );
 		echo '<div class="drw-card"><h2>' . esc_html__( 'Migration from the legacy wallet', 'dr-wallet' ) . '</h2>';
+		if ( ! Plugin::is_legacy_site() ) {
+			echo '<p class="description">' . esc_html__( 'On this network, old balances are moved on the main site only, so they are never credited twice.', 'dr-wallet' ) . '</p></div>';
+			return;
+		}
 		echo '<p class="description">' . esc_html__( 'Old balances are moved automatically in the background, in small batches. It is safe to repeat. The buttons below only report; they never change a balance.', 'dr-wallet' ) . '</p>';
 		echo '<p><strong>' . esc_html__( 'Status:', 'dr-wallet' ) . '</strong> ' . esc_html( '1' === (string) get_option( Plugin::MIGRATION_DONE, '' ) ? __( 'finished', 'dr-wallet' ) : __( 'running in the background', 'dr-wallet' ) ) . '</p>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-inline">';
@@ -1219,17 +1223,19 @@ class Admin {
 		if ( ! Features::enabled( 'settings_transfer' ) ) {
 			wp_die( esc_html__( 'This feature is turned off.', 'dr-wallet' ), '', array( 'response' => 403 ) );
 		}
-		$raw = '';
+		$raw  = '';
+		$file = false;
 		// phpcs:disable WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput -- nonce checked in guard(); the JSON is decoded and cleaned field by field below.
 		if ( isset( $_FILES['settings_file']['tmp_name'], $_FILES['settings_file']['size'] ) && '' !== (string) $_FILES['settings_file']['tmp_name'] ) {
-			$tmp = (string) $_FILES['settings_file']['tmp_name'];
+			$file = true;
+			$tmp  = (string) $_FILES['settings_file']['tmp_name'];
 			if ( (int) $_FILES['settings_file']['size'] > SettingsTransfer::MAX_BYTES ) {
 				$raw = str_repeat( ' ', SettingsTransfer::MAX_BYTES + 1 ); // Reported as too large below.
 			} elseif ( is_uploaded_file( $tmp ) ) {
 				$raw = (string) file_get_contents( $tmp ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 			}
 		}
-		if ( '' === trim( $raw ) && isset( $_POST['settings_json'] ) ) {
+		if ( ! $file && isset( $_POST['settings_json'] ) ) { // A chosen file always wins over the text box.
 			$raw = (string) wp_unslash( $_POST['settings_json'] );
 		}
 		// phpcs:enable

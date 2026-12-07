@@ -69,15 +69,23 @@ final class SettingsTransfer {
 		return empty( $settings ) ? $fail( 'empty' ) : array( 'settings' => $settings, 'error' => '' );
 	}
 
+	/** Maps merged key by key: a switch the file does not know (older plugin version) keeps this site's value. */
+	const KEYED_FIELDS = array( 'features', 'rule_types', 'gateway_kinds' );
+
 	/**
 	 * The form to validate: this site's current form, with every imported field replacing its own.
-	 * Fields the file does not carry (and the excluded customer lists) keep this site's value.
+	 * Fields the file does not carry (and the excluded customer lists) keep this site's value; switch maps are merged
+	 * key by key.
 	 *
 	 * @param array<string,mixed> $current  This site's form state.
 	 * @param array<string,mixed> $imported Cleaned imported fields.
 	 */
 	public static function merge( array $current, array $imported ): array {
 		foreach ( self::clean( $imported ) as $k => $v ) {
+			if ( in_array( $k, self::KEYED_FIELDS, true ) && is_array( $v ) && isset( $current[ $k ] ) && is_array( $current[ $k ] ) ) {
+				$current[ $k ] = $v + $current[ $k ];
+				continue;
+			}
 			$current[ $k ] = $v;
 		}
 		return $current;

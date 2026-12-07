@@ -116,10 +116,11 @@ final class BuyAsGift {
 		$fast  = get_users(
 			array(
 				'meta_key'     => self::PHONE_DIGITS_META, // phpcs:ignore WordPress.DB.SlowDBQuery
-				'meta_value'   => '%' . $key, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'meta_value'   => $key, // phpcs:ignore WordPress.DB.SlowDBQuery -- WordPress wraps a LIKE value in %...% itself.
 				'meta_compare' => 'LIKE',
 				'fields'       => 'ID',
-				'number'       => 3,
+				'number'       => 20,
+				'orderby'      => 'ID',
 			)
 		);
 		foreach ( $fast as $id ) {
@@ -133,7 +134,8 @@ final class BuyAsGift {
 				'meta_value'   => substr( $key, -4 ), // phpcs:ignore WordPress.DB.SlowDBQuery
 				'meta_compare' => 'LIKE',
 				'fields'       => 'ID',
-				'number'       => 50,
+				'number'       => 200,
+				'orderby'      => 'ID',
 			)
 		);
 		foreach ( $slow as $id ) {
@@ -142,6 +144,13 @@ final class BuyAsGift {
 			}
 		}
 		return 1 === count( $found ) ? (int) key( $found ) : 0;
+	}
+
+	/** `deleted_user_meta`: the phone was removed, so is its digits-only copy. */
+	public function drop_phone_digits( $metaIds, $userId, $metaKey ): void {
+		if ( 'billing_phone' === $metaKey ) {
+			delete_user_meta( (int) $userId, self::PHONE_DIGITS_META );
+		}
 	}
 
 	/** `added_user_meta` / `updated_user_meta`: keep the digits-only copy of `billing_phone` in step. */
@@ -182,6 +191,7 @@ final class BuyAsGift {
 	public function register(): void {
 		add_action( 'added_user_meta', array( $this, 'sync_phone_digits' ), 10, 4 );
 		add_action( 'updated_user_meta', array( $this, 'sync_phone_digits' ), 10, 4 );
+		add_action( 'deleted_user_meta', array( $this, 'drop_phone_digits' ), 10, 3 );
 		add_action( 'woocommerce_product_options_general_product_data', array( $this, 'product_field' ) );
 		add_action( 'woocommerce_process_product_meta', array( $this, 'save_product_field' ) );
 		add_action( 'woocommerce_after_add_to_cart_form', array( $this, 'product_form' ) );

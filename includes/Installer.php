@@ -95,15 +95,21 @@ final class Installer {
 			call_user_func( $fn );
 			return;
 		}
-		$ids = get_sites( array( 'fields' => 'ids', 'number' => self::NETWORK_BATCH ) );
-		foreach ( (array) $ids as $id ) {
-			switch_to_blog( (int) $id );
-			try {
-				call_user_func( $fn );
-			} finally {
-				restore_current_blog();
+		// Activation does the first NETWORK_BATCH sites (the rest self-heal); deactivation pages through all of them.
+		$all    = array( __CLASS__, 'clear_site' ) === $fn;
+		$offset = 0;
+		do {
+			$ids = (array) get_sites( array( 'fields' => 'ids', 'number' => self::NETWORK_BATCH, 'offset' => $offset ) );
+			foreach ( $ids as $id ) {
+				switch_to_blog( (int) $id );
+				try {
+					call_user_func( $fn );
+				} finally {
+					restore_current_blog();
+				}
 			}
-		}
+			$offset += self::NETWORK_BATCH;
+		} while ( $all && count( $ids ) === self::NETWORK_BATCH );
 	}
 
 	/** Run on plugins_loaded so updates and manual file drops self-heal. */

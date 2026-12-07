@@ -80,6 +80,16 @@ class SettingsTransferTest extends TestCase {
 		$this->assertSame( array( 'topup' => '1' ), $merged['features'] );
 	}
 
+	public function test_switch_maps_merge_key_by_key() {
+		// A file from an older version does not know `gift_pay_later`: this site's value stays.
+		$current = array( 'features' => array( 'topup' => '0', 'gift_pay_later' => '1', 'codes' => '1' ) );
+		$merged  = SettingsTransfer::merge( $current, array( 'features' => array( 'topup' => '1', 'codes' => '0' ) ) );
+		$this->assertSame( array( 'topup' => '1', 'codes' => '0', 'gift_pay_later' => '1' ), $merged['features'] );
+		// A plain list is replaced as a whole.
+		$merged = SettingsTransfer::merge( array( 'topup_gateways' => array( 'bacs', 'cod' ) ), array( 'topup_gateways' => array( 'paymob' ) ) );
+		$this->assertSame( array( 'paymob' ), $merged['topup_gateways'] );
+	}
+
 	public function test_unknown_gateways_are_dropped_not_fatal() {
 		$r = SettingsTransfer::dropUnknownGateways( array( 'topup_gateways' => array( 'paymob', 'stripe', 'bacs' ) ), array( 'bacs', 'paymob' ) );
 		$this->assertSame( array( 'paymob', 'bacs' ), $r['form']['topup_gateways'] );

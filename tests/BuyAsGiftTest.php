@@ -23,6 +23,7 @@ class BuyAsGiftTest extends TestCase {
 		$this->assertSame( '501234567', BuyAsGift::phoneKey( '00971-50-123-4567', 9 ) );
 		// Arabic-Indic digits typed on a phone keyboard.
 		$this->assertSame( '1012345678', BuyAsGift::phoneKey( '٠١٠١٢٣٤٥٦٧٨' ) );
+		$this->assertSame( '1012345678', BuyAsGift::phoneKey( '۰۱۰۱۲۳۴۵۶۷۸' ) ); // Persian digits.
 		// The setting is kept between 6 and 15.
 		$this->assertSame( '345678', BuyAsGift::phoneKey( '12345678', 2 ) );
 		$this->assertSame( '', BuyAsGift::phoneKey( '12345678', 99 ) );

@@ -2896,3 +2896,6 @@ msgstr "الهدية المرسلة برقم تليفون تبحث عن الحس
 
 msgid "Phone digits must be a whole number from 6 to 15."
 msgstr "عدد أرقام التليفون يجب أن يكون رقمًا صحيحًا من 6 إلى 15."
+
+msgid "On this network, old balances are moved on the main site only, so they are never credited twice."
+msgstr "على هذه الشبكة تُنقل الأرصدة القديمة على الموقع الرئيسي فقط، حتى لا تُضاف مرتين أبدًا."

@@ -225,6 +225,9 @@ class WpdbStore implements BatchStore {
 	}
 
 	public function getMirror( int $userId ): ?string {
+		if ( ! Plugin::is_legacy_site() ) {
+			return null; // Multisite: the network-wide legacy balance belongs to the legacy site only (never migrated twice).
+		}
 		$v = get_user_meta( $userId, self::MIRROR_META, true );
 		return ( '' === $v || false === $v ) ? null : (string) $v;
 	}
@@ -238,6 +241,9 @@ class WpdbStore implements BatchStore {
 	}
 
 	public function usersWithLegacyBalance(): array {
+		if ( ! Plugin::is_legacy_site() ) {
+			return array(); // See getMirror().
+		}
 		$db   = $this->db();
 		$rows = (array) $db->get_results(
 			$db->prepare( 'SELECT user_id, meta_value FROM ' . $db->usermeta . " WHERE meta_key = %s AND meta_value <> ''", self::MIRROR_META ),
