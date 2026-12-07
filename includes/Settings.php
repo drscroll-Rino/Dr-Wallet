@@ -23,6 +23,8 @@ final class Settings {
 			'dr_wallet_refund_expiry_days'      => 0,
 			'dr_wallet_rate_source'             => '',
 			'dr_wallet_withdraw_min'            => '0',
+			'dr_wallet_withdraw_mode'           => 'closed',
+			'dr_wallet_withdraw_users'          => array(),
 			'dr_wallet_topup_mode'              => 'closed',
 			'dr_wallet_topup_users'             => array(),
 			'dr_wallet_topup_min'               => '1',
@@ -85,6 +87,16 @@ final class Settings {
 	/** EGP per 1 USD from the selected source (fox -> manual fallback), null when none is available. */
 	public static function usd_egp_rate(): ?Money {
 		return self::rate_info()['rate'];
+	}
+
+	/** Who may request a withdrawal (same shape as topup_gate()). */
+	public static function withdraw_gate(): array {
+		$mode  = (string) get_option( 'dr_wallet_withdraw_mode', 'closed' );
+		$users = get_option( 'dr_wallet_withdraw_users', array() );
+		return array(
+			'mode'  => $mode,
+			'users' => is_array( $users ) ? array_values( array_filter( array_map( 'intval', $users ) ) ) : array(),
+		);
 	}
 
 	public static function withdraw_min(): string {

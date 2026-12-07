@@ -36,7 +36,7 @@ class FeaturesTest extends TestCase {
 		foreach ( $off as $k ) {
 			$this->assertFalse( Features::resolve( array(), $k ), $k );
 		}
-		$this->assertCount( 19, Features::defaults() );
+		$this->assertCount( 20, Features::defaults() );
 		$this->assertArrayNotHasKey( 'wallets_tab', Features::defaults() );
 		$this->assertArrayNotHasKey( 'migration_tools', Features::defaults() );
 	}

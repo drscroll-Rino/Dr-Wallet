@@ -50,6 +50,7 @@ final class Plugin {
 		self::schedule_migration();
 		self::checkout()->register();
 		( new Topup( self::ledger() ) )->register();
+		( new AccountWallet( self::ledger(), self::store(), new Api\WpdbTransactionReader(), new WpdbWithdrawalReader() ) )->register();
 		( new Codes\Redeem( self::codes() ) )->register();
 		( new ActionHooks( new ActionCredits( self::ledger() ) ) )->register();
 		( new SellContentView( new SellContent( self::ledger(), new WpdbUnlockStore() ), self::ledger() ) )->register();

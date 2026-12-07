@@ -604,6 +604,8 @@ class Admin {
 			'cashback_expiry_days' => (string) $cb['expiry_days'],
 			'refund_expiry_days'  => (string) Settings::refund_expiry_days(),
 			'withdraw_min'        => Settings::withdraw_min(),
+			'withdraw_mode'       => Settings::withdraw_gate()['mode'],
+			'withdraw_users'      => implode( ', ', Settings::withdraw_gate()['users'] ),
 			'topup_min'           => Settings::topup_min(),
 			'topup_max'           => Settings::topup_max(),
 			'topup_fee_percent'   => Settings::topup_fee()['percent'],
@@ -711,6 +713,12 @@ class Admin {
 		$row( __( 'Cashback expiry (days, 0 = open)', 'dr-wallet' ), 'cashback_expiry_days', $text( 'cashback_expiry_days' ) );
 		$row( __( 'Refund expiry (days, 0 = open)', 'dr-wallet' ), 'refund_expiry_days', $text( 'refund_expiry_days' ) );
 		$row( __( 'Minimum withdrawal', 'dr-wallet' ), 'withdraw_min', $text( 'withdraw_min' ) );
+		$wsel = '<select name="withdraw_mode">';
+		foreach ( array( 'closed' => __( 'Closed (nobody)', 'dr-wallet' ), 'all' => __( 'All logged-in customers', 'dr-wallet' ), 'selected' => __( 'Selected customers only', 'dr-wallet' ) ) as $k => $label ) {
+			$wsel .= '<option value="' . esc_attr( $k ) . '"' . selected( $v( 'withdraw_mode' ), $k, false ) . '>' . esc_html( $label ) . '</option>';
+		}
+		$row( __( 'Who can request a withdrawal', 'dr-wallet' ), 'withdraw_mode', $wsel . '</select>', __( 'Off for everyone until you choose. Needs the "Withdrawals" feature switch above too.', 'dr-wallet' ) );
+		$row( __( 'Customers allowed to withdraw', 'dr-wallet' ), 'withdraw_users', '<textarea name="withdraw_users" rows="2">' . esc_textarea( $v( 'withdraw_users' ) ) . '</textarea>', __( 'User ids, logins or emails, separated by commas, when the mode is "Selected customers only".', 'dr-wallet' ) );
 		$row( __( 'Failed code attempts allowed (per IP and per user, 15 minutes)', 'dr-wallet' ), 'code_attempts_max', $text( 'code_attempts_max' ), __( 'Default 10.', 'dr-wallet' ) );
 		echo '</div>';
 		echo '<div class="drw-card"><h2>' . esc_html__( 'Application API', 'dr-wallet' ) . '</h2>';
@@ -758,7 +766,8 @@ class Admin {
 				$f( 'cashback', __( 'Cashback', 'dr-wallet' ), __( 'Credit cashback when an order completes.', 'dr-wallet' ) ),
 				$f( 'refunds', __( 'Refund to wallet', 'dr-wallet' ), __( 'Return cancelled or refunded wallet payments to the wallet.', 'dr-wallet' ) ),
 				$f( 'transfers', __( 'Transfers between customers', 'dr-wallet' ), __( 'Let balances move from one customer to another.', 'dr-wallet' ) ),
-				$f( 'withdrawals', __( 'Withdrawals', 'dr-wallet' ), __( 'Let customers request a withdrawal.', 'dr-wallet' ) ),
+				$f( 'wallet_page', __( 'My wallet page', 'dr-wallet' ), __( 'My Account > My wallet: balances with expiry dates, transactions, withdrawal requests.', 'dr-wallet' ) ),
+				$f( 'withdrawals', __( 'Withdrawals', 'dr-wallet' ), __( 'Let customers request a withdrawal (only the customers chosen in the withdrawal gate below).', 'dr-wallet' ) ),
 				$f( 'expiry', __( 'Balance expiry', 'dr-wallet' ), __( 'Expire balances that have an expiry date.', 'dr-wallet' ) ),
 				$f( 'expiry_notice', __( 'Expiry notice emails', 'dr-wallet' ), __( 'Email customers before a balance expires.', 'dr-wallet' ) ),
 			),
@@ -1013,6 +1022,9 @@ class Admin {
 		$this->guard( 'dr_wallet_settings' );
 		$in = $this->clean( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification -- verified in guard().
 		$in = is_array( $in ) ? $in : array();
+		if ( isset( $_POST['withdraw_users'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			$in['withdraw_users'] = sanitize_textarea_field( wp_unslash( $_POST['withdraw_users'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		}
 		if ( isset( $_POST['topup_users'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$in['topup_users'] = sanitize_textarea_field( wp_unslash( $_POST['topup_users'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		}

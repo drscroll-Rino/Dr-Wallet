@@ -26,6 +26,7 @@ final class Features {
 			'refunds'        => true,
 			'transfers'      => false,
 			'withdrawals'    => false,
+			'wallet_page'    => false, // My Account > My wallet: balances, expiry, transactions, withdrawal requests (form also needs the withdrawal gate).
 			'expiry'         => true,
 			'expiry_notice'  => true,
 			'discount_rules' => true,

@@ -157,6 +157,28 @@ final class SettingsValidator {
 			$wmin                = Money::zero();
 		}
 		$v['dr_wallet_withdraw_min'] = $wmin->toPlainString() ?: '0';
+
+		// Withdrawal gate (same rules as the top-up gate).
+		$wmode = self::str( $in, 'withdraw_mode', 'closed' );
+		if ( ! in_array( $wmode, array( TopupGate::CLOSED, TopupGate::ALL, TopupGate::SELECTED ), true ) ) {
+			$err['withdraw_mode'] = 'Invalid withdrawal mode.';
+			$wmode                = TopupGate::CLOSED;
+		}
+		$v['dr_wallet_withdraw_mode'] = $wmode;
+		$wids                         = array();
+		$wunknown                     = array();
+		foreach ( preg_split( '/[\s,;]+/', self::str( $in, 'withdraw_users', '' ), -1, PREG_SPLIT_NO_EMPTY ) as $tok ) {
+			$id = call_user_func( $userLookup, $tok );
+			if ( null === $id || $id <= 0 ) {
+				$wunknown[] = $tok;
+			} else {
+				$wids[ $id ] = $id;
+			}
+		}
+		if ( ! empty( $wunknown ) ) {
+			$err['withdraw_users'] = 'Unknown users: ' . implode( ', ', $wunknown );
+		}
+		$v['dr_wallet_withdraw_users'] = array_values( $wids );
 		$tmax                        = self::decimal( self::str( $in, 'topup_max', '100000' ) );
 		if ( null === $tmax || ! $tmax->isPositive() ) {
 			$err['topup_max'] = 'The top-up maximum must be greater than 0.';
