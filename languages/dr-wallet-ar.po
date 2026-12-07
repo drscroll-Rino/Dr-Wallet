@@ -2617,3 +2617,18 @@ msgstr "اشترى لك شخص لعبة كهدية. طلبك #%s قيد المع
 
 msgid "You can see it in your account:"
 msgstr "يمكنك متابعته من حسابك:"
+
+msgid "Buy as a gift from %s."
+msgstr "شراء كهدية من %s."
+
+msgid "Gift: %1$s x %2$d"
+msgstr "الهدية: %1$s × %2$d"
+
+msgid "Good news! %1$s bought you a gift."
+msgstr "أخبار حلوة! %1$s اشترى لك هدية."
+
+msgid "You can see it in your account: %1$s"
+msgstr "تقدر تتابعه من حسابك: %1$s"
+
+msgid "Your order #%1$s is now processing, and we are working on it. We will send you the delivery details on this order."
+msgstr "طلبك #%1$s قيد المعالجة الآن، ونحن نعمل عليه. هنبعتلك تفاصيل التسليم على نفس الطلب."

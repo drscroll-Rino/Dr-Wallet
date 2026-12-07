@@ -291,10 +291,14 @@ final class BuyAsGift {
 			error_log( 'Dr Wallet: gift order failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 			return null;
 		}
+		$sender  = get_userdata( (int) $buyerOrder->get_user_id() );
+		$from    = $sender ? (string) $sender->display_name : '';
 		$subject = __( 'A game gift order was placed for you', 'dr-wallet' );
-		/* translators: %s: gift order number. */
-		$body    = sprintf( __( 'Someone bought you a game as a gift. Your order #%s is now processing, and we are working on it.', 'dr-wallet' ), $order->get_order_number() ) . "\n\n"
-			. __( 'You can see it in your account:', 'dr-wallet' ) . "\n" . $order->get_view_order_url() . "\n";
+		$body    = sprintf( __( 'Good news! %1$s bought you a gift.', 'dr-wallet' ), $from ) . "\n\n"
+			. sprintf( __( 'Gift: %1$s x %2$d', 'dr-wallet' ), $product->get_name(), $qty ) . "\n"
+			. sprintf( __( 'Your order #%1$s is now processing, and we are working on it. We will send you the delivery details on this order.', 'dr-wallet' ), $order->get_order_number() ) . "\n\n"
+			. sprintf( __( 'You can see it in your account: %1$s', 'dr-wallet' ), $order->get_view_order_url() ) . "\n";
+		$order->add_order_note( sprintf( /* translators: %s: sender name. */ __( 'Buy as a gift from %s.', 'dr-wallet' ), $from ) );
 		wp_mail( $user->user_email, $subject, $body );
 		return (int) $order->get_id();
 	}

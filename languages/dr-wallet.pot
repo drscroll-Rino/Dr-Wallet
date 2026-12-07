@@ -2643,3 +2643,18 @@ msgstr ""
 
 msgid "You can see it in your account:"
 msgstr ""
+
+msgid "Buy as a gift from %s."
+msgstr ""
+
+msgid "Gift: %1$s x %2$d"
+msgstr ""
+
+msgid "Good news! %1$s bought you a gift."
+msgstr ""
+
+msgid "You can see it in your account: %1$s"
+msgstr ""
+
+msgid "Your order #%1$s is now processing, and we are working on it. We will send you the delivery details on this order."
+msgstr ""
