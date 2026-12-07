@@ -102,7 +102,10 @@ final class SettingsValidator {
 				$codes                     = $cl['list'];
 				$v[ Currency::OPTION ]     = $codes;
 			}
-			$sentRates = isset( $in['rates'] ) && is_array( $in['rates'] ) ? $in['rates'] : array();
+			// The manual rates are "units per 1 base": when the first currency changes they no longer mean anything,
+			// so they are cleared (conversions are refused until the rates are entered again against the new base).
+			$baseChanged = (string) reset( $codes ) !== Currency::base();
+			$sentRates   = ( ! $baseChanged && isset( $in['rates'] ) && is_array( $in['rates'] ) ) ? $in['rates'] : array();
 			$rates     = array();
 			foreach ( array_slice( $codes, 1 ) as $code ) {
 				$raw = isset( $sentRates[ $code ] ) && is_scalar( $sentRates[ $code ] ) ? trim( (string) $sentRates[ $code ] ) : '';
@@ -118,6 +121,13 @@ final class SettingsValidator {
 			}
 			$v['dr_wallet_rates'] = $rates;
 		}
+		// Whatever the switch: a currency that holds balances, withdrawals or codes must stay a wallet currency
+		// (turning the switch off falls back to USD and EGP; an import may try the same).
+		$finalCodes = empty( $feat['custom_currencies'] ) ? Currency::DEFAULT_LIST : $codes;
+		$stranded   = array_values( array_diff( null === $currenciesInUse ? array() : array_map( 'strtoupper', $currenciesInUse ), $finalCodes ) );
+		if ( ! empty( $stranded ) && ! isset( $err['currencies'] ) ) {
+			$err[ empty( $feat['custom_currencies'] ) ? 'features_custom_currencies' : 'currencies' ] = 'Currencies that hold balances cannot be removed: ' . implode( ', ', $stranded );
+		}
 
 		// Rate.
 		$source = self::str( $in, 'rate_source', 'manual' );
@@ -127,7 +137,10 @@ final class SettingsValidator {
 		}
 		$v['dr_wallet_rate_source'] = $source;
 		$rate                       = self::str( $in, 'usd_egp_rate', '' );
-		if ( '' === $rate ) {
+		$keepLegacyRate             = ! empty( $feat['custom_currencies'] ) && ! array_key_exists( 'usd_egp_rate', $in ); // Field hidden: keep it.
+		if ( $keepLegacyRate ) {
+			// Nothing written: the stored USD/EGP rate stays for when the switch is turned off again.
+		} elseif ( '' === $rate ) {
 			$v['dr_wallet_usd_egp_rate'] = '';
 			if ( 'manual' === $source && empty( $feat['custom_currencies'] ) ) { // Custom currencies use the rates table.
 				$err['usd_egp_rate'] = 'A rate greater than 0 is required when the source is manual.';

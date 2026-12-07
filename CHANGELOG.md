@@ -6,6 +6,7 @@
   - The Settings list "Wallet currencies" (ISO codes; the first is the base of the rates) replaces the fixed USD/EGP pair. Only 2-decimal currencies are accepted (KWD, JPY... are refused). A currency that holds balances, withdrawals or codes cannot be removed.
   - One manual rate per currency ("X per 1 base"), or FOX per currency with the manual value as fallback. A currency without a rate cannot be converted (its balance pays only orders in the same currency); never a silent default.
   - Conversion between any two currencies: from the base x rate, to the base / rate, between two others x one cross factor (rounded once). USD/EGP results are unchanged.
+  - Safety: a currency that holds balances, withdrawals or codes can neither leave the list nor be dropped by turning the switch off (or by an import); a batch in a currency outside the list is skipped at checkout instead of failing, and old allocations in such a currency can still be refunded. Changing the first (base) currency clears the manual rates. The USD/EGP rate is kept while the switch is on. Cross factors never overflow for large rates (long division) and are truncated when the coverage must not exceed the debit.
   - Every allocation line records its own rate (`original_rate` per currency); older allocations keep using their single rate.
   - Screens, selects, rules, codes, actions, sell content, the API balances and the Wallets list (one "Remaining" column per currency, sortable) follow the list.
 

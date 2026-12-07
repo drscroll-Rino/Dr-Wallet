@@ -131,8 +131,8 @@ class WalletsAdmin {
 		foreach ( $codes as $code ) {
 			$lc        = strtolower( $code );
 			$allowed[] = $lc . '_balance';
-			$outer    .= ', COALESCE(b.' . $lc . ', 0) AS ' . $lc . '_balance';
-			$inner    .= ', SUM(CASE WHEN currency = %s THEN remaining ELSE 0 END) AS ' . $lc;
+			$outer    .= ', COALESCE(b.c_' . $lc . ', 0) AS ' . $lc . '_balance'; // c_ prefix: never a reserved word (ALL, AND...).
+			$inner    .= ', SUM(CASE WHEN currency = %s THEN remaining ELSE 0 END) AS c_' . $lc;
 		}
 		$col = in_array( $sort['column'], $allowed, true ) ? $sort['column'] : 'u.ID'; // Whitelist again at the point of use.
 		$dir = 'DESC' === $sort['dir'] ? 'DESC' : 'ASC';

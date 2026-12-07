@@ -124,6 +124,62 @@ class CurrencyListTest extends TestCase {
 		$this->assertSame( '9', $m['table']->rate( 'SAR' )->toPlainString() );
 	}
 
+	public function test_high_rates_never_overflow_the_cross_factor() {
+		Currency::override( array( 'USD', 'EGP', 'NGN' ) );
+		$c = new Converter( new RateTable( 'USD', array( 'EGP' => '50', 'NGN' => '1500' ) ) );
+		$this->assertTrue( $c->canConvert( 'EGP', 'NGN' ) );
+		$this->assertSame( '3000.00', $c->convert( $this->m( '100' ), 'EGP', 'NGN' )->toDecimalString( 2 ) );
+		$this->assertSame( '30', \DrWallet\Rates\RateMath::ratio( $this->m( '1500' ), $this->m( '50' ) )->toPlainString() );
+		$this->assertSame( '0.33333333', \DrWallet\Rates\RateMath::ratio( $this->m( '1' ), $this->m( '3' ) )->toPlainString() );
+		$this->assertSame( '0.66666667', \DrWallet\Rates\RateMath::ratio( $this->m( '2' ), $this->m( '3' ) )->toPlainString() );
+		$this->assertSame( '0.66666666', \DrWallet\Rates\RateMath::ratio( $this->m( '2' ), $this->m( '3' ), true )->toPlainString() );
+	}
+
+	public function test_floor_conversion_between_non_base_currencies_never_over_covers() {
+		Currency::override( array( 'USD', 'EGP', 'SAR' ) );
+		$c = new Converter( new RateTable( 'USD', array( 'EGP' => '50.35', 'SAR' => '3.75' ) ) );
+		// 18205.62 EGP is worth 1355.92999.. SAR: truncated, never 1355.93.
+		$this->assertSame( '1355.92', $c->convert( $this->m( '18205.62' ), 'EGP', 'SAR', true )->toDecimalString( 2 ) );
+	}
+
+	public function test_a_batch_outside_the_list_is_skipped_not_fatal() {
+		$conv    = new Converter( $this->m( '50' ) );
+		$batches = array(
+			array( 'id' => 1, 'currency' => 'SAR', 'remaining' => '100', 'expires_at' => null, 'scope' => null, 'status' => 'active' ),
+			array( 'id' => 2, 'currency' => 'USD', 'remaining' => '5', 'expires_at' => null, 'scope' => null, 'status' => 'active' ),
+		);
+		$a = ( new Allocator( $conv ) )->allocate( $batches, 'USD', $this->m( '10' ), new LineItems( array(), $this->m( '10' ) ), '2026-01-01 00:00:00' );
+		$this->assertCount( 1, $a->lines() );
+		$this->assertSame( 2, $a->lines()[0]['batch_id'] );
+		// An old allocation in a currency that left the list can still be read (its refund must find its batches).
+		$old = Allocation::fromArray( array( 'order_currency' => 'SAR', 'rate' => '', 'lines' => array( array( 'batch_id' => 1, 'currency' => 'SAR', 'batch_amount' => '1', 'order_amount' => '1' ) ) ) );
+		$this->assertSame( 'SAR', $old->orderCurrency() );
+	}
+
+	public function test_switching_off_with_balances_outside_usd_egp_is_refused() {
+		$in = array( 'topup_max' => '5000', 'topup_min' => '2', 'rate_source' => 'manual', 'usd_egp_rate' => '48', 'features' => array( 'custom_currencies' => '0' ) );
+		$r  = SettingsValidator::validate( $in, function () {
+			return null;
+		}, null, array( 'USD', 'SAR' ) );
+		$this->assertArrayHasKey( 'features_custom_currencies', $r['errors'] );
+		$this->assertStringContainsString( 'SAR', $r['errors']['features_custom_currencies'] );
+	}
+
+	public function test_changing_the_base_clears_the_manual_rates() {
+		$r = $this->validate( array( 'currencies' => 'EGP, USD, SAR', 'rates' => array( 'USD' => '0.02', 'SAR' => '3.75' ) ) );
+		$this->assertSame( array( 'EGP', 'USD', 'SAR' ), $r['values']['dr_wallet_currencies'] );
+		$this->assertSame( array(), $r['values']['dr_wallet_rates'] ); // 3.75 was "per 1 USD": meaningless against EGP.
+	}
+
+	public function test_the_hidden_legacy_rate_is_kept_while_custom_currencies_are_on() {
+		$in = array( 'topup_max' => '5000', 'topup_min' => '2', 'rate_source' => 'manual', 'features' => array( 'custom_currencies' => '1' ), 'currencies' => 'USD, EGP' );
+		$r  = SettingsValidator::validate( $in, function () {
+			return null;
+		} );
+		$this->assertArrayNotHasKey( 'dr_wallet_usd_egp_rate', $r['values'] );
+		$this->assertArrayNotHasKey( 'usd_egp_rate', $r['errors'] );
+	}
+
 	private function validate( array $extra, ?array $inUse = null ): array {
 		$in = $extra + array( 'topup_max' => '5000', 'topup_min' => '2', 'rate_source' => 'manual', 'usd_egp_rate' => '48', 'features' => array( 'custom_currencies' => '1' ) );
 		return SettingsValidator::validate( $in, function () {

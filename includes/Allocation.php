@@ -74,18 +74,30 @@ final class Allocation {
 		);
 	}
 
+	/**
+	 * A stored currency is read back as long as it is a valid code, even if it left the wallet list since: a refund of an
+	 * old order must still find its batches.
+	 */
+	private static function code( string $raw ): string {
+		$c = strtoupper( trim( $raw ) );
+		if ( Currency::isSupported( $c ) || Currency::isValidCode( $c ) ) {
+			return $c;
+		}
+		throw new \InvalidArgumentException( 'Unsupported currency: ' . $c );
+	}
+
 	public static function fromArray( array $data ): self {
 		$lines = array();
 		foreach ( (array) ( isset( $data['lines'] ) ? $data['lines'] : array() ) as $l ) {
 			$lines[] = array(
 				'batch_id'     => (int) $l['batch_id'],
-				'currency'     => Currency::normalize( (string) $l['currency'] ),
+				'currency'     => self::code( (string) $l['currency'] ),
 				'batch_amount' => Money::fromDecimalString( (string) $l['batch_amount'] ),
 				'order_amount' => Money::fromDecimalString( (string) $l['order_amount'] ),
 			) + ( isset( $l['rate'] ) && is_scalar( $l['rate'] ) ? array( 'rate' => (string) $l['rate'] ) : array() );
 		}
 		return new self(
-			Currency::normalize( (string) ( isset( $data['order_currency'] ) ? $data['order_currency'] : '' ) ),
+			self::code( (string) ( isset( $data['order_currency'] ) ? $data['order_currency'] : '' ) ),
 			$lines,
 			isset( $data['rate'] ) ? (string) $data['rate'] : ''
 		);

@@ -73,7 +73,10 @@ final class Allocator {
 			if ( ! $remaining->isPositive() ) {
 				continue;
 			}
-			$currency = Currency::normalize( (string) $b['currency'] );
+			$currency = strtoupper( trim( (string) $b['currency'] ) );
+			if ( ! Currency::isSupported( $currency ) ) {
+				continue; // A currency no longer in the wallet list is never spent (and never crashes checkout).
+			}
 			if ( ! $this->converter->canConvert( $orderCurrency, $currency ) ) {
 				continue; // No rate: a cross-currency batch is simply not usable.
 			}

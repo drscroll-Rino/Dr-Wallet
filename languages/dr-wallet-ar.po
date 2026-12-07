@@ -2921,8 +2921,8 @@ msgstr "لا يمكن حذف عملات عليها أرصدة أو طلبات س
 msgid "Wallet currencies"
 msgstr "عملات المحفظة"
 
-msgid "ISO codes separated by commas, for example USD, EGP, SAR. The first one is the base of the exchange rates. Only currencies with 2 decimals. A currency that already holds balances or codes cannot be removed."
-msgstr "أكواد ISO مفصولة بفواصل، مثل USD, EGP, SAR. الأولى هي أساس أسعار التحويل. العملات ذات الرقمين العشريين فقط. لا يمكن حذف عملة عليها أرصدة أو أكواد بالفعل."
+msgid "ISO codes separated by commas, for example USD, EGP, SAR. The first one is the base of the exchange rates: changing it clears the manual rates, enter them again. Only currencies with 2 decimals. A currency that already holds balances or codes cannot be removed."
+msgstr "أكواد ISO مفصولة بفواصل، مثل USD, EGP, SAR. الأولى هي أساس أسعار التحويل: تغييرها يمسح الأسعار اليدوية، فأدخلها من جديد. العملات ذات الرقمين العشريين فقط. لا يمكن حذف عملة عليها أرصدة أو أكواد بالفعل."
 
 msgid "none available - conversions with this currency are refused"
 msgstr "غير متاح - التحويل من وإلى هذه العملة مرفوض"

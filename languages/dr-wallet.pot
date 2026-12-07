@@ -2947,7 +2947,7 @@ msgstr ""
 msgid "Wallet currencies"
 msgstr ""
 
-msgid "ISO codes separated by commas, for example USD, EGP, SAR. The first one is the base of the exchange rates. Only currencies with 2 decimals. A currency that already holds balances or codes cannot be removed."
+msgid "ISO codes separated by commas, for example USD, EGP, SAR. The first one is the base of the exchange rates: changing it clears the manual rates, enter them again. Only currencies with 2 decimals. A currency that already holds balances or codes cannot be removed."
 msgstr ""
 
 msgid "none available - conversions with this currency are refused"

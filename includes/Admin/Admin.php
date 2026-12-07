@@ -309,7 +309,7 @@ class Admin {
 	 * @param array|null $old  Rejected input when the form is shown again.
 	 */
 	private function currencies_rows( callable $row, callable $text, callable $v, ?array $old ): void {
-		$row( __( 'Wallet currencies', 'dr-wallet' ), 'currencies', $text( 'currencies' ), __( 'ISO codes separated by commas, for example USD, EGP, SAR. The first one is the base of the exchange rates. Only currencies with 2 decimals. A currency that already holds balances or codes cannot be removed.', 'dr-wallet' ) );
+		$row( __( 'Wallet currencies', 'dr-wallet' ), 'currencies', $text( 'currencies' ), __( 'ISO codes separated by commas, for example USD, EGP, SAR. The first one is the base of the exchange rates: changing it clears the manual rates, enter them again. Only currencies with 2 decimals. A currency that already holds balances or codes cannot be removed.', 'dr-wallet' ) );
 		$tinfo  = Settings::rate_table_info();
 		$table  = $tinfo['table'];
 		$base   = Currency::base();
@@ -741,8 +741,12 @@ class Admin {
 		$sql = 'SELECT DISTINCT currency FROM ' . Tables::batches()
 			. ' UNION SELECT DISTINCT currency FROM ' . Tables::withdrawals()
 			. ' UNION SELECT DISTINCT currency FROM ' . Tables::codes() . ' WHERE currency IS NOT NULL AND currency <> \'\'';
-		$out = array();
-		foreach ( (array) $wpdb->get_col( $sql ) as $c ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- table names only.
+		$out  = array();
+		$rows = $wpdb->get_col( $sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- table names only.
+		if ( '' !== (string) $wpdb->last_error ) {
+			return Currency::all(); // Unknown: fail closed (no current currency may be removed).
+		}
+		foreach ( (array) $rows as $c ) {
 			$c = strtoupper( trim( (string) $c ) );
 			if ( '' !== $c ) {
 				$out[] = $c;

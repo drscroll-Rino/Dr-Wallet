@@ -49,7 +49,14 @@ final class Converter {
 	public function canConvert( string $from, string $to ): bool {
 		$from = strtoupper( $from );
 		$to   = strtoupper( $to );
-		return $from === $to || ( $this->table->has( $from ) && $this->table->has( $to ) );
+		if ( $from === $to ) {
+			return true;
+		}
+		if ( ! $this->table->has( $from ) || ! $this->table->has( $to ) ) {
+			return false;
+		}
+		$base = $this->table->base();
+		return $from === $base || $to === $base || null !== $this->table->cross( $from, $to );
 	}
 
 	/**
@@ -72,7 +79,7 @@ final class Converter {
 		if ( $base === $to ) {
 			return $amount->divideRounded( $this->table->rate( $from ), $floor );
 		}
-		$cross = $this->table->cross( $from, $to );
+		$cross = $this->table->cross( $from, $to, $floor ); // Truncated factor for floor: never over-covers.
 		if ( null === $cross ) {
 			throw new RateNotConfigured( 'No exchange rate for ' . $from . '/' . $to . '.' );
 		}

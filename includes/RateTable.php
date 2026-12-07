@@ -55,14 +55,18 @@ final class RateTable {
 		return array_keys( $this->rates );
 	}
 
-	/** Factor from -> to (8 decimals), or null when either rate is missing. */
-	public function cross( string $from, string $to ): ?Money {
+	/**
+	 * Factor from -> to (8 decimals), or null when either rate is missing.
+	 *
+	 * @param bool $floor Truncate instead of rounding half-up (a conversion that must never be worth more than its source).
+	 */
+	public function cross( string $from, string $to, bool $floor = false ): ?Money {
 		$f = $this->rate( $from );
 		$t = $this->rate( $to );
 		if ( null === $f || null === $t ) {
 			return null;
 		}
-		return RateMath::ratio( $t, $f );
+		return RateMath::ratio( $t, $f, $floor );
 	}
 
 	/**
