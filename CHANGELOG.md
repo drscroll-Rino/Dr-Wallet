@@ -2,6 +2,8 @@
 
 ## Unreleased - Feature switches
 
+- Buy as a gift is a separate box under the add-to-cart form. For a variable game the buyer must choose at least one variation, and can choose several variations with a quantity each; each one becomes its own cart line with the same gift choice (show the code, or send to a registered customer). Several games can be gifted in one cart, each line with its own choice.
+
 - My Account menu entry renamed **Redeem Code**. A gift code creates the customer's normal order in one step (processing), with billing details from the account. No game account ID is asked for.
 - **Buy as a gift** (game option, feature `buy_as_gift`, off by default; product checkbox "Buy as a gift"): the buyer chooses to show the gift code to themselves (kept sealed until used, shown on the order page) or to send it to a registered customer found by account email or phone number: a paid gift order is then created on that customer's account (processing) and they get an email. Nothing is issued until the order is paid.
 - The app side stays a placeholder: `POST /me/codes/redeem` handles wallet-credit codes; game and discount codes answer `422` until the app flow is defined.

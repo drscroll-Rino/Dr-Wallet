@@ -2667,3 +2667,21 @@ msgstr ""
 
 msgid "Your code was accepted. Your order is being processed."
 msgstr ""
+
+msgid "%d gift line(s) added to your cart."
+msgstr ""
+
+msgid "Add gift to cart"
+msgstr ""
+
+msgid "Choose at least one variation of this game for the gift."
+msgstr ""
+
+msgid "Choose how the gift is delivered."
+msgstr ""
+
+msgid "Choose one or more variations, and the quantity of each."
+msgstr ""
+
+msgid "Could not add the gift to your cart. Please try again."
+msgstr ""

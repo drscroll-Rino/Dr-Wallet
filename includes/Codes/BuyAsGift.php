@@ -25,6 +25,10 @@ final class BuyAsGift {
 	const ORDER_ISSUED = '_dr_wallet_gift_issued';
 	const MAX_UNITS    = 10;
 
+	const ADD_ACTION = 'dr_wallet_gift_add';
+	const ADD_NONCE  = 'dr_wallet_gift_add_nonce';
+	const ADD_FLAG   = 'dr_wallet_gift_add';
+
 	const MODE_SHOW = 'show';
 	const MODE_SEND = 'send';
 
@@ -95,9 +99,8 @@ final class BuyAsGift {
 	public function register(): void {
 		add_action( 'woocommerce_product_options_general_product_data', array( $this, 'product_field' ) );
 		add_action( 'woocommerce_process_product_meta', array( $this, 'save_product_field' ) );
-		add_action( 'woocommerce_before_add_to_cart_button', array( $this, 'product_form' ) );
-		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'validate_add' ), 10, 2 );
-		add_filter( 'woocommerce_add_cart_item_data', array( $this, 'add_item_data' ), 10, 2 );
+		add_action( 'woocommerce_after_add_to_cart_form', array( $this, 'product_form' ) );
+		add_action( 'template_redirect', array( $this, 'handle_add' ) );
 		add_filter( 'woocommerce_get_item_data', array( $this, 'show_item_data' ), 10, 2 );
 		add_action( 'woocommerce_checkout_create_order_line_item', array( $this, 'save_line' ), 10, 4 );
 		add_action( 'woocommerce_order_status_processing', array( $this, 'issue' ), 20, 1 );
@@ -120,67 +123,129 @@ final class BuyAsGift {
 		update_post_meta( (int) $productId, self::PRODUCT_META, isset( $_POST[ self::PRODUCT_META ] ) ? 'yes' : 'no' ); // phpcs:ignore WordPress.Security.NonceVerification -- WooCommerce verifies its product nonce.
 	}
 
+	/**
+	 * Gift box under the add-to-cart form (its own form, never nested inside WooCommerce's one). A variable game needs
+	 * at least one variation; each chosen variation (with its quantity) becomes its own cart line with the same gift choice.
+	 */
 	public function product_form(): void {
-		$pid = get_the_ID();
-		if ( ! is_user_logged_in() || ! self::eligible( (int) $pid ) ) {
+		$pid = (int) get_the_ID();
+		if ( ! is_user_logged_in() || ! self::eligible( $pid ) ) {
 			return;
 		}
-		echo '<div class="dr-wallet-gift-option"><label><input type="checkbox" name="' . esc_attr( self::CART_KEY ) . '" value="1" /> ' . esc_html__( 'Buy as a gift', 'dr-wallet' ) . '</label>';
+		$product = wc_get_product( $pid );
+		if ( ! $product ) {
+			return;
+		}
+		echo '<div class="dr-wallet-gift-box"><h3>' . esc_html__( 'Buy as a gift', 'dr-wallet' ) . '</h3>';
+		echo '<form method="post" action="' . esc_url( get_permalink( $pid ) ) . '">';
+		wp_nonce_field( self::ADD_ACTION, self::ADD_NONCE );
+		echo '<input type="hidden" name="' . esc_attr( self::ADD_FLAG ) . '" value="1" />';
+		echo '<input type="hidden" name="dr_wallet_gift_product" value="' . (int) $pid . '" />';
+		if ( $product->is_type( 'variable' ) ) {
+			echo '<p>' . esc_html__( 'Choose one or more variations, and the quantity of each.', 'dr-wallet' ) . '</p>';
+			foreach ( $product->get_children() as $vid ) {
+				$v = wc_get_product( (int) $vid );
+				if ( ! $v || ! $v->is_purchasable() || ! $v->is_in_stock() ) {
+					continue;
+				}
+				$label = wc_get_formatted_variation( $v, true, false );
+				$label = '' !== $label ? $label : $v->get_name();
+				printf(
+					'<p><label><input type="checkbox" name="gift_variations[%1$d]" value="1" /> %2$s</label> <input type="number" name="gift_qty[%1$d]" min="1" max="%3$d" value="1" style="width:4.5em" /></p>',
+					(int) $vid,
+					esc_html( $label ),
+					(int) self::MAX_UNITS
+				);
+			}
+		} else {
+			printf(
+				'<p><label>%1$s <input type="number" name="gift_qty[%2$d]" min="1" max="%3$d" value="1" style="width:4.5em" /></label></p>',
+				esc_html__( 'Quantity', 'dr-wallet' ),
+				(int) $pid,
+				(int) self::MAX_UNITS
+			);
+		}
 		echo '<p><label><input type="radio" name="dr_wallet_gift_mode" value="' . esc_attr( self::MODE_SHOW ) . '" checked /> ' . esc_html__( 'Show me the code', 'dr-wallet' ) . '</label><br />';
 		echo '<label><input type="radio" name="dr_wallet_gift_mode" value="' . esc_attr( self::MODE_SEND ) . '" /> ' . esc_html__( 'Send it to a registered customer', 'dr-wallet' ) . '</label></p>';
-		echo '<p><label>' . esc_html__( 'Customer email or phone (the one on their account)', 'dr-wallet' ) . ' <input type="text" name="dr_wallet_gift_to" autocomplete="off" /></label></p></div>';
+		echo '<p><label>' . esc_html__( 'Customer email or phone (the one on their account)', 'dr-wallet' ) . ' <input type="text" name="dr_wallet_gift_to" autocomplete="off" /></label></p>';
+		echo '<p><button type="submit" class="button">' . esc_html__( 'Add gift to cart', 'dr-wallet' ) . '</button></p></form></div>';
 	}
 
-	/** Checks the gift choice when the item is added (recipient must be a registered customer other than the buyer). */
-	public function validate_add( $passed, $productId ) {
-		if ( empty( $_POST[ self::CART_KEY ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			return $passed;
+	/** Handles the gift box: one cart line per chosen variation (or the simple product), all with the same gift choice. */
+	public function handle_add(): void {
+		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) || empty( $_POST[ self::ADD_FLAG ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
 		}
-		$choice = $this->choice( (int) $productId );
-		if ( null === $choice ) {
-			wc_add_notice( __( 'Buy as a gift is not available for this product or your account.', 'dr-wallet' ), 'error' );
-			return false;
+		$pid  = isset( $_POST['dr_wallet_gift_product'] ) ? absint( wp_unslash( $_POST['dr_wallet_gift_product'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
+		$back = $pid > 0 ? get_permalink( $pid ) : wc_get_page_permalink( 'shop' );
+		$fail = static function ( string $msg ) use ( $back ) {
+			wc_add_notice( $msg, 'error' );
+			wp_safe_redirect( $back );
+			exit;
+		};
+		$nonce = isset( $_POST[ self::ADD_NONCE ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::ADD_NONCE ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! wp_verify_nonce( $nonce, self::ADD_ACTION ) ) {
+			$fail( __( 'Security check failed, please try again.', 'dr-wallet' ) );
 		}
-		if ( self::MODE_SEND === $choice['mode'] ) {
-			if ( 0 === $choice['to_user'] ) {
-				wc_add_notice( __( 'We could not find a registered customer with that email or phone number.', 'dr-wallet' ), 'error' );
-				return false;
+		if ( ! is_user_logged_in() || ! self::eligible( $pid ) || ! function_exists( 'WC' ) || ! WC()->cart ) {
+			$fail( __( 'Buy as a gift is not available for this product or your account.', 'dr-wallet' ) );
+		}
+		$product = wc_get_product( $pid );
+		$mode    = isset( $_POST['dr_wallet_gift_mode'] ) ? sanitize_key( wp_unslash( $_POST['dr_wallet_gift_mode'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! $product || ! self::validMode( $mode ) ) {
+			$fail( __( 'Choose how the gift is delivered.', 'dr-wallet' ) );
+		}
+		$to     = isset( $_POST['dr_wallet_gift_to'] ) ? sanitize_text_field( wp_unslash( $_POST['dr_wallet_gift_to'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$toUser = 0;
+		if ( self::MODE_SEND === $mode ) {
+			$toUser = self::resolveRecipient( $to );
+			if ( 0 === $toUser ) {
+				$fail( __( 'We could not find a registered customer with that email or phone number.', 'dr-wallet' ) );
 			}
-			if ( $choice['to_user'] === get_current_user_id() ) {
-				wc_add_notice( __( 'Choose another customer. You cannot send the gift to yourself.', 'dr-wallet' ), 'error' );
-				return false;
+			if ( $toUser === get_current_user_id() ) {
+				$fail( __( 'Choose another customer. You cannot send the gift to yourself.', 'dr-wallet' ) );
 			}
 		}
-		return $passed;
+		$qtys = isset( $_POST['gift_qty'] ) && is_array( $_POST['gift_qty'] ) ? wp_unslash( $_POST['gift_qty'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification
+		$lines = array(); // [product id, variation id, qty, attributes]
+		if ( $product->is_type( 'variable' ) ) {
+			$chosen = isset( $_POST['gift_variations'] ) && is_array( $_POST['gift_variations'] ) ? array_keys( wp_unslash( $_POST['gift_variations'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification
+			foreach ( $chosen as $vidRaw ) {
+				$vid = absint( $vidRaw );
+				$v   = $vid > 0 ? wc_get_product( $vid ) : null;
+				if ( ! $v || (int) $v->get_parent_id() !== $pid || ! $v->is_purchasable() || ! $v->is_in_stock() ) {
+					continue;
+				}
+				$lines[] = array( $pid, $vid, self::qty( isset( $qtys[ $vid ] ) ? $qtys[ $vid ] : 1 ), $v->get_variation_attributes() );
+			}
+			if ( empty( $lines ) ) {
+				$fail( __( 'Choose at least one variation of this game for the gift.', 'dr-wallet' ) );
+			}
+		} else {
+			$lines[] = array( $pid, 0, self::qty( isset( $qtys[ $pid ] ) ? $qtys[ $pid ] : 1 ), array() );
+		}
+		$added = 0;
+		foreach ( $lines as $line ) {
+			$data = array(
+				self::CART_KEY => array( 'mode' => $mode, 'to_user' => $toUser ),
+				'unique_key'   => md5( uniqid( '', true ) ), // Gift lines never merge with normal lines.
+			);
+			if ( false !== WC()->cart->add_to_cart( $line[0], $line[2], $line[1], $line[3], $data ) ) {
+				++$added;
+			}
+		}
+		if ( 0 === $added ) {
+			$fail( __( 'Could not add the gift to your cart. Please try again.', 'dr-wallet' ) );
+		}
+		/* translators: %d: number of gift lines added to the cart. */
+		wc_add_notice( sprintf( __( '%d gift line(s) added to your cart.', 'dr-wallet' ), $added ), 'success' );
+		wp_safe_redirect( wc_get_cart_url() );
+		exit;
 	}
 
-	/** @return array{mode:string,to_user:int}|null Null when the gift option is not valid for this add. */
-	private function choice( int $productId ): ?array {
-		if ( ! is_user_logged_in() || ! self::eligible( $productId ) ) {
-			return null;
-		}
-		$mode = isset( $_POST['dr_wallet_gift_mode'] ) ? sanitize_key( wp_unslash( $_POST['dr_wallet_gift_mode'] ) ) : self::MODE_SHOW; // phpcs:ignore WordPress.Security.NonceVerification
-		if ( ! self::validMode( $mode ) ) {
-			return null;
-		}
-		$to = isset( $_POST['dr_wallet_gift_to'] ) ? sanitize_text_field( wp_unslash( $_POST['dr_wallet_gift_to'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		return array(
-			'mode'    => $mode,
-			'to_user' => self::MODE_SEND === $mode ? self::resolveRecipient( $to ) : 0,
-		);
-	}
-
-	/** @param array $data Cart item data. */
-	public function add_item_data( $data, $productId ) {
-		if ( empty( $_POST[ self::CART_KEY ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			return $data;
-		}
-		$choice = $this->choice( (int) $productId );
-		if ( null !== $choice ) {
-			$data[ self::CART_KEY ] = $choice;
-			$data['unique_key']    = md5( uniqid( '', true ) ); // Gift lines never merge with normal lines.
-		}
-		return $data;
+	/** Quantity clamped to 1..MAX_UNITS. */
+	private static function qty( $raw ): int {
+		return max( 1, min( self::MAX_UNITS, absint( $raw ) ) );
 	}
 
 	public function show_item_data( $items, $cartItem ) {

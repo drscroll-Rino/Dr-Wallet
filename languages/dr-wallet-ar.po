@@ -2641,3 +2641,21 @@ msgstr "أعطِ هذا الكود للشخص الذي سيستلم الهدية
 
 msgid "Your code was accepted. Your order is being processed."
 msgstr "تم قبول الكود. طلبك قيد المعالجة."
+
+msgid "%d gift line(s) added to your cart."
+msgstr "تمت إضافة %d سطر هدية إلى السلة."
+
+msgid "Add gift to cart"
+msgstr "أضف الهدية إلى السلة"
+
+msgid "Choose at least one variation of this game for the gift."
+msgstr "اختر نسخة واحدة على الأقل من هذه اللعبة للهدية."
+
+msgid "Choose how the gift is delivered."
+msgstr "اختر طريقة تسليم الهدية."
+
+msgid "Choose one or more variations, and the quantity of each."
+msgstr "اختر نسخة واحدة أو أكثر، والكمية لكل نسخة."
+
+msgid "Could not add the gift to your cart. Please try again."
+msgstr "تعذر إضافة الهدية إلى السلة. حاول مرة أخرى."
