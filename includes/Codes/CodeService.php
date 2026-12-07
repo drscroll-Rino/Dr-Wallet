@@ -690,19 +690,31 @@ class CodeService {
 	 * @param int     $completedOrders User's completed orders so far.
 	 * @return array DiscountMath result plus currency; eligible=false with a reason otherwise.
 	 */
-	public function evaluateDiscount( array $code, int $userId, array $lines, string $cartCurrency, Converter $converter, int $completedOrders ): array {
+	/**
+	 * @param int $heldOrderId The customer's own unpaid order that already holds a use of this code and that the
+	 *                         checkout is about to reuse (0 = none). That use is not counted against the customer here,
+	 *                         so a retried payment keeps its discount. Read-only: applyDiscount() stays the real gate.
+	 */
+	public function evaluateDiscount( array $code, int $userId, array $lines, string $cartCurrency, Converter $converter, int $completedOrders, int $heldOrderId = 0 ): array {
 		$fail = static function ( string $reason ): array {
 			return array( 'eligible' => false, 'reason' => $reason, 'amount' => Money::zero(), 'lines' => array(), 'eligible_subtotal' => Money::zero() );
 		};
 		if ( 'cart_discount' !== $code['type'] ) {
 			return $fail( 'type' );
 		}
+		$held = 0;
+		if ( $heldOrderId > 0 && $this->holdsUse( (int) $code['id'], $userId, $heldOrderId ) ) {
+			$held               = 1;
+			$used               = max( 0, (int) $code['used_count'] - 1 );
+			$code['status']     = 'used_up' === $code['status'] ? CodeValidity::statusAfter( $code, $used ) : $code['status'];
+			$code['used_count'] = $used;
+		}
 		$reason = CodeValidity::reason( $code, $userId, $this->ledger->now() );
 		if ( null !== $reason ) {
 			return $fail( $reason );
 		}
 		$limit = (int) $code['rules']['usage_limit_per_user'];
-		if ( $limit > 0 && $this->netAppliedByUser( (int) $code['id'], $userId ) >= $limit ) {
+		if ( $limit > 0 && $this->netAppliedByUser( (int) $code['id'], $userId ) - $held >= $limit ) {
 			return $fail( 'user_limit' );
 		}
 		$cartCurrency = strtoupper( $cartCurrency );
@@ -725,6 +737,17 @@ class CodeService {
 		}
 		$res = DiscountMath::compute( $lines, $rules, (string) $code['discount_kind'], $value, array( 'completed_orders' => $completedOrders ) );
 		return $res;
+	}
+
+	/** True when this order of this user holds a use of the code that was not given back. */
+	public function holdsUse( int $codeId, int $userId, int $orderId ): bool {
+		if ( $orderId <= 0 ) {
+			return false;
+		}
+		$applied = $this->codes->findUsageByKey( 'code:' . $codeId . ':order:' . $orderId );
+		return null !== $applied
+			&& (int) $applied['user_id'] === $userId
+			&& null === $this->codes->findUsageByKey( 'code:' . $codeId . ':release:' . $orderId );
 	}
 
 	private function netAppliedByUser( int $codeId, int $userId ): int {

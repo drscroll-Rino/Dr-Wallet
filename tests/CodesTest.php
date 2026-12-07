@@ -415,6 +415,48 @@ class CodesTest extends TestCase {
 		$this->assertSame( 1, $this->cs->codes[ $id ]['used_count'] );
 	}
 
+	public function test_evaluate_ignores_own_held_order_use_single_use_code() {
+		list( $id ) = $this->make( array( 'type' => 'cart_discount', 'discount_kind' => 'percent', 'value' => '10', 'currency' => '', 'max_uses' => '1' ) );
+		$this->svc->applyDiscount( $id, 7, 100, Money::from( '10' ), 'USD' ); // Order 100 holds the only use; payment declined.
+		$code = $this->svc->getCode( $id );
+		$this->assertFalse( $this->svc->evaluateDiscount( $code, 7, $this->cartLines(), 'USD', new Converter( null ), 0 )['eligible'] );
+		$ev = $this->svc->evaluateDiscount( $code, 7, $this->cartLines(), 'USD', new Converter( null ), 0, 100 );
+		$this->assertTrue( $ev['eligible'] ); // The retry reusing order 100 keeps its discount.
+		$this->assertSame( 1, $this->cs->codes[ $id ]['used_count'] ); // Read-only.
+	}
+
+	public function test_evaluate_ignores_own_held_use_for_user_limit() {
+		list( $id ) = $this->make( array( 'type' => 'cart_discount', 'discount_kind' => 'percent', 'value' => '10', 'max_uses' => '0', 'rules' => array( 'usage_limit_per_user' => 1 ) ) );
+		$this->svc->applyDiscount( $id, 7, 100, Money::from( '10' ), 'USD' );
+		$code = $this->svc->getCode( $id );
+		$this->assertSame( 'user_limit', $this->svc->evaluateDiscount( $code, 7, $this->cartLines(), 'USD', new Converter( null ), 0 )['reason'] );
+		$this->assertTrue( $this->svc->evaluateDiscount( $code, 7, $this->cartLines(), 'USD', new Converter( null ), 0, 100 )['eligible'] );
+	}
+
+	public function test_held_order_of_another_user_or_released_is_not_ignored() {
+		list( $id ) = $this->make( array( 'type' => 'cart_discount', 'discount_kind' => 'percent', 'value' => '10', 'currency' => '', 'max_uses' => '1' ) );
+		$this->svc->applyDiscount( $id, 7, 100, Money::from( '10' ), 'USD' );
+		$code = $this->svc->getCode( $id );
+		$this->assertFalse( $this->svc->evaluateDiscount( $code, 8, $this->cartLines(), 'USD', new Converter( null ), 0, 100 )['eligible'] );
+		$this->assertFalse( $this->svc->holdsUse( $id, 7, 999 ) );
+		$this->svc->releaseDiscount( $id, 7, 100 );
+		$this->assertFalse( $this->svc->holdsUse( $id, 7, 100 ) );
+	}
+
+	public function test_held_exemption_never_lets_apply_exceed_the_limit_and_release_moves_the_use() {
+		list( $id ) = $this->make( array( 'type' => 'cart_discount', 'discount_kind' => 'percent', 'value' => '10', 'currency' => '', 'max_uses' => '1' ) );
+		$this->svc->applyDiscount( $id, 7, 100, Money::from( '10' ), 'USD' );
+		try {
+			$this->svc->applyDiscount( $id, 7, 101, Money::from( '10' ), 'USD' ); // New order without releasing the old one.
+			$this->fail( 'used up' );
+		} catch ( CodeRejected $e ) {
+			$this->assertSame( 'used_up', $e->reason );
+		}
+		$this->svc->releaseDiscount( $id, 7, 100 );                           // The old order is cancelled first...
+		$this->svc->applyDiscount( $id, 7, 101, Money::from( '10' ), 'USD' ); // ...then the new one takes the use.
+		$this->assertSame( 1, $this->cs->codes[ $id ]['used_count'] );
+	}
+
 	public function test_fixed_discount_converts_to_cart_currency() {
 		list( $id ) = $this->make( array( 'type' => 'cart_discount', 'discount_kind' => 'fixed', 'value' => '2', 'currency' => 'USD', 'max_uses' => '0', 'rules' => array( 'min_amount' => '1' ) ) );
 		$lines = array( array( 'product_id' => 1, 'category_ids' => array(), 'qty' => 1, 'unit_price' => '500', 'line_total' => '500' ) );

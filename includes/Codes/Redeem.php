@@ -295,7 +295,8 @@ class Redeem {
 				);
 			}
 			$completed = 'any' === $code['rules']['order_rule'] ? 0 : $this->completed_orders( $uid );
-			$res       = $this->svc->evaluateDiscount( $code, $uid, $lines, $currency, Settings::converter(), $completed );
+			$heldOrder = $this->held_order_id( $codeId, $uid );
+			$res       = $this->svc->evaluateDiscount( $code, $uid, $lines, $currency, Settings::converter(), $completed, $heldOrder );
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: discount evaluation failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 			return; // No discount rather than a wrong one.
@@ -310,11 +311,45 @@ class Redeem {
 		WC()->session->set(
 			self::SESSION_DISCOUNT,
 			array(
-				'code_id'  => $codeId,
-				'amount'   => $res['amount']->toDecimalString( 2 ),
-				'currency' => $currency,
+				'code_id'    => $codeId,
+				'amount'     => $res['amount']->toDecimalString( 2 ),
+				'currency'   => $currency,
+				'held_order' => $heldOrder, // Copied onto the order: consume_for_order moves the use from it.
 			)
 		);
+	}
+
+	/**
+	 * The customer's own unpaid order that already holds a use of this code and that the checkout would reuse
+	 * (classic: `order_awaiting_payment`; Checkout block: `store_api_draft_order`). 0 when there is none.
+	 */
+	private function held_order_id( int $codeId, int $uid ): int {
+		if ( ! WC()->session ) {
+			return 0;
+		}
+		foreach ( array( 'order_awaiting_payment', 'store_api_draft_order' ) as $key ) {
+			$id    = absint( WC()->session->get( $key ) );
+			$order = $id > 0 ? wc_get_order( $id ) : null;
+			if ( $order && $this->holds_code_use( $order, $codeId, $uid ) ) {
+				return $id;
+			}
+		}
+		return 0;
+	}
+
+	/** An unpaid order of this customer that consumed this code and was not released (never a gift order). */
+	private function holds_code_use( $order, int $codeId, int $uid ): bool {
+		if ( ! $order instanceof \WC_Order || (int) $order->get_user_id() !== $uid || $uid <= 0 ) {
+			return false;
+		}
+		if ( ! in_array( $order->get_status(), array( 'pending', 'failed', 'checkout-draft' ), true ) ) {
+			return false;
+		}
+		if ( 'yes' !== $order->get_meta( self::META_APPLIED ) || 'yes' === $order->get_meta( self::META_RELEASED ) || $order->get_meta( self::META_GIFT ) ) {
+			return false;
+		}
+		$d = json_decode( (string) $order->get_meta( self::META ), true );
+		return is_array( $d ) && isset( $d['code_id'] ) && (int) $d['code_id'] === $codeId && $this->svc->holdsUse( $codeId, $uid, (int) $order->get_id() );
 	}
 
 	/** @param \WC_Order $order Order being created. */
@@ -369,6 +404,16 @@ class Redeem {
 			return;
 		}
 		try {
+			// A retry that made a NEW order (the cart changed): the old unpaid order gives its use back first. It is
+			// cancelled, not only released, so it can never be paid later with a discount it no longer holds.
+			$held = isset( $d['held_order'] ) ? absint( $d['held_order'] ) : 0;
+			if ( $held > 0 && $held !== (int) $orderId ) {
+				$old = wc_get_order( $held );
+				if ( $old && $this->holds_code_use( $old, (int) $d['code_id'], (int) $order->get_user_id() ) ) {
+					/* translators: %d: new order number. */
+					$old->update_status( 'cancelled', sprintf( __( 'Replaced by order #%d, which now uses the discount code.', 'dr-wallet' ), (int) $orderId ) ); // Releases the use (release_for_order).
+				}
+			}
 			$this->svc->applyDiscount( (int) $d['code_id'], (int) $order->get_user_id(), (int) $orderId, Money::fromDecimalString( (string) $d['amount'] ), (string) $d['currency'] );
 			$order->update_meta_data( self::META_APPLIED, 'yes' );
 			$order->save();

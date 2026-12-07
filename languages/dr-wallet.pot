@@ -2973,3 +2973,8 @@ msgstr ""
 #, php-format
 msgid "Sell content: the price must be a positive amount with at most 2 decimals and one of the wallet currencies (%s)."
 msgstr ""
+
+#. translators: %d: new order number.
+#, php-format
+msgid "Replaced by order #%d, which now uses the discount code."
+msgstr ""

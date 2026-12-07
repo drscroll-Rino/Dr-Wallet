@@ -2947,3 +2947,8 @@ msgstr "مغلق: دولار وجنيه بسعر تحويل واحد كما كا
 #, php-format
 msgid "Sell content: the price must be a positive amount with at most 2 decimals and one of the wallet currencies (%s)."
 msgstr "بيع المحتوى: يجب أن يكون السعر مبلغًا موجبًا برقمين عشريين على الأكثر وبإحدى عملات المحفظة (%s)."
+
+#. translators: %d: new order number.
+#, php-format
+msgid "Replaced by order #%d, which now uses the discount code."
+msgstr "تم استبداله بالطلب رقم %d، الذي يستخدم كود الخصم الآن."
