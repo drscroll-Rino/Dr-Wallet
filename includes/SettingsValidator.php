@@ -260,6 +260,13 @@ final class SettingsValidator {
 		}
 		$v['dr_wallet_code_attempts_max'] = $attempts;
 
+		$phoneDigits = self::int( self::str( $in, 'phone_digits', '10' ), 6 );
+		if ( null === $phoneDigits || $phoneDigits > 15 ) {
+			$err['phone_digits'] = 'Phone digits must be a whole number from 6 to 15.';
+			$phoneDigits         = 10;
+		}
+		$v['dr_wallet_phone_digits'] = $phoneDigits;
+
 		$apiRate = self::int( self::str( $in, 'api_rate_limit', '120' ), 1 );
 		if ( null === $apiRate || $apiRate > 10000 ) {
 			$err['api_rate_limit'] = 'Requests per minute must be a whole number from 1 to 10000.';

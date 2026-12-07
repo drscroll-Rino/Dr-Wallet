@@ -2887,3 +2887,12 @@ msgstr "تم استيراد الإعدادات."
 #, php-format
 msgid "Payment gateways not found on this site were left out: %s"
 msgstr "تم استبعاد بوابات الدفع غير الموجودة على هذا الموقع: %s"
+
+msgid "Digits that identify a phone number"
+msgstr "عدد الأرقام التي تحدد رقم التليفون"
+
+msgid "A gift sent by phone number finds the account whose phone ends with these last digits, whatever the country code or formatting. Default 10 (Egypt); 9 for Saudi Arabia or the UAE. From 6 to 15."
+msgstr "الهدية المرسلة برقم تليفون تبحث عن الحساب الذي ينتهي رقمه بهذه الأرقام الأخيرة، أيًا كان كود الدولة أو طريقة الكتابة. الافتراضي 10 (مصر)؛ و9 للسعودية أو الإمارات. من 6 إلى 15."
+
+msgid "Phone digits must be a whole number from 6 to 15."
+msgstr "عدد أرقام التليفون يجب أن يكون رقمًا صحيحًا من 6 إلى 15."

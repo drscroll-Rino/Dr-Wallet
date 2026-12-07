@@ -55,10 +55,18 @@ final class BuyAsGift {
 
 	/* ---------------- pure helpers ---------------- */
 
-	/** Last 10 digits of a phone number (Egyptian mobile numbers, with or without +20 / 0). '' when too short. */
-	public static function phoneKey( string $raw ): string {
-		$digits = (string) preg_replace( '/\D+/', '', $raw );
-		return strlen( $digits ) >= 10 ? substr( $digits, -10 ) : '';
+	/** Digits stored next to `billing_phone` (digits only), so a lookup ignores how the number was typed. */
+	const PHONE_DIGITS_META = '_dr_wallet_phone_digits';
+
+	/**
+	 * The trailing digits that identify a phone number: the country code and a leading 0 are ignored, so +20 10..., 0020 10...
+	 * and 010... are the same number. `$digits` is the setting "Digits that identify a phone number" (default 10, which
+	 * fits Egypt; 9 fits Saudi Arabia and the UAE). '' when the number is shorter than that.
+	 */
+	public static function phoneKey( string $raw, int $digits = 10 ): string {
+		$digits = max( 6, min( 15, $digits ) );
+		$all    = GiftPolicy::phoneDigits( $raw );
+		return strlen( $all ) >= $digits ? substr( $all, -$digits ) : '';
 	}
 
 	/** Input checked before anything is written: 'show' or 'send'. */
@@ -95,21 +103,58 @@ final class BuyAsGift {
 		return $user ? (int) $user->ID : 0;
 	}
 
-	/** Registered customer whose account phone ends with these 10 digits. 0 when none or more than one. */
+	/**
+	 * Registered customer whose account phone ends with this key. 0 when none or more than one.
+	 * Two lookups: the digits-only copy (any formatting), then accounts saved before that copy existed (their stored
+	 * number is compared digit by digit in PHP, so spaces and dashes do not matter).
+	 */
 	public static function userByPhone( string $key ): int {
 		if ( '' === $key ) {
 			return 0;
 		}
-		$ids = get_users(
+		$found = array();
+		$fast  = get_users(
 			array(
-				'meta_key'     => 'billing_phone', // phpcs:ignore WordPress.DB.SlowDBQuery
-				'meta_value'   => $key, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'meta_key'     => self::PHONE_DIGITS_META, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'meta_value'   => '%' . $key, // phpcs:ignore WordPress.DB.SlowDBQuery
 				'meta_compare' => 'LIKE',
 				'fields'       => 'ID',
-				'number'       => 2,
+				'number'       => 3,
 			)
 		);
-		return 1 === count( $ids ) ? (int) $ids[0] : 0;
+		foreach ( $fast as $id ) {
+			if ( GiftPolicy::phoneMatches( (string) get_user_meta( (int) $id, self::PHONE_DIGITS_META, true ), $key ) ) {
+				$found[ (int) $id ] = true;
+			}
+		}
+		$slow = get_users(
+			array(
+				'meta_key'     => 'billing_phone', // phpcs:ignore WordPress.DB.SlowDBQuery
+				'meta_value'   => substr( $key, -4 ), // phpcs:ignore WordPress.DB.SlowDBQuery
+				'meta_compare' => 'LIKE',
+				'fields'       => 'ID',
+				'number'       => 50,
+			)
+		);
+		foreach ( $slow as $id ) {
+			if ( GiftPolicy::phoneMatches( (string) get_user_meta( (int) $id, 'billing_phone', true ), $key ) ) {
+				$found[ (int) $id ] = true;
+			}
+		}
+		return 1 === count( $found ) ? (int) key( $found ) : 0;
+	}
+
+	/** `added_user_meta` / `updated_user_meta`: keep the digits-only copy of `billing_phone` in step. */
+	public function sync_phone_digits( $metaId, $userId, $metaKey, $value ): void {
+		if ( 'billing_phone' !== $metaKey ) {
+			return;
+		}
+		$d = GiftPolicy::phoneDigits( is_scalar( $value ) ? (string) $value : '' );
+		if ( '' === $d ) {
+			delete_user_meta( (int) $userId, self::PHONE_DIGITS_META );
+		} else {
+			update_user_meta( (int) $userId, self::PHONE_DIGITS_META, $d );
+		}
 	}
 
 	/** True when the order was created for a gift recipient (duck-typed: anything with get_meta()). */
@@ -135,6 +180,8 @@ final class BuyAsGift {
 	/* ---------------- wiring ---------------- */
 
 	public function register(): void {
+		add_action( 'added_user_meta', array( $this, 'sync_phone_digits' ), 10, 4 );
+		add_action( 'updated_user_meta', array( $this, 'sync_phone_digits' ), 10, 4 );
 		add_action( 'woocommerce_product_options_general_product_data', array( $this, 'product_field' ) );
 		add_action( 'woocommerce_process_product_meta', array( $this, 'save_product_field' ) );
 		add_action( 'woocommerce_after_add_to_cart_form', array( $this, 'product_form' ) );
@@ -264,7 +311,7 @@ final class BuyAsGift {
 			$bucket   = 'gift-recipient|' . $uid;
 			$allowed  = $throttle->check( $bucket, 0 )['allowed'];
 			$found    = $allowed
-				? GiftPolicy::recipient( $to, $uid, $me ? (string) $me->user_email : '', array( __CLASS__, 'userByEmail' ), array( __CLASS__, 'userByPhone' ) )
+				? GiftPolicy::recipient( $to, $uid, $me ? (string) $me->user_email : '', array( __CLASS__, 'userByEmail' ), array( __CLASS__, 'userByPhone' ), Settings::phone_digits() )
 				: null;
 			if ( null === $found ) {
 				if ( $allowed ) {

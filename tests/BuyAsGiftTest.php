@@ -16,6 +16,40 @@ class BuyAsGiftTest extends TestCase {
 		$this->assertSame( '', BuyAsGift::phoneKey( 'abc' ) );
 	}
 
+	public function test_phone_key_for_other_countries() {
+		// Saudi Arabia / UAE: 9 digits after the country code.
+		$this->assertSame( '501234567', BuyAsGift::phoneKey( '+966 50 123 4567', 9 ) );
+		$this->assertSame( '501234567', BuyAsGift::phoneKey( '0501234567', 9 ) );
+		$this->assertSame( '501234567', BuyAsGift::phoneKey( '00971-50-123-4567', 9 ) );
+		// Arabic-Indic digits typed on a phone keyboard.
+		$this->assertSame( '1012345678', BuyAsGift::phoneKey( '٠١٠١٢٣٤٥٦٧٨' ) );
+		// The setting is kept between 6 and 15.
+		$this->assertSame( '345678', BuyAsGift::phoneKey( '12345678', 2 ) );
+		$this->assertSame( '', BuyAsGift::phoneKey( '12345678', 99 ) );
+	}
+
+	public function test_phone_matching_ignores_formatting() {
+		$this->assertTrue( GiftPolicy::phoneMatches( '+20 (101) 234-5678', '1012345678' ) );
+		$this->assertTrue( GiftPolicy::phoneMatches( '01012345678', '1012345678' ) );
+		$this->assertFalse( GiftPolicy::phoneMatches( '01012345679', '1012345678' ) );
+		$this->assertFalse( GiftPolicy::phoneMatches( '2345678', '1012345678' ) ); // Shorter than the key.
+		$this->assertFalse( GiftPolicy::phoneMatches( '01012345678', '' ) );
+		$this->assertSame( '966501234567', GiftPolicy::phoneDigits( '+966 50-123 4567' ) );
+	}
+
+	public function test_recipient_uses_the_configured_digits() {
+		$byEmail = function () {
+			return 0;
+		};
+		$seen    = array();
+		$byPhone = function ( $key ) use ( &$seen ) {
+			$seen[] = $key;
+			return 42;
+		};
+		$this->assertSame( array( 'to_user' => 42, 'to_email' => '' ), GiftPolicy::recipient( '+966 50 123 4567', 5, 'me@x.co', $byEmail, $byPhone, 9 ) );
+		$this->assertSame( array( '501234567' ), $seen );
+	}
+
 	public function test_only_show_and_send_are_modes() {
 		$this->assertTrue( BuyAsGift::validMode( 'show' ) );
 		$this->assertTrue( BuyAsGift::validMode( 'send' ) );

@@ -2913,3 +2913,12 @@ msgstr ""
 #, php-format
 msgid "Payment gateways not found on this site were left out: %s"
 msgstr ""
+
+msgid "Digits that identify a phone number"
+msgstr ""
+
+msgid "A gift sent by phone number finds the account whose phone ends with these last digits, whatever the country code or formatting. Default 10 (Egypt); 9 for Saudi Arabia or the UAE. From 6 to 15."
+msgstr ""
+
+msgid "Phone digits must be a whole number from 6 to 15."
+msgstr ""

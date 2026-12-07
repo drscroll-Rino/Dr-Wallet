@@ -2,6 +2,8 @@
 
 ## Unreleased - Feature switches
 
+- **Phone numbers from any country** (gift recipient lookup). New setting "Digits that identify a phone number" (default 10, as before; 9 for Saudi Arabia / UAE; 6-15). The country code, a leading 0, spaces, dashes, brackets and Arabic-Indic digits are ignored. A digits-only copy of `billing_phone` (`_dr_wallet_phone_digits`) is kept in step on every save, so formatted numbers are found; accounts saved before this are still compared digit by digit. Two matching accounts still count as "not found".
+
 - **Export / import settings** (feature `settings_transfer`, off by default; Integrations group). A card at the bottom of the Settings tab downloads the whole Settings form as a JSON file (`format: dr-wallet-settings`, `version: 1`) and imports one (file upload or pasted text).
   - The file holds settings only: no balances, codes, rules, API keys, secrets or customer lists (the top-up and withdrawal customer lists are never exported, and an import keeps this site's lists).
   - An import is merged over this site's current settings and goes through the same validator as a normal save: if anything is refused, nothing is saved and the form shows the fields. Payment gateways that are not installed here are left out and listed.

@@ -218,6 +218,7 @@ class Admin {
 			'The gateway charge percentage must be between 0 and 100.' => __( 'The gateway charge percentage must be between 0 and 100.', 'dr-wallet' ),
 			'The fixed gateway charge must be 0 or more.'            => __( 'The fixed gateway charge must be 0 or more.', 'dr-wallet' ),
 			'A feature switch must be 0 or 1.'                       => __( 'A feature switch must be 0 or 1.', 'dr-wallet' ),
+			'Phone digits must be a whole number from 6 to 15.'      => __( 'Phone digits must be a whole number from 6 to 15.', 'dr-wallet' ),
 			'The amount must be 0 or more.'                          => __( 'The amount must be 0 or more.', 'dr-wallet' ),
 			'An enabled action needs an amount greater than 0.'      => __( 'An enabled action needs an amount greater than 0.', 'dr-wallet' ),
 			'Enter valid product or category IDs, or leave the scope empty.' => __( 'Choose valid categories or products, or set the scope to any product.', 'dr-wallet' ),
@@ -678,6 +679,7 @@ class Admin {
 			'topup_fee_fixed'     => Settings::topup_fee()['fixed'],
 			'topup_expiry_days'   => (string) Settings::topup_expiry_days(),
 			'code_attempts_max'   => (string) Settings::code_attempts_max(),
+			'phone_digits'        => (string) Settings::phone_digits(),
 			'api_rate_limit'      => (string) Settings::api_rate_limit(),
 		);
 		foreach ( array( 'signup', 'review', 'visit' ) as $a ) {
@@ -833,6 +835,7 @@ class Admin {
 		$row( __( 'Who can request a withdrawal', 'dr-wallet' ), 'withdraw_mode', $wsel . '</select>', __( 'Off for everyone until you choose. Needs the "Withdrawals" feature switch above too.', 'dr-wallet' ) );
 		$row( __( 'Customers allowed to withdraw', 'dr-wallet' ), 'withdraw_users', '<textarea name="withdraw_users" rows="2">' . esc_textarea( $v( 'withdraw_users' ) ) . '</textarea>', __( 'User ids, logins or emails, separated by commas, when the mode is "Selected customers only".', 'dr-wallet' ) );
 		$row( __( 'Failed code attempts allowed (per IP and per user, 15 minutes)', 'dr-wallet' ), 'code_attempts_max', $text( 'code_attempts_max' ), __( 'Default 10.', 'dr-wallet' ) );
+		$row( __( 'Digits that identify a phone number', 'dr-wallet' ), 'phone_digits', $text( 'phone_digits' ), __( 'A gift sent by phone number finds the account whose phone ends with these last digits, whatever the country code or formatting. Default 10 (Egypt); 9 for Saudi Arabia or the UAE. From 6 to 15.', 'dr-wallet' ) );
 		echo '</div>';
 		echo '<div class="drw-card"><h2>' . esc_html__( 'Application API', 'dr-wallet' ) . '</h2>';
 		$row( __( 'Requests per minute per key', 'dr-wallet' ), 'api_rate_limit', $text( 'api_rate_limit' ), __( 'Default 120. Keys are managed under the API tab.', 'dr-wallet' ) );

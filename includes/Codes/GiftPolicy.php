@@ -129,6 +129,17 @@ final class GiftPolicy {
 		return ( $payLater && $hasGift ) ? false : $cancel;
 	}
 
+	/** Digits only (any country, any formatting: spaces, dashes, brackets, +). */
+	public static function phoneDigits( string $raw ): string {
+		return (string) preg_replace( '/\D+/', '', strtr( $raw, array( '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9' ) ) );
+	}
+
+	/** True when a stored phone number ends with the key (both compared as digits only). */
+	public static function phoneMatches( string $stored, string $key ): bool {
+		$d = self::phoneDigits( $stored );
+		return '' !== $key && strlen( $d ) >= strlen( $key ) && substr( $d, -strlen( $key ) ) === $key;
+	}
+
 	public static function validEmail( string $email ): bool {
 		return '' !== $email && strlen( $email ) <= 254 && false !== filter_var( $email, FILTER_VALIDATE_EMAIL );
 	}
@@ -140,9 +151,10 @@ final class GiftPolicy {
 	 *
 	 * @param callable $byEmail fn(string $email): int User id or 0.
 	 * @param callable $byPhone fn(string $phoneKey): int User id, 0 when none or ambiguous.
+	 * @param int      $digits  How many trailing digits identify a phone number (setting, default 10).
 	 * @return array{to_user:int,to_email:string}|null
 	 */
-	public static function recipient( string $raw, int $buyer, string $buyerEmail, callable $byEmail, callable $byPhone ): ?array {
+	public static function recipient( string $raw, int $buyer, string $buyerEmail, callable $byEmail, callable $byPhone, int $digits = 10 ): ?array {
 		$raw = trim( $raw );
 		if ( '' === $raw ) {
 			return null;
@@ -158,7 +170,7 @@ final class GiftPolicy {
 			}
 			return $user > 0 ? array( 'to_user' => $user, 'to_email' => '' ) : array( 'to_user' => 0, 'to_email' => $email );
 		}
-		$key = BuyAsGift::phoneKey( $raw );
+		$key = BuyAsGift::phoneKey( $raw, $digits );
 		if ( '' === $key ) {
 			return null;
 		}

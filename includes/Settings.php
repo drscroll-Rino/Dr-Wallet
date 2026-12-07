@@ -37,6 +37,7 @@ final class Settings {
 			'dr_wallet_topup_fee_fixed'         => '0',
 			'dr_wallet_topup_expiry_days'       => 0,
 			'dr_wallet_code_attempts_max'       => 10,
+			'dr_wallet_phone_digits'            => 10,
 			'dr_wallet_rule_types'              => array(),
 			'dr_wallet_api_rate_limit'          => 120,
 		) + ActionSettings::defaults();
@@ -173,6 +174,11 @@ final class Settings {
 	/** Failed code attempts allowed per IP and per user inside 15 minutes. */
 	public static function code_attempts_max(): int {
 		return max( 1, min( 1000, (int) get_option( 'dr_wallet_code_attempts_max', 10 ) ) );
+	}
+
+	/** Trailing digits that identify a phone number (gift recipient lookup). Default 10 (Egypt). */
+	public static function phone_digits(): int {
+		return max( 6, min( 15, (int) get_option( 'dr_wallet_phone_digits', 10 ) ) );
 	}
 
 	/** API requests allowed per key and minute (default 120). */
