@@ -2763,8 +2763,8 @@ msgstr "فحص بوابات الدفع المثبتة على هذا الموقع
 msgid "Online gateways for top-up automatically"
 msgstr "البوابات الإلكترونية لشحن المحفظة تلقائيًا"
 
-msgid "Offer every enabled online gateway for top-up, in addition to the ticked ones (needs automatic gateway detection)."
-msgstr "عرض كل بوابة دفع إلكترونية مفعّلة لشحن المحفظة، بالإضافة إلى البوابات المحددة (يتطلب الاكتشاف التلقائي للبوابات)."
+msgid "Offer every enabled gateway you confirmed as online payment for top-up, in addition to the ticked ones (needs automatic gateway detection)."
+msgstr "عرض كل بوابة مفعّلة أكدت أنها دفع إلكتروني لشحن المحفظة، بالإضافة إلى البوابات المحددة (يتطلب الاكتشاف التلقائي للبوابات)."
 
 msgid "Online payment"
 msgstr "دفع إلكتروني"
@@ -2791,3 +2791,8 @@ msgstr "تخمين، برجاء المراجعة"
 #, php-format
 msgid "Automatic: %s"
 msgstr "تلقائي: %s"
+
+#. translators: %s: gateway ids.
+#, php-format
+msgid "Please choose the kind of these gateways: %s. Until you do, they are never offered for a gift, never credited at Processing, and never added to top-up automatically."
+msgstr "برجاء اختيار نوع هذه البوابات: %s. حتى تفعل ذلك، لن تُعرض للهدايا، ولن يُضاف الرصيد عند قيد المعالجة، ولن تُضاف لشحن المحفظة تلقائيًا."

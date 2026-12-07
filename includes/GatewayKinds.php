@@ -44,10 +44,14 @@ final class GatewayKinds {
 	);
 
 	/** Whole words (latin, lower case) in the id or title that mean cash on delivery. */
-	const CASH_WORDS = array( 'cod', 'cash', 'delivery', 'collect', 'collection' );
+	const CASH_WORDS = array( 'cod', 'cash', 'delivery', 'collect', 'collection', 'invoice', 'arrival' );
 
 	/** Phrases (any script, lower case) that mean cash on delivery. */
-	const CASH_PHRASES = array( 'on delivery', 'upon delivery', 'pay at', 'in store', 'in-store', 'in person', 'pickup', 'pick up', 'on site', 'الاستلام', 'التسليم', 'كاش', 'نقد', 'الفرع', 'المحل' );
+	const CASH_PHRASES = array(
+		'on delivery', 'upon delivery', 'cashondelivery', 'c.o.d', 'on arrival', 'pay at', 'in store', 'in-store', 'in person',
+		'pickup', 'pick up', 'on site', 'livraison', 'invoice', 'purchase order', 'purchase_order', 'pay later', 'paylater',
+		'استلام', 'إستلام', 'أستلام', 'التسليم', 'تسليم', 'توصيل', 'الباب', 'كاش', 'نقد', 'الفرع', 'المحل', 'آجل', 'اجل', 'فاتورة',
+	);
 
 	/** Whole words that mean "an admin confirms the money". */
 	const MANUAL_WORDS = array( 'bank', 'bacs', 'transfer', 'wire', 'manual', 'offline', 'cheque', 'check', 'instapay', 'deposit', 'remittance' );
@@ -114,7 +118,8 @@ final class GatewayKinds {
 
 	/**
 	 * Lists the rest of the plugin uses.
-	 * - online:     online kind (confirmed or not): may be offered for top-up automatically.
+	 * - online:     online kind, CONFIRMED only (core detection never says online, so: chosen by the admin): may be
+	 *               offered for top-up automatically.
 	 * - offline:    manual or cash (settings label and warning).
 	 * - processing: CONFIRMED manual only: a top-up is credited at Processing.
 	 * - unpaid:     cash, and every unconfirmed guess: never offered for a gift, never issued for.
@@ -129,7 +134,9 @@ final class GatewayKinds {
 			$kind      = isset( $k['kind'] ) ? $k['kind'] : self::CASH;
 			$confirmed = ! empty( $k['confirmed'] );
 			if ( self::ONLINE === $kind ) {
-				$out['online'][] = $id;
+				if ( $confirmed ) {
+					$out['online'][] = $id;
+				}
 			} else {
 				$out['offline'][] = $id;
 			}
@@ -177,14 +184,14 @@ final class GatewayKinds {
 		}
 		foreach ( $raw as $id => $kind ) {
 			$id = (string) $id;
-			if ( ! preg_match( '/^[A-Za-z0-9_\-]{1,64}$/D', $id ) || TopupPolicy::NEVER_GATEWAY === $id || ! is_scalar( $kind ) ) {
+			if ( is_scalar( $kind ) && ( self::AUTO === (string) $kind || '' === (string) $kind ) ) {
+				continue; // "No choice" never blocks a save, whatever the id looks like.
+			}
+			if ( ! self::validId( $id ) || TopupPolicy::NEVER_GATEWAY === $id || ! is_scalar( $kind ) ) {
 				$bad[] = substr( $id, 0, 40 );
 				continue;
 			}
 			$kind = (string) $kind;
-			if ( self::AUTO === $kind || '' === $kind ) {
-				continue;
-			}
 			if ( ! in_array( $kind, self::KINDS, true ) ) {
 				$bad[] = $id;
 				continue;
@@ -192,6 +199,11 @@ final class GatewayKinds {
 			$values[ $id ] = $kind;
 		}
 		return array( 'values' => $values, 'bad' => $bad );
+	}
+
+	/** Gateway ids as plugins really use them (letters, digits, _ - . :), at most 100 characters. */
+	public static function validId( string $id ): bool {
+		return 1 === preg_match( '/^[A-Za-z0-9_\-\.:]{1,100}$/D', $id );
 	}
 
 	/** @param string[] $words Latin words. @param string[] $wordList Whole words. @param string[] $phrases Substrings. */

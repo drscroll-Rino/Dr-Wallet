@@ -8,7 +8,9 @@
   - *Cash on delivery*: never credited at Processing, never offered for a gift.
   - WooCommerce core gateways and any gateway class extending them are detected for sure; others are guessed from the id and title (English and Arabic words, the safer kind wins) and marked "guessed, please check". Until the admin confirms a guess in the new **Payment gateways** card, it is treated like cash on delivery for money decisions (no Processing credit, no gift). Admin choices are kept even if a gateway plugin is removed.
   - With the switch off, nothing changes (bacs / cheque / cod as before). The three filters still apply on top of the detected lists.
-- **Online gateways for top-up automatically** (feature `topup_gateways_auto`, off by default, needs detection): every enabled online gateway is offered for top-up in addition to the ticked ones.
+- **Online gateways for top-up automatically** (feature `topup_gateways_auto`, off by default, needs detection): every enabled gateway the admin CONFIRMED as online payment is offered for top-up in addition to the ticked ones (a guess is never added).
+- Note: with detection on, third-party online gateways (Stripe, Paymob...) are guesses, so they are not offered for a gift until the admin confirms them; the card lists them in red. Confirm them before turning detection on, or a paid gift order may be refused until the next status change.
+- Detection words cover common spellings (hamza variants, توصيل / استلام / الباب, livraison, invoice, purchase order, pay later). Gateway ids with dots or colons are accepted; a gateway left on "Automatic" never blocks saving the settings.
 - Arabic strings for both switches and the Payment gateways card.
 
 - **Gateway ids are no longer hard-coded.** Sites with other payment plugins set their own lists through filters (arrays of gateway ids; anything that is not an array keeps the default; `dr_wallet` is dropped from the two top-up lists but kept in the gift deny-list):

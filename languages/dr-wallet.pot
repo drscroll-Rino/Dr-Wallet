@@ -2789,7 +2789,7 @@ msgstr ""
 msgid "Online gateways for top-up automatically"
 msgstr ""
 
-msgid "Offer every enabled online gateway for top-up, in addition to the ticked ones (needs automatic gateway detection)."
+msgid "Offer every enabled gateway you confirmed as online payment for top-up, in addition to the ticked ones (needs automatic gateway detection)."
 msgstr ""
 
 msgid "Online payment"
@@ -2816,4 +2816,9 @@ msgstr ""
 #. translators: %s: detected gateway kind.
 #, php-format
 msgid "Automatic: %s"
+msgstr ""
+
+#. translators: %s: gateway ids.
+#, php-format
+msgid "Please choose the kind of these gateways: %s. Until you do, they are never offered for a gift, never credited at Processing, and never added to top-up automatically."
 msgstr ""

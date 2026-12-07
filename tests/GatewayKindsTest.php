@@ -40,6 +40,24 @@ class GatewayKindsTest extends TestCase {
 		$this->assertSame( array( 'kind' => 'online', 'sure' => false ), $this->kind( 'stripe', array( 'WC_Stripe' ), array( 'Stripe Checkout' ) ) );
 	}
 
+	public function test_more_cash_spellings() {
+		foreach ( array(
+			array( 'invoice', array() ),
+			array( 'purchase_order', array() ),
+			array( 'cashondelivery', array() ),
+			array( 'x', array( 'C.O.D.' ) ),
+			array( 'x', array( 'Pay on arrival' ) ),
+			array( 'x', array( 'Paiement à la livraison' ) ),
+			array( 'x', array( 'الدفع عند التوصيل' ) ),
+			array( 'x', array( 'الدفع عند الباب' ) ),
+			array( 'x', array( 'الدفع عند الإستلام' ) ),
+			array( 'x', array( 'الدفع عند الأستلام' ) ),
+			array( 'x', array( 'دفع عند استلام الطلب' ) ),
+		) as $c ) {
+			$this->assertSame( 'cash', $this->kind( $c[0], array( 'X' ), $c[1] )['kind'], $c[0] . ' ' . implode( ' ', $c[1] ) );
+		}
+	}
+
 	public function test_cash_wins_over_manual_and_words_are_whole() {
 		// Both meanings: the safer one (cash) wins.
 		$this->assertSame( 'cash', $this->kind( 'bank_cash', array( 'X' ) )['kind'] );
@@ -74,7 +92,7 @@ class GatewayKindsTest extends TestCase {
 				'stripe'   => array( 'kind' => 'online', 'confirmed' => true ),
 			)
 		);
-		$this->assertSame( array( 'paymob', 'stripe' ), $l['online'] );
+		$this->assertSame( array( 'stripe' ), $l['online'] ); // Only confirmed online gateways join top-up automatically.
 		$this->assertSame( array( 'cod', 'bacs', 'instapay' ), $l['offline'] );
 		$this->assertSame( array( 'bacs' ), $l['processing'] ); // A guessed "manual" is not credited at Processing.
 		$this->assertSame( array( 'cod', 'instapay', 'paymob' ), $l['unpaid'] ); // Guesses block gifts until confirmed.
@@ -95,6 +113,10 @@ class GatewayKindsTest extends TestCase {
 		$this->assertSame( array( 'ok' => 'cash' ), $r['values'] );
 		$this->assertSame( array( 'bad id', 'dr_wallet', 'y', 'z' ), $r['bad'] );
 		$this->assertSame( array( 'values' => array(), 'bad' => array() ), GatewayKinds::cleanOverrides( 'nope' ) );
+		// An odd id left on "automatic" never blocks a save; real ids with dots / colons are accepted.
+		$r = GatewayKinds::cleanOverrides( array( 'pay u' => 'auto', str_repeat( 'x', 200 ) => '', 'pay.u' => 'online', 'ns:cod' => 'cash' ) );
+		$this->assertSame( array( 'pay.u' => 'online', 'ns:cod' => 'cash' ), $r['values'] );
+		$this->assertSame( array(), $r['bad'] );
 	}
 
 	public function test_settings_save_only_with_the_card_and_refuses_bad_input() {

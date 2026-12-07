@@ -287,7 +287,6 @@ class Admin {
 		$this->walletsAdmin->render();
 	}
 
-	/** @return array<string,string> Payment gateway id => title, every gateway WooCommerce knows (enabled or not). */
 	/**
 	 * Payment gateways found on this site, the detected kind and the admin's choice.
 	 *
@@ -320,6 +319,16 @@ class Admin {
 			echo '<p><em>' . esc_html__( 'No payment gateways found.', 'dr-wallet' ) . '</em></p></div>';
 			return;
 		}
+		$unsure = array();
+		foreach ( $rows as $id => $g ) {
+			if ( $g['installed'] && ! $g['sure'] && ! isset( $over[ $id ] ) ) {
+				$unsure[] = (string) $id;
+			}
+		}
+		if ( ! empty( $unsure ) && Gateways::autodetect() ) {
+			/* translators: %s: gateway ids. */
+			echo '<p class="drw-err">' . esc_html( sprintf( __( 'Please choose the kind of these gateways: %s. Until you do, they are never offered for a gift, never credited at Processing, and never added to top-up automatically.', 'dr-wallet' ), implode( ', ', $unsure ) ) ) . '</p>';
+		}
 		foreach ( $rows as $id => $g ) {
 			$id     = (string) $id;
 			$chosen = null !== $posted ? ( isset( $posted[ $id ] ) && is_scalar( $posted[ $id ] ) ? (string) $posted[ $id ] : GatewayKinds::AUTO ) : ( isset( $over[ $id ] ) ? $over[ $id ] : GatewayKinds::AUTO );
@@ -337,6 +346,7 @@ class Admin {
 		echo '</div>';
 	}
 
+	/** @return array<string,string> Payment gateway id => title, every gateway WooCommerce knows (enabled or not). */
 	private function gateway_list(): array {
 		$out = array();
 		if ( function_exists( 'WC' ) && WC() && WC()->payment_gateways() ) {
@@ -839,7 +849,7 @@ class Admin {
 				$f( 'topup_gateway_charge', __( 'Gateway charge', 'dr-wallet' ), __( 'Add a gateway charge line to top-up orders (percentage and fixed amount below).', 'dr-wallet' ) ),
 				$f( 'topup_coupons', __( 'Coupons on top-up', 'dr-wallet' ), __( 'Off: coupons and codes are refused on top-ups. On: the wallet is credited the full amount entered.', 'dr-wallet' ) ),
 				$f( 'gateway_autodetect', __( 'Detect payment gateways automatically', 'dr-wallet' ), __( 'Scan the payment gateways installed on this site and sort them into online payment, manual confirmation and cash on delivery. Check the result in "Payment gateways" below.', 'dr-wallet' ) ),
-				$f( 'topup_gateways_auto', __( 'Online gateways for top-up automatically', 'dr-wallet' ), __( 'Offer every enabled online gateway for top-up, in addition to the ticked ones (needs automatic gateway detection).', 'dr-wallet' ) ),
+				$f( 'topup_gateways_auto', __( 'Online gateways for top-up automatically', 'dr-wallet' ), __( 'Offer every enabled gateway you confirmed as online payment for top-up, in addition to the ticked ones (needs automatic gateway detection).', 'dr-wallet' ) ),
 			),
 			__( 'Codes', 'dr-wallet' )          => array(
 				$f( 'codes', __( 'Codes (master switch)', 'dr-wallet' ), __( 'Redeem page, cart discount codes and gift cards. Off keeps existing codes but stops all use.', 'dr-wallet' ) ),
