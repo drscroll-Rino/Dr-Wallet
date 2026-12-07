@@ -91,14 +91,15 @@ final class Settings {
 
 	/** @return array<string,string> Manual rates for custom currencies (the historic USD/EGP value fills EGP when unset). */
 	public static function manual_rates(): array {
-		$stored = get_option( self::RATES_OPTION, array() );
+		$stored = get_option( self::RATES_OPTION, null );
+		$never  = null === $stored; // Rates never saved: the historic USD/EGP value fills EGP (a blank saved EGP stays blank).
 		$out    = array();
 		foreach ( is_array( $stored ) ? $stored : array() as $code => $rate ) {
 			if ( is_scalar( $rate ) && Currency::isValidCode( strtoupper( (string) $code ) ) ) {
 				$out[ strtoupper( (string) $code ) ] = (string) $rate;
 			}
 		}
-		if ( Currency::USD === Currency::base() && ! isset( $out[ Currency::EGP ] ) ) {
+		if ( $never && Currency::USD === Currency::base() && ! isset( $out[ Currency::EGP ] ) ) {
 			$out[ Currency::EGP ] = (string) get_option( 'dr_wallet_usd_egp_rate', '' );
 		}
 		return $out;
