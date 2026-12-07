@@ -47,6 +47,7 @@ class CodesAdmin {
 	public function register(): void {
 		add_action( 'admin_post_dr_wallet_code_toggle', array( $this, 'handle_toggle' ) );
 		add_action( 'admin_post_dr_wallet_code_edit', array( $this, 'handle_edit' ) );
+		add_action( 'admin_post_dr_wallet_code_bulk', array( $this, 'handle_bulk' ) );
 		add_action( 'wp_ajax_dr_wallet_gift_product', array( $this, 'ajax_gift_product' ) );
 	}
 
@@ -338,6 +339,31 @@ class CodesAdmin {
 		exit;
 	}
 
+	/** Enable or disable many codes at once (ids from the list). Each code is one audited status change. */
+	public function handle_bulk(): void {
+		if ( ! current_user_can( self::CAP ) ) {
+			$this->deny();
+		}
+		check_admin_referer( 'dr_wallet_code_bulk' );
+		$ids    = isset( $_POST['code_ids'] ) && is_array( $_POST['code_ids'] ) ? array_slice( array_values( array_unique( array_filter( array_map( 'absint', wp_unslash( $_POST['code_ids'] ) ) ) ) ), 0, 200 ) : array(); // phpcs:ignore WordPress.Security.NonceVerification -- verified above.
+		$enable = isset( $_POST['bulk_action'] ) && 'enable' === sanitize_key( wp_unslash( $_POST['bulk_action'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		$done   = 0;
+		foreach ( $ids as $id ) {
+			try {
+				$this->svc->setStatus( get_current_user_id(), (int) $id, $enable );
+				++$done;
+			} catch ( NotAuthorized $e ) {
+				$this->deny();
+			} catch ( \Throwable $e ) {
+				// Skip this code (unknown id, or a status that cannot change); the others still change.
+			}
+		}
+		/* translators: %d: number of codes changed. */
+		$this->flash( 'success', sprintf( __( '%d code(s) changed.', 'dr-wallet' ), $done ) );
+		wp_safe_redirect( $this->url( array() ) );
+		exit;
+	}
+
 	public function handle_edit(): void {
 		if ( ! current_user_can( self::CAP ) ) {
 			$this->deny();
@@ -433,10 +459,14 @@ class CodesAdmin {
 			echo '<p>' . esc_html__( 'Nothing here yet.', 'dr-wallet' ) . '</p></div>';
 			return;
 		}
-		echo '<table class="widefat striped drw-table"><thead><tr><th>#</th><th>' . esc_html__( 'Name', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Type', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Value', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Status', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Uses', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Expires', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Locked to', 'dr-wallet' ) . '</th><th></th></tr></thead><tbody>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'dr_wallet_code_bulk' );
+		echo '<input type="hidden" name="action" value="dr_wallet_code_bulk" />';
+		echo '<table class="widefat striped drw-table"><thead><tr><th></th><th>#</th><th>' . esc_html__( 'Name', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Type', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Value', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Status', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Uses', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Expires', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Locked to', 'dr-wallet' ) . '</th><th></th></tr></thead><tbody>';
 		foreach ( $res['rows'] as $r ) {
 			printf(
-				'<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><a href="%s">%s</a></td></tr>',
+				'<tr><td><input type="checkbox" name="code_ids[]" value="%d" /></td><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><a href="%s">%s</a></td></tr>',
+				(int) $r['id'],
 				(int) $r['id'],
 				esc_html( (string) $r['name'] ),
 				esc_html( $this->typeLabel( $r['type'] ) ),
@@ -450,6 +480,7 @@ class CodesAdmin {
 			);
 		}
 		echo '</tbody></table>';
+		echo '<p><select name="bulk_action"><option value="disable">' . esc_html__( 'Disable selected', 'dr-wallet' ) . '</option><option value="enable">' . esc_html__( 'Enable selected', 'dr-wallet' ) . '</option></select> <button class="button">' . esc_html__( 'Apply to selected', 'dr-wallet' ) . '</button></p></form>';
 		$pages = (int) ceil( $res['total'] / 30 );
 		if ( $pages > 1 ) {
 			echo '<div class="drw-pager">' . wp_kses_post( paginate_links( array( 'base' => add_query_arg( 'paged', '%#%' ), 'format' => '', 'total' => $pages, 'current' => $page ) ) ) . '</div>';
@@ -529,6 +560,22 @@ class CodesAdmin {
 			echo '<p>' . esc_html__( 'Nothing here yet.', 'dr-wallet' ) . '</p></div>';
 			return;
 		}
+		$all      = $this->svc->usages( $id, 5000 );
+		$custs    = array();
+		$totals   = array();
+		foreach ( $all as $u ) {
+			$custs[ (int) $u['user_id'] ] = true;
+			if ( ! empty( $u['amount'] ) && ! empty( $u['currency'] ) ) {
+				$c              = (string) $u['currency'];
+				$totals[ $c ]   = isset( $totals[ $c ] ) ? $totals[ $c ]->add( Money::fromDecimalString( (string) $u['amount'] ) ) : Money::fromDecimalString( (string) $u['amount'] );
+			}
+		}
+		$sum = array();
+		foreach ( $totals as $c => $m ) {
+			$sum[] = $m->toDecimalString( 2 ) . ' ' . $c;
+		}
+		/* translators: 1: number of uses, 2: number of customers, 3: total amounts. */
+		echo '<p class="description">' . esc_html( sprintf( __( 'Uses: %1$d. Customers: %2$d. Total amount: %3$s.', 'dr-wallet' ), count( $all ), count( $custs ), empty( $sum ) ? '-' : implode( ', ', $sum ) ) ) . '</p>';
 		echo '<table class="widefat striped drw-table"><thead><tr><th>' . esc_html__( 'Date', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Customer', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Order', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Event', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Amount', 'dr-wallet' ) . '</th></tr></thead><tbody>';
 		foreach ( $usages as $u ) {
 			$order = '-';
