@@ -86,6 +86,38 @@ final class Settings {
 		return $res;
 	}
 
+	/** Manual rates option (custom currencies): code => units per 1 base currency. */
+	const RATES_OPTION = 'dr_wallet_rates';
+
+	/** @return array<string,string> Manual rates for custom currencies (the historic USD/EGP value fills EGP when unset). */
+	public static function manual_rates(): array {
+		$stored = get_option( self::RATES_OPTION, array() );
+		$out    = array();
+		foreach ( is_array( $stored ) ? $stored : array() as $code => $rate ) {
+			if ( is_scalar( $rate ) && Currency::isValidCode( strtoupper( (string) $code ) ) ) {
+				$out[ strtoupper( (string) $code ) ] = (string) $rate;
+			}
+		}
+		if ( Currency::USD === Currency::base() && ! isset( $out[ Currency::EGP ] ) ) {
+			$out[ Currency::EGP ] = (string) get_option( 'dr_wallet_usd_egp_rate', '' );
+		}
+		return $out;
+	}
+
+	/**
+	 * Rates of every wallet currency in force right now. With custom currencies off this is exactly the historic
+	 * USD/EGP rate.
+	 *
+	 * @return array{table:RateTable,sources:array<string,?string>}
+	 */
+	public static function rate_table_info(): array {
+		if ( ! Features::enabled( 'custom_currencies' ) ) {
+			$info = self::rate_info();
+			return array( 'table' => RateTable::usdEgp( $info['rate'] ), 'sources' => array( Currency::EGP => $info['source'] ) );
+		}
+		return Rates\RateResolver::table( self::rate_source(), self::fox_provider(), self::manual_rates(), Currency::all(), Currency::base() );
+	}
+
 	/** EGP per 1 USD from the selected source (fox -> manual fallback), null when none is available. */
 	public static function usd_egp_rate(): ?Money {
 		return self::rate_info()['rate'];
@@ -188,7 +220,7 @@ final class Settings {
 
 	/** Converter bound to the rate at this very moment. */
 	public static function converter(): Converter {
-		return new Converter( self::usd_egp_rate() );
+		return new Converter( self::rate_table_info()['table'] );
 	}
 
 	/** Currency mirrored into the legacy `_current_woo_wallet_balance` meta. */
@@ -198,7 +230,7 @@ final class Settings {
 			return $stored;
 		}
 		$store = function_exists( 'get_woocommerce_currency' ) ? strtoupper( (string) get_woocommerce_currency() ) : '';
-		return Currency::isSupported( $store ) ? $store : Currency::USD;
+		return Currency::isSupported( $store ) ? $store : Currency::base();
 	}
 
 	public static function expiry_notice_hours(): int {

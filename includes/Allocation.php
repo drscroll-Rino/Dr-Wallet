@@ -9,7 +9,7 @@ namespace DrWallet;
 
 final class Allocation {
 
-	/** @var array[] Each: batch_id(int), currency(string), batch_amount(Money), order_amount(Money). */
+	/** @var array[] Each: batch_id(int), currency(string), batch_amount(Money), order_amount(Money), rate(string, optional). */
 	private $lines;
 
 	/** @var Money */
@@ -50,6 +50,11 @@ final class Allocation {
 		return array() === $this->lines;
 	}
 
+	/** Rate recorded for one line: its own, or the allocation's for lines stored before per-line rates existed. */
+	public function lineRate( array $line ): string {
+		return isset( $line['rate'] ) && '' !== (string) $line['rate'] ? (string) $line['rate'] : $this->rate;
+	}
+
 	/** JSON-safe form stored in order meta `_dr_wallet_allocation`. */
 	public function toArray(): array {
 		$lines = array();
@@ -59,7 +64,7 @@ final class Allocation {
 				'currency'     => $l['currency'],
 				'batch_amount' => $l['batch_amount']->toDecimalString(),
 				'order_amount' => $l['order_amount']->toDecimalString(),
-			);
+			) + ( isset( $l['rate'] ) ? array( 'rate' => (string) $l['rate'] ) : array() );
 		}
 		return array(
 			'order_currency' => $this->orderCurrency,
@@ -77,7 +82,7 @@ final class Allocation {
 				'currency'     => Currency::normalize( (string) $l['currency'] ),
 				'batch_amount' => Money::fromDecimalString( (string) $l['batch_amount'] ),
 				'order_amount' => Money::fromDecimalString( (string) $l['order_amount'] ),
-			);
+			) + ( isset( $l['rate'] ) && is_scalar( $l['rate'] ) ? array( 'rate' => (string) $l['rate'] ) : array() );
 		}
 		return new self(
 			Currency::normalize( (string) ( isset( $data['order_currency'] ) ? $data['order_currency'] : '' ) ),

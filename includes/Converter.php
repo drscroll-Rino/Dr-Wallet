@@ -1,9 +1,10 @@
 <?php
 /**
- * USD <-> EGP conversion at a fixed rate (EGP per 1 USD).
+ * Conversion between wallet currencies at the rates captured when the Converter is built ("the rate at the moment of
+ * the operation"). Results are rounded half-up to 2 decimals in the target currency (or truncated with $floor).
  *
- * The rate is captured when the Converter is built, i.e. "the rate at the moment
- * of the operation". Results are rounded half-up to 2 decimals in the target currency.
+ * From the base: amount x rate. To the base: amount / rate. Between two other currencies: amount x cross factor
+ * (one factor, rounded once to 8 decimals; never two rounded hops). For USD/EGP this is exactly the old behaviour.
  *
  * @package DrWallet
  */
@@ -12,24 +13,43 @@ namespace DrWallet;
 
 final class Converter {
 
-	/** @var Money|null */
-	private $rate;
+	/** @var RateTable */
+	private $table;
 
-	public function __construct( ?Money $rate ) {
-		$this->rate = ( null !== $rate && $rate->isPositive() ) ? $rate : null;
+	/** @param Money|RateTable|null $rates A rate table, or the historic EGP-per-USD rate (null = no rate). */
+	public function __construct( $rates ) {
+		if ( $rates instanceof RateTable ) {
+			$this->table = $rates;
+		} else {
+			$this->table = RateTable::usdEgp( ( $rates instanceof Money && $rates->isPositive() ) ? $rates : null );
+		}
 	}
 
+	public function table(): RateTable {
+		return $this->table;
+	}
+
+	/** Historic accessor: EGP per 1 USD when both are known, else null. */
 	public function rate(): ?Money {
-		return $this->rate;
+		$r = $this->table->cross( Currency::USD, Currency::EGP );
+		return ( null !== $r && $r->isPositive() ) ? $r : null;
 	}
 
-	/** Rate as a decimal string, or '1' for same-currency records. */
+	/** Historic accessor: rate() as a string, '' when none. */
 	public function rateString(): string {
-		return null === $this->rate ? '' : $this->rate->toPlainString();
+		$r = $this->rate();
+		return null === $r ? '' : $r->toPlainString();
+	}
+
+	/** The rate recorded for a conversion between these two currencies ('' when there is none). */
+	public function pairRate( string $a, string $b ): string {
+		return $this->table->pairRate( $a, $b );
 	}
 
 	public function canConvert( string $from, string $to ): bool {
-		return $from === $to || null !== $this->rate;
+		$from = strtoupper( $from );
+		$to   = strtoupper( $to );
+		return $from === $to || ( $this->table->has( $from ) && $this->table->has( $to ) );
 	}
 
 	/**
@@ -42,12 +62,20 @@ final class Converter {
 		if ( $from === $to ) {
 			return $amount;
 		}
-		if ( null === $this->rate ) {
-			throw new RateNotConfigured( 'The USD/EGP rate is not configured.' );
+		if ( ! $this->canConvert( $from, $to ) ) {
+			throw new RateNotConfigured( 'No exchange rate for ' . $from . '/' . $to . '.' );
 		}
-		if ( Currency::USD === $from ) {
-			return $amount->multiplyRounded( $this->rate, 1, $floor );
+		$base = $this->table->base();
+		if ( $base === $from ) {
+			return $amount->multiplyRounded( $this->table->rate( $to ), 1, $floor );
 		}
-		return $amount->divideRounded( $this->rate, $floor );
+		if ( $base === $to ) {
+			return $amount->divideRounded( $this->table->rate( $from ), $floor );
+		}
+		$cross = $this->table->cross( $from, $to );
+		if ( null === $cross ) {
+			throw new RateNotConfigured( 'No exchange rate for ' . $from . '/' . $to . '.' );
+		}
+		return $amount->multiplyRounded( $cross, 1, $floor );
 	}
 }

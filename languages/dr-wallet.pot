@@ -2925,3 +2925,51 @@ msgstr ""
 
 msgid "On this network, old balances are moved on the main site only, so they are never credited twice."
 msgstr ""
+
+#. translators: %s: wallet currencies.
+#, php-format
+msgid "Choose one of the wallet currencies: %s"
+msgstr ""
+
+msgid "Add at least one currency."
+msgstr ""
+
+#. translators: %s: currency codes.
+#, php-format
+msgid "Unknown currency codes, or currencies without 2 decimals: %s"
+msgstr ""
+
+#. translators: %s: currency codes.
+#, php-format
+msgid "Currencies that hold balances, withdrawals or codes cannot be removed: %s"
+msgstr ""
+
+msgid "Wallet currencies"
+msgstr ""
+
+msgid "ISO codes separated by commas, for example USD, EGP, SAR. The first one is the base of the exchange rates. Only currencies with 2 decimals. A currency that already holds balances or codes cannot be removed."
+msgstr ""
+
+msgid "none available - conversions with this currency are refused"
+msgstr ""
+
+#. translators: 1: rate, 2: source (FOX or manual value).
+#, php-format
+msgid "in force: %1$s (%2$s)"
+msgstr ""
+
+#. translators: 1: currency, 2: base currency.
+#, php-format
+msgid "Manual rate (%1$s per 1 %2$s)"
+msgstr ""
+
+msgid "Choose the wallet currencies"
+msgstr ""
+
+msgid "Off: USD and EGP with one exchange rate, as before. On: set the currencies of this site and a rate for each one under \"Exchange rate and expiry\"."
+msgstr ""
+
+#. translators: %s: wallet currencies.
+#, php-format
+msgid "Sell content: the price must be a positive amount with at most 2 decimals and one of the wallet currencies (%s)."
+msgstr ""

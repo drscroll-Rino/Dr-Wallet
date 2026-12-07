@@ -2,6 +2,13 @@
 
 ## Unreleased - Feature switches
 
+- **Wallet currencies for any site** (feature `custom_currencies`, off by default: USD and EGP with one rate, exactly as before).
+  - The Settings list "Wallet currencies" (ISO codes; the first is the base of the rates) replaces the fixed USD/EGP pair. Only 2-decimal currencies are accepted (KWD, JPY... are refused). A currency that holds balances, withdrawals or codes cannot be removed.
+  - One manual rate per currency ("X per 1 base"), or FOX per currency with the manual value as fallback. A currency without a rate cannot be converted (its balance pays only orders in the same currency); never a silent default.
+  - Conversion between any two currencies: from the base x rate, to the base / rate, between two others x one cross factor (rounded once). USD/EGP results are unchanged.
+  - Every allocation line records its own rate (`original_rate` per currency); older allocations keep using their single rate.
+  - Screens, selects, rules, codes, actions, sell content, the API balances and the Wallets list (one "Remaining" column per currency, sortable) follow the list.
+
 - **Multisite.** Each site of a network has its own wallet tables, settings, codes and balances.
   - Network activation installs every site (first 200 at once; any other site installs itself on its first page load). A site added later is installed at once (`wp_initialize_site`); a deleted site drops its wallet tables (`wpmu_drop_tables`, by the deleted site's own prefix). Network deactivation clears each site's cron.
   - The shared legacy ledger table is read per site (`blog_id`) on the Wallets screen, the customer history and the API.

@@ -58,7 +58,7 @@ final class ActionSettings {
 			'enabled'        => (bool) (int) $get( '' ),
 			'amount'         => $money( 'referral' === $name ? $get( '_referrer_amount' ) : $get( '_amount' ) ),
 			'referee_amount' => $money( 'referral' === $name ? $get( '_referee_amount' ) : '0' ),
-			'currency'       => Currency::isSupported( $cur ) ? $cur : Currency::USD,
+			'currency'       => Currency::isSupported( $cur ) ? $cur : Currency::base(),
 			'expiry_days'    => max( 0, (int) $get( '_expiry_days' ) ),
 			'approved_only'  => 'review' === $name ? (bool) (int) $get( '_approved_only' ) : true,
 		);

@@ -231,7 +231,7 @@ final class RuleConfig {
 		$wallet = array( 'currency' => '', 'min' => '0' );
 		if ( '' !== $wmin && '0' !== $wmin ) {
 			$wallet['min'] = self::optAmount( $wmin, $e );
-			if ( ! in_array( $wcur, self::CURRENCIES, true ) ) {
+			if ( ! in_array( $wcur, \DrWallet\Currency::all(), true ) ) {
 				$e[] = 'Choose a valid currency for the wallet condition.';
 			} else {
 				$wallet['currency'] = $wcur;

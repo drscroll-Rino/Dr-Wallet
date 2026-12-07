@@ -2899,3 +2899,51 @@ msgstr "عدد أرقام التليفون يجب أن يكون رقمًا صح�
 
 msgid "On this network, old balances are moved on the main site only, so they are never credited twice."
 msgstr "على هذه الشبكة تُنقل الأرصدة القديمة على الموقع الرئيسي فقط، حتى لا تُضاف مرتين أبدًا."
+
+#. translators: %s: wallet currencies.
+#, php-format
+msgid "Choose one of the wallet currencies: %s"
+msgstr "اختر إحدى عملات المحفظة: %s"
+
+msgid "Add at least one currency."
+msgstr "أضف عملة واحدة على الأقل."
+
+#. translators: %s: currency codes.
+#, php-format
+msgid "Unknown currency codes, or currencies without 2 decimals: %s"
+msgstr "أكواد عملات غير معروفة، أو عملات لا تستخدم رقمين عشريين: %s"
+
+#. translators: %s: currency codes.
+#, php-format
+msgid "Currencies that hold balances, withdrawals or codes cannot be removed: %s"
+msgstr "لا يمكن حذف عملات عليها أرصدة أو طلبات سحب أو أكواد: %s"
+
+msgid "Wallet currencies"
+msgstr "عملات المحفظة"
+
+msgid "ISO codes separated by commas, for example USD, EGP, SAR. The first one is the base of the exchange rates. Only currencies with 2 decimals. A currency that already holds balances or codes cannot be removed."
+msgstr "أكواد ISO مفصولة بفواصل، مثل USD, EGP, SAR. الأولى هي أساس أسعار التحويل. العملات ذات الرقمين العشريين فقط. لا يمكن حذف عملة عليها أرصدة أو أكواد بالفعل."
+
+msgid "none available - conversions with this currency are refused"
+msgstr "غير متاح - التحويل من وإلى هذه العملة مرفوض"
+
+#. translators: 1: rate, 2: source (FOX or manual value).
+#, php-format
+msgid "in force: %1$s (%2$s)"
+msgstr "المعمول به: %1$s (%2$s)"
+
+#. translators: 1: currency, 2: base currency.
+#, php-format
+msgid "Manual rate (%1$s per 1 %2$s)"
+msgstr "السعر اليدوي (%1$s لكل 1 %2$s)"
+
+msgid "Choose the wallet currencies"
+msgstr "اختيار عملات المحفظة"
+
+msgid "Off: USD and EGP with one exchange rate, as before. On: set the currencies of this site and a rate for each one under \"Exchange rate and expiry\"."
+msgstr "مغلق: دولار وجنيه بسعر تحويل واحد كما كان. مفتوح: حدد عملات هذا الموقع وسعرًا لكل عملة في قسم \"سعر التحويل وانتهاء الصلاحية\"."
+
+#. translators: %s: wallet currencies.
+#, php-format
+msgid "Sell content: the price must be a positive amount with at most 2 decimals and one of the wallet currencies (%s)."
+msgstr "بيع المحتوى: يجب أن يكون السعر مبلغًا موجبًا برقمين عشريين على الأكثر وبإحدى عملات المحفظة (%s)."

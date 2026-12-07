@@ -204,13 +204,12 @@ class Ledger {
 		}
 		$key  = isset( $opts['idempotency_key'] ) ? (string) $opts['idempotency_key'] : 'order:' . $orderId . ':spend';
 		$now  = $this->now();
-		$rate = $alloc->toArray()['rate'];
 		return $this->atomic(
 			$key,
 			'spend',
 			array( $userId ),
 			$now,
-			function () use ( $alloc, $userId, $orderId, $now, $rate ) {
+			function () use ( $alloc, $userId, $orderId, $now ) {
 				// Validate every line against the locked, current batch state before writing anything.
 				$plan = array();
 				$used = array();
@@ -235,12 +234,12 @@ class Ledger {
 					$plan[]      = array( $batch, $line );
 				}
 
-				// One legacy ledger row per batch currency.
+				// One legacy ledger row per batch currency (one currency always has one rate in an allocation).
 				$groups = array();
 				foreach ( $plan as $pl ) {
 					$cur = $pl[1]['currency'];
 					if ( ! isset( $groups[ $cur ] ) ) {
-						$groups[ $cur ] = array( Money::zero(), Money::zero() );
+						$groups[ $cur ] = array( Money::zero(), Money::zero(), $alloc->lineRate( $pl[1] ) );
 					}
 					$groups[ $cur ][0] = $groups[ $cur ][0]->add( $pl[1]['batch_amount'] );
 					$groups[ $cur ][1] = $groups[ $cur ][1]->add( $pl[1]['order_amount'] );
@@ -259,7 +258,7 @@ class Ledger {
 							'created_by'        => $userId,
 							'original_amount'   => $g[1]->toDecimalString(),
 							'original_currency' => $alloc->orderCurrency(),
-							'original_rate'     => $cross && '' !== $rate ? $rate : '1',
+							'original_rate'     => $cross && '' !== $g[2] ? $g[2] : '1',
 						)
 					);
 				}

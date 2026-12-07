@@ -32,7 +32,8 @@ class WalletsAdmin {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'dr-wallet' ), '', array( 'response' => 403 ) );
 		}
 		$q     = isset( $_GET['wq'] ) ? sanitize_text_field( wp_unslash( $_GET['wq'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		$sort  = WalletRows::sort( isset( $_GET['wsort'] ) ? sanitize_key( wp_unslash( $_GET['wsort'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification
+		$codes = Currency::all();
+		$sort  = WalletRows::sort( isset( $_GET['wsort'] ) ? sanitize_key( wp_unslash( $_GET['wsort'] ) ) : '', $codes ); // phpcs:ignore WordPress.Security.NonceVerification
 		$page  = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification
 		$now   = Plugin::ledger()->now();
 		$res   = $this->page( $q, $sort, $page, $now );
@@ -40,11 +41,12 @@ class WalletsAdmin {
 		$link  = function ( string $key ) use ( $base, $q ): string {
 			return add_query_arg( array_merge( $base, array( 'wsort' => $key ), '' !== $q ? array( 'wq' => $q ) : array() ), admin_url( 'admin.php' ) );
 		};
-		$arrow = function ( string $cur ) use ( $sort, $link ): string {
+		$arrow = function ( string $code ) use ( $sort, $link ): string {
+			$cur  = strtolower( $code );
 			$asc  = $cur . '_asc';
 			$next = $sort['key'] === $asc ? $cur . '_desc' : $asc;
 			$mark = $sort['key'] === $asc ? ' &uarr;' : ( $sort['key'] === $cur . '_desc' ? ' &darr;' : '' );
-			return '<a href="' . esc_url( $link( $next ) ) . '">' . esc_html( $cur ) . '</a>' . $mark;
+			return '<a href="' . esc_url( $link( $next ) ) . '">' . esc_html( $code ) . '</a>' . $mark;
 		};
 
 		echo '<div class="drw-card"><form method="get" class="drw-inline"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '" /><input type="hidden" name="tab" value="wallets" />';
@@ -56,28 +58,27 @@ class WalletsAdmin {
 
 		echo '<table class="widefat striped drw-table"><thead><tr>'
 			. '<th>' . esc_html__( 'Username', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Email', 'dr-wallet' ) . '</th>'
-			// phpcs:ignore WordPress.Security.EscapeOutput -- $arrow() escapes.
-			. '<th>' . esc_html__( 'Remaining', 'dr-wallet' ) . ' ' . $arrow( 'usd' ) . '</th><th>' . esc_html__( 'Remaining', 'dr-wallet' ) . ' ' . $arrow( 'egp' ) . '</th>' // phpcs:ignore WordPress.Security.EscapeOutput
+			. implode( '', array_map( function ( $code ) use ( $arrow ) {
+				return '<th>' . esc_html__( 'Remaining', 'dr-wallet' ) . ' ' . $arrow( $code ) . '</th>'; // $arrow() escapes.
+			}, $codes ) ) // phpcs:ignore WordPress.Security.EscapeOutput
 			. '<th>' . esc_html__( 'Total deposits', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Total spent', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Status', 'dr-wallet' ) . '</th></tr></thead><tbody>';
 		if ( empty( $res['rows'] ) ) {
-			echo '<tr><td colspan="7">' . esc_html__( 'No wallets found.', 'dr-wallet' ) . '</td></tr>';
+			echo '<tr><td colspan="' . (int) ( 5 + count( $codes ) ) . '">' . esc_html__( 'No wallets found.', 'dr-wallet' ) . '</td></tr>';
 		}
 		foreach ( $res['rows'] as $r ) {
 			$cust = add_query_arg( array( 'page' => self::SLUG, 'tab' => 'customers', 'user_q' => (string) $r['id'] ), admin_url( 'admin.php' ) );
-			printf(
-				'<tr><td><a href="%s">%s</a> <small>#%d</small></td><td>%s</td><td>%s USD</td><td>%s EGP</td><td>%s USD / %s EGP</td><td>%s USD / %s EGP</td><td>%s</td></tr>',
-				esc_url( $cust ),
-				esc_html( $r['username'] ),
-				(int) $r['id'],
-				esc_html( $r['email'] ),
-				esc_html( $r['usd_balance'] ),
-				esc_html( $r['egp_balance'] ),
-				esc_html( $r['deposits_usd'] ),
-				esc_html( $r['deposits_egp'] ),
-				esc_html( $r['spent_usd'] ),
-				esc_html( $r['spent_egp'] ),
-				esc_html( $r['active'] ? __( 'Active', 'dr-wallet' ) : __( 'Empty', 'dr-wallet' ) )
-			);
+			$per = function ( array $map ) use ( $codes ): string {
+				$parts = array();
+				foreach ( $codes as $code ) {
+					$parts[] = ( isset( $map[ $code ] ) ? $map[ $code ] : '0.00' ) . ' ' . $code;
+				}
+				return implode( ' / ', $parts );
+			};
+			echo '<tr><td><a href="' . esc_url( $cust ) . '">' . esc_html( $r['username'] ) . '</a> <small>#' . (int) $r['id'] . '</small></td><td>' . esc_html( $r['email'] ) . '</td>';
+			foreach ( $codes as $code ) {
+				echo '<td>' . esc_html( ( isset( $r['balances'][ $code ] ) ? $r['balances'][ $code ] : '0.00' ) . ' ' . $code ) . '</td>';
+			}
+			echo '<td>' . esc_html( $per( $r['deposits'] ) ) . '</td><td>' . esc_html( $per( $r['spent'] ) ) . '</td><td>' . esc_html( $r['active'] ? __( 'Active', 'dr-wallet' ) : __( 'Empty', 'dr-wallet' ) ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
 		$pages = (int) ceil( $res['total'] / WalletRows::PER_PAGE );
@@ -120,13 +121,26 @@ class WalletsAdmin {
 		$countSql = 'SELECT COUNT(*) FROM ' . $db->users . ' u WHERE ' . $where;
 		$total    = (int) ( empty( $wArgs ) ? $db->get_var( $countSql ) : $db->get_var( $db->prepare( $countSql, $wArgs ) ) );
 
-		$col = in_array( $sort['column'], array( 'u.ID', 'usd_balance', 'egp_balance' ), true ) ? $sort['column'] : 'u.ID'; // Whitelist again at the point of use.
+		// One column per wallet currency. Aliases come from validated 3-letter codes (a-z only) and are whitelisted again.
+		$codes   = array_values( array_filter( Currency::all(), static function ( $c ) {
+			return 1 === preg_match( '/^[A-Z]{3}$/D', (string) $c );
+		} ) );
+		$allowed = array( 'u.ID' );
+		$outer   = '';
+		$inner   = '';
+		foreach ( $codes as $code ) {
+			$lc        = strtolower( $code );
+			$allowed[] = $lc . '_balance';
+			$outer    .= ', COALESCE(b.' . $lc . ', 0) AS ' . $lc . '_balance';
+			$inner    .= ', SUM(CASE WHEN currency = %s THEN remaining ELSE 0 END) AS ' . $lc;
+		}
+		$col = in_array( $sort['column'], $allowed, true ) ? $sort['column'] : 'u.ID'; // Whitelist again at the point of use.
 		$dir = 'DESC' === $sort['dir'] ? 'DESC' : 'ASC';
-		$sql = 'SELECT u.ID AS user_id, u.user_login, u.user_email, COALESCE(b.usd, 0) AS usd_balance, COALESCE(b.egp, 0) AS egp_balance FROM ' . $db->users . ' u'
-			. ' LEFT JOIN (SELECT user_id, SUM(CASE WHEN currency = %s THEN remaining ELSE 0 END) AS usd, SUM(CASE WHEN currency = %s THEN remaining ELSE 0 END) AS egp FROM ' . Tables::batches()
+		$sql = 'SELECT u.ID AS user_id, u.user_login, u.user_email' . $outer . ' FROM ' . $db->users . ' u'
+			. ' LEFT JOIN (SELECT user_id' . $inner . ' FROM ' . Tables::batches()
 			. ' WHERE status = %s AND remaining > 0 AND (expires_at IS NULL OR expires_at > %s) GROUP BY user_id) b ON b.user_id = u.ID'
 			. ' WHERE ' . $where . ' ORDER BY ' . $col . ' ' . $dir . ', u.ID ASC LIMIT %d OFFSET %d';
-		$args = array_merge( array( Currency::USD, Currency::EGP, 'active', $now ), $wArgs, array( $per, max( 0, ( $page - 1 ) * $per ) ) );
+		$args = array_merge( $codes, array( 'active', $now ), $wArgs, array( $per, max( 0, ( $page - 1 ) * $per ) ) );
 		$rows = (array) $db->get_results( $db->prepare( $sql, $args ), ARRAY_A );
 
 		$ids = array_map( 'intval', wp_list_pluck( $rows, 'user_id' ) );
@@ -135,7 +149,7 @@ class WalletsAdmin {
 		foreach ( $rows as $r ) {
 			$uid   = (int) $r['user_id'];
 			$a     = isset( $agg[ $uid ] ) ? $agg[ $uid ] : array();
-			$out[] = WalletRows::format( $r + $a );
+			$out[] = WalletRows::format( $r + $a, $codes );
 		}
 		return array( 'rows' => $out, 'total' => $total );
 	}
@@ -154,7 +168,12 @@ class WalletsAdmin {
 		$in       = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 		$out      = array();
 		$add      = static function ( int $uid, string $cur, string $key, $val ) use ( &$out ): void {
-			$suffix = Currency::EGP === strtoupper( $cur ) ? 'egp' : 'usd';
+			$code = strtoupper( trim( $cur ) );
+			$code = '' === $code ? \DrWallet\Settings::legacy_currency() : $code; // Old rows without a currency.
+			if ( ! in_array( $code, Currency::all(), true ) ) {
+				return; // A currency outside the wallet list is not shown (never added to another one).
+			}
+			$suffix = strtolower( $code );
 			$k      = $key . '_' . $suffix;
 			try {
 				$add2 = Money::fromNumeric( is_scalar( $val ) ? (string) $val : '0' );

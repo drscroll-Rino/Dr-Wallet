@@ -742,7 +742,7 @@ class RulesAdmin {
 		$this->field( __( 'Wallet payment', 'dr-wallet' ), $this->check( $v, 'c_wallet_payment_only', __( 'Only when paying with the Dr Wallet gateway', 'dr-wallet' ) ), __( 'Same rule: evaluated on the gateway chosen at checkout.', 'dr-wallet' ) );
 		$this->field( __( 'Shipping countries', 'dr-wallet' ), $this->multi( $v, 'c_countries', WC()->countries->get_countries() ) );
 		$this->field( __( 'Shipping cities', 'dr-wallet' ), $this->area( $v, 'c_cities', 2 ), __( 'Optional, one per line. Compared case-insensitively.', 'dr-wallet' ) );
-		$this->field( __( 'Wallet balance at least', 'dr-wallet' ), $this->select( $v, 'c_wallet_currency', array( '' => '-', 'USD' => 'USD', 'EGP' => 'EGP' ) ) . ' ' . $this->text( $v, 'c_wallet_min' ), __( 'Empty = no restriction.', 'dr-wallet' ) );
+		$this->field( __( 'Wallet balance at least', 'dr-wallet' ), $this->select( $v, 'c_wallet_currency', array( '' => '-' ) + array_combine( \DrWallet\Currency::all(), \DrWallet\Currency::all() ) ) . ' ' . $this->text( $v, 'c_wallet_min' ), __( 'Empty = no restriction.', 'dr-wallet' ) );
 
 		echo '<p><button class="button button-primary">' . esc_html__( 'Save rule', 'dr-wallet' ) . '</button> <a class="button" href="' . esc_url( $this->url() ) . '">' . esc_html__( 'Back to the list', 'dr-wallet' ) . '</a></p></form></div>';
 	}

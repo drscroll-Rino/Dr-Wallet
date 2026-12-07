@@ -22,7 +22,7 @@ final class SettingsTransfer {
 	const EXCLUDED = array( 'topup_users', 'withdraw_users' );
 
 	/** Fields that are maps / lists (one level, scalar values). Every other field is a scalar. */
-	const LIST_FIELDS = array( 'features', 'rule_types', 'topup_gateways', 'gateway_kinds' );
+	const LIST_FIELDS = array( 'features', 'rule_types', 'topup_gateways', 'gateway_kinds', 'rates' );
 
 	/**
 	 * The export document.
@@ -70,7 +70,7 @@ final class SettingsTransfer {
 	}
 
 	/** Maps merged key by key: a switch the file does not know (older plugin version) keeps this site's value. */
-	const KEYED_FIELDS = array( 'features', 'rule_types', 'gateway_kinds' );
+	const KEYED_FIELDS = array( 'features', 'rule_types', 'gateway_kinds', 'rates' );
 
 	/**
 	 * The form to validate: this site's current form, with every imported field replacing its own.

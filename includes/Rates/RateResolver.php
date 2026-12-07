@@ -44,6 +44,44 @@ final class RateResolver {
 		return $res['rate'];
 	}
 
+	/**
+	 * Rates of every wallet currency against the base. Per currency: FOX first (source `fox`), else the manual value.
+	 * A currency with no usable rate is left out of the table (it cannot be converted; never a silent default).
+	 *
+	 * @param array<string,mixed> $manual Manual values: code => units per 1 base.
+	 * @param string[]            $codes  Wallet currencies.
+	 * @return array{table:\DrWallet\RateTable,sources:array<string,?string>}
+	 */
+	public static function table( string $requested, ?RateProvider $fox, array $manual, array $codes, string $base ): array {
+		$rates   = array();
+		$sources = array();
+		foreach ( $codes as $code ) {
+			$code = strtoupper( (string) $code );
+			if ( $code === $base ) {
+				continue;
+			}
+			$r = null;
+			if ( self::FOX === $requested && null !== $fox ) {
+				$r = RateMath::parse( $fox->rate( $base, $code ) );
+				if ( null !== $r ) {
+					$sources[ $code ] = self::FOX;
+				}
+			}
+			if ( null === $r && isset( $manual[ $code ] ) ) {
+				$r = RateMath::parse( $manual[ $code ] );
+				if ( null !== $r ) {
+					$sources[ $code ] = self::MANUAL;
+				}
+			}
+			if ( null === $r ) {
+				$sources[ $code ] = null;
+				continue;
+			}
+			$rates[ $code ] = $r;
+		}
+		return array( 'table' => new \DrWallet\RateTable( $base, $rates ), 'sources' => $sources );
+	}
+
 	/** Requested source when the option is unset/invalid: fox if it can supply a rate, else manual. */
 	public static function defaultSource( $stored, bool $foxAvailable ): string {
 		if ( self::FOX === $stored || self::MANUAL === $stored ) {

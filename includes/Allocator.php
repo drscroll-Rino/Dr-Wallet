@@ -109,10 +109,17 @@ final class Allocator {
 				'currency'     => $currency,
 				'batch_amount' => $debit,
 				'order_amount' => $orderAmount,
+				'rate'         => $currency === $orderCurrency ? '1' : $this->converter->pairRate( $orderCurrency, $currency ),
 			);
 		}
 
-		$rate = $this->converter->rate();
-		return new Allocation( $orderCurrency, $lines, null === $rate ? '' : $rate->toPlainString() );
+		// Top-level rate kept for older readers: the historic USD/EGP rate, else the first cross line's rate.
+		$rate = $this->converter->rateString();
+		foreach ( $lines as $l ) {
+			if ( '' === $rate && '1' !== $l['rate'] ) {
+				$rate = $l['rate'];
+			}
+		}
+		return new Allocation( $orderCurrency, $lines, $rate );
 	}
 }

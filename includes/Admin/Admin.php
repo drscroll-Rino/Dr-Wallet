@@ -193,7 +193,8 @@ class Admin {
 			'Invalid rate source.'                                   => __( 'Invalid rate source.', 'dr-wallet' ),
 			'A rate greater than 0 is required when the source is manual.' => __( 'A rate greater than 0 is required when the source is manual.', 'dr-wallet' ),
 			'The rate must be a positive decimal.'                   => __( 'The rate must be a positive decimal.', 'dr-wallet' ),
-			'Legacy currency must be USD or EGP.'                    => __( 'Legacy currency must be USD or EGP.', 'dr-wallet' ),
+			/* translators: %s: wallet currencies. */
+			'Legacy currency must be USD or EGP.'                    => sprintf( __( 'Choose one of the wallet currencies: %s', 'dr-wallet' ), implode( ', ', Currency::all() ) ),
 			'Hours must be a whole number of at least 1.'            => __( 'Hours must be a whole number of at least 1.', 'dr-wallet' ),
 			'Cashback type must be percent or fixed.'                => __( 'Cashback type must be percent or fixed.', 'dr-wallet' ),
 			'Cashback must be between 0 and 100.'                    => __( 'Cashback must be between 0 and 100.', 'dr-wallet' ),
@@ -204,7 +205,9 @@ class Admin {
 			'The top-up maximum must be greater than 0.'             => __( 'The top-up maximum must be greater than 0.', 'dr-wallet' ),
 			'Choose an existing customer.'                           => __( 'Choose an existing customer.', 'dr-wallet' ),
 			'Choose add or deduct.'                                  => __( 'Choose add or deduct.', 'dr-wallet' ),
-			'Currency must be USD or EGP.'                           => __( 'Currency must be USD or EGP.', 'dr-wallet' ),
+			/* translators: %s: wallet currencies. */
+			'Currency must be USD or EGP.'                           => sprintf( __( 'Choose one of the wallet currencies: %s', 'dr-wallet' ), implode( ', ', Currency::all() ) ),
+			'Add at least one currency.'                             => __( 'Add at least one currency.', 'dr-wallet' ),
 			'Enter an amount greater than 0 (up to 8 decimals).'     => __( 'Enter an amount greater than 0 (up to 8 decimals).', 'dr-wallet' ),
 			'A reason is required.'                                  => __( 'A reason is required.', 'dr-wallet' ),
 			'Invalid form token; reload the page.'                   => __( 'Invalid form token; reload the page.', 'dr-wallet' ),
@@ -231,6 +234,14 @@ class Admin {
 		if ( 0 === strpos( $msg, 'Unknown users: ' ) ) {
 			/* translators: %s: list of unknown user ids/logins. */
 			return sprintf( __( 'Unknown users: %s', 'dr-wallet' ), substr( $msg, 15 ) );
+		}
+		foreach ( array(
+			'Unknown or not allowed currency codes: '          => __( 'Unknown currency codes, or currencies without 2 decimals: %s', 'dr-wallet' ),
+			'Currencies that hold balances cannot be removed: ' => __( 'Currencies that hold balances, withdrawals or codes cannot be removed: %s', 'dr-wallet' ),
+		) as $prefix => $tpl ) {
+			if ( 0 === strpos( $msg, $prefix ) ) {
+				return sprintf( $tpl, substr( $msg, strlen( $prefix ) ) );
+			}
 		}
 		if ( 0 === strpos( $msg, 'Unknown payment gateway or kind: ' ) ) {
 			/* translators: %s: list of gateway ids. */
@@ -287,6 +298,34 @@ class Admin {
 			$this->walletsAdmin = new WalletsAdmin();
 		}
 		$this->walletsAdmin->render();
+	}
+
+	/**
+	 * Custom currencies: the list, the rates in force and one manual rate per currency (against the first one).
+	 *
+	 * @param callable   $row  Row renderer.
+	 * @param callable   $text Text input renderer.
+	 * @param callable   $v    Field value.
+	 * @param array|null $old  Rejected input when the form is shown again.
+	 */
+	private function currencies_rows( callable $row, callable $text, callable $v, ?array $old ): void {
+		$row( __( 'Wallet currencies', 'dr-wallet' ), 'currencies', $text( 'currencies' ), __( 'ISO codes separated by commas, for example USD, EGP, SAR. The first one is the base of the exchange rates. Only currencies with 2 decimals. A currency that already holds balances or codes cannot be removed.', 'dr-wallet' ) );
+		$tinfo  = Settings::rate_table_info();
+		$table  = $tinfo['table'];
+		$base   = Currency::base();
+		$manual = Settings::manual_rates();
+		foreach ( array_slice( Currency::all(), 1 ) as $code ) {
+			$rate  = $table->rate( $code );
+			$src   = isset( $tinfo['sources'][ $code ] ) ? $tinfo['sources'][ $code ] : null;
+			$state = null === $rate
+				? __( 'none available - conversions with this currency are refused', 'dr-wallet' )
+				/* translators: 1: rate, 2: source (FOX or manual value). */
+				: sprintf( __( 'in force: %1$s (%2$s)', 'dr-wallet' ), $rate->toPlainString(), 'fox' === $src ? __( 'source: FOX', 'dr-wallet' ) : __( 'source: manual value', 'dr-wallet' ) );
+			$val   = null !== $old ? ( isset( $old['rates'][ $code ] ) && is_scalar( $old['rates'][ $code ] ) ? (string) $old['rates'][ $code ] : '' ) : ( isset( $manual[ $code ] ) ? $manual[ $code ] : '' );
+			/* translators: 1: currency, 2: base currency. */
+			$label = sprintf( __( 'Manual rate (%1$s per 1 %2$s)', 'dr-wallet' ), $code, $base );
+			$row( $label, 'rates_' . $code, '<input type="text" name="rates[' . esc_attr( $code ) . ']" value="' . esc_attr( $val ) . '" />', $state );
+		}
 	}
 
 	/**
@@ -608,7 +647,7 @@ class Admin {
 		echo '<div class="drw-row"><label>' . esc_html__( 'Operation', 'dr-wallet' ) . '</label><label><input type="radio" name="op" value="add"' . checked( $v( 'op', 'add' ), 'add', false ) . ' /> ' . esc_html__( 'Add', 'dr-wallet' ) . '</label> <label><input type="radio" name="op" value="deduct"' . checked( $v( 'op' ), 'deduct', false ) . ' /> ' . esc_html__( 'Deduct', 'dr-wallet' ) . '</label>' . $e( 'op' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		echo '<div class="drw-row"><label for="drw-currency">' . esc_html__( 'Currency', 'dr-wallet' ) . '</label><select id="drw-currency" name="currency">';
 		foreach ( Currency::all() as $c ) {
-			printf( '<option value="%1$s"%2$s>%1$s</option>', esc_attr( $c ), selected( strtoupper( $v( 'currency', 'USD' ) ), $c, false ) );
+			printf( '<option value="%1$s"%2$s>%1$s</option>', esc_attr( $c ), selected( strtoupper( $v( 'currency', Currency::base() ) ), $c, false ) );
 		}
 		echo '</select>' . $e( 'currency' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		echo '<div class="drw-row"><label for="drw-amount">' . esc_html__( 'Amount', 'dr-wallet' ) . '</label><input id="drw-amount" type="text" inputmode="decimal" name="amount" value="' . esc_attr( $v( 'amount' ) ) . '" required />' . $e( 'amount' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
@@ -679,6 +718,7 @@ class Admin {
 			'topup_fee_fixed'     => Settings::topup_fee()['fixed'],
 			'topup_expiry_days'   => (string) Settings::topup_expiry_days(),
 			'code_attempts_max'   => (string) Settings::code_attempts_max(),
+			'currencies'          => implode( ', ', Currency::all() ),
 			'phone_digits'        => (string) Settings::phone_digits(),
 			'api_rate_limit'      => (string) Settings::api_rate_limit(),
 		);
@@ -693,6 +733,22 @@ class Admin {
 		$cur['act_referral_currency']         = $ref['currency'];
 		$cur['act_referral_expiry_days']      = (string) $ref['expiry_days'];
 		return $cur;
+	}
+
+	/** @return string[] Currencies that hold balances, withdrawals or codes (they cannot leave the currency list). */
+	private function currencies_in_use(): array {
+		global $wpdb;
+		$sql = 'SELECT DISTINCT currency FROM ' . Tables::batches()
+			. ' UNION SELECT DISTINCT currency FROM ' . Tables::withdrawals()
+			. ' UNION SELECT DISTINCT currency FROM ' . Tables::codes() . ' WHERE currency IS NOT NULL AND currency <> \'\'';
+		$out = array();
+		foreach ( (array) $wpdb->get_col( $sql ) as $c ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- table names only.
+			$c = strtoupper( trim( (string) $c ) );
+			if ( '' !== $c ) {
+				$out[] = $c;
+			}
+		}
+		return array_values( array_unique( $out ) );
 	}
 
 	/**
@@ -718,6 +774,7 @@ class Admin {
 			$form['rule_types'][ $t ] = $on ? '1' : '0';
 		}
 		$form['rule_types_form']    = '1';
+		$form['rates']              = array_diff_key( Settings::manual_rates(), array( Currency::base() => true ) );
 		$form['topup_gateways']     = Settings::topup_gateways();
 		$form['gateway_kinds']      = Gateways::overrides();
 		$form['gateway_kinds_form'] = '1';
@@ -797,21 +854,28 @@ class Admin {
 
 		$info = Settings::rate_info();
 		echo '<div class="drw-card"><h2>' . esc_html__( 'Exchange rate and expiry', 'dr-wallet' ) . '</h2>';
+		if ( ! empty( $feat['custom_currencies'] ) ) {
+			$this->currencies_rows( $row, $text, $v, $old );
+		}
 		$fox    = Settings::fox_provider();
 		$foxRate = $fox->rate( 'USD', 'EGP' );
-		echo '<p class="drw-rate"><strong>' . esc_html__( 'Rate in force (USD→EGP):', 'dr-wallet' ) . '</strong> ';
-		if ( null === $info['rate'] ) {
-			echo '<span class="drw-err">' . esc_html__( 'none available - cross-currency payments are refused', 'dr-wallet' ) . '</span>';
-		} else {
-			echo esc_html( $info['rate']->toPlainString() ) . ' (' . esc_html( 'fox' === $info['source'] ? __( 'source: FOX', 'dr-wallet' ) : __( 'source: manual value', 'dr-wallet' ) ) . ')';
+		if ( empty( $feat['custom_currencies'] ) ) {
+			echo '<p class="drw-rate"><strong>' . esc_html__( 'Rate in force (USD→EGP):', 'dr-wallet' ) . '</strong> ';
+			if ( null === $info['rate'] ) {
+				echo '<span class="drw-err">' . esc_html__( 'none available - cross-currency payments are refused', 'dr-wallet' ) . '</span>';
+			} else {
+				echo esc_html( $info['rate']->toPlainString() ) . ' (' . esc_html( 'fox' === $info['source'] ? __( 'source: FOX', 'dr-wallet' ) : __( 'source: manual value', 'dr-wallet' ) ) . ')';
+			}
+			echo '<br />' . esc_html__( 'Read from FOX (read-only):', 'dr-wallet' ) . ' ' . esc_html( null === $foxRate ? __( 'not available', 'dr-wallet' ) : $foxRate ) . '</p>';
 		}
-		echo '<br />' . esc_html__( 'Read from FOX (read-only):', 'dr-wallet' ) . ' ' . esc_html( null === $foxRate ? __( 'not available', 'dr-wallet' ) : $foxRate ) . '</p>';
 		$src = '<label><input type="radio" name="rate_source" value="fox"' . checked( $v( 'rate_source' ), 'fox', false ) . ' /> ' . esc_html__( 'FOX currency switcher (manual value is the fallback)', 'dr-wallet' ) . '</label><br />'
 			. '<label><input type="radio" name="rate_source" value="manual"' . checked( $v( 'rate_source' ), 'manual', false ) . ' /> ' . esc_html__( 'Manual', 'dr-wallet' ) . '</label>';
 		$row( __( 'Rate source', 'dr-wallet' ), 'rate_source', $src );
-		echo '<div id="drw-manual-rate" class="' . esc_attr( 'manual' === $v( 'rate_source' ) ? '' : 'drw-hidden' ) . '">';
-		$row( __( 'Manual rate (EGP per 1 USD)', 'dr-wallet' ), 'usd_egp_rate', $text( 'usd_egp_rate' ) );
-		echo '</div>';
+		if ( empty( $feat['custom_currencies'] ) ) {
+			echo '<div id="drw-manual-rate" class="' . esc_attr( 'manual' === $v( 'rate_source' ) ? '' : 'drw-hidden' ) . '">';
+			$row( __( 'Manual rate (EGP per 1 USD)', 'dr-wallet' ), 'usd_egp_rate', $text( 'usd_egp_rate' ) );
+			echo '</div>';
+		}
 		$lc = '<select name="legacy_currency">';
 		foreach ( Currency::all() as $c ) {
 			$lc .= '<option value="' . esc_attr( $c ) . '"' . selected( $v( 'legacy_currency' ), $c, false ) . '>' . esc_html( $c ) . '</option>';
@@ -936,6 +1000,7 @@ class Admin {
 			),
 			__( 'Integrations', 'dr-wallet' )   => array(
 				$f( 'api', __( 'Application API', 'dr-wallet' ), __( 'The signed REST API for the app connector (off by default; routes answer 503 while off).', 'dr-wallet' ) ),
+				$f( 'custom_currencies', __( 'Choose the wallet currencies', 'dr-wallet' ), __( 'Off: USD and EGP with one exchange rate, as before. On: set the currencies of this site and a rate for each one under "Exchange rate and expiry".', 'dr-wallet' ) ),
 				$f( 'settings_transfer', __( 'Export / import settings', 'dr-wallet' ), __( 'Download these settings as a file and import them on another site running this plugin.', 'dr-wallet' ) ),
 			),
 		);
@@ -1183,7 +1248,7 @@ class Admin {
 	 * @param array<string,mixed> $in Form input.
 	 */
 	private function save_settings( array $in, string $okMessage ): void {
-		$res = SettingsValidator::validate( $in, array( $this, 'resolveUser' ), array_keys( $this->gateway_list() ) );
+		$res = SettingsValidator::validate( $in, array( $this, 'resolveUser' ), array_keys( $this->gateway_list() ), $this->currencies_in_use() );
 		if ( ! empty( $res['errors'] ) ) {
 			set_transient( 'dr_wallet_form_' . get_current_user_id(), array( 'input' => $in, 'errors' => $res['errors'] ), 300 );
 			$this->flash( 'error', __( 'Settings were NOT saved. Please fix the highlighted fields.', 'dr-wallet' ) );

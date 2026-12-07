@@ -127,7 +127,8 @@ class CodesAdmin {
 			'Choose a code type.'                                         => __( 'Choose a code type.', 'dr-wallet' ),
 			'Enter a value greater than 0 (up to 8 decimals).'            => __( 'Enter a value greater than 0 (up to 8 decimals).', 'dr-wallet' ),
 			'The value is too large.'                                     => __( 'The value is too large.', 'dr-wallet' ),
-			'Currency must be USD or EGP.'                                => __( 'Currency must be USD or EGP.', 'dr-wallet' ),
+			/* translators: %s: wallet currencies. */
+			'Currency must be USD or EGP.'                                => sprintf( __( 'Choose one of the wallet currencies: %s', 'dr-wallet' ), implode( ', ', Currency::all() ) ),
 			'Choose percent or fixed.'                                    => __( 'Choose percent or fixed.', 'dr-wallet' ),
 			'A percentage cannot exceed 100.'                             => __( 'A percentage cannot exceed 100.', 'dr-wallet' ),
 			'Max uses must be a whole number, 0 or more (0 = unlimited).' => __( 'Max uses must be a whole number, 0 or more (0 = unlimited).', 'dr-wallet' ),
@@ -706,7 +707,7 @@ class CodesAdmin {
 			'cart_discount' => __( 'A percent (0-100) or a fixed amount, depending on the discount kind.', 'dr-wallet' ),
 		) );
 		$row( 'currency', __( 'Currency', 'dr-wallet' ), function () use ( $sel, $v ) {
-			$sel( 'currency', array_combine( array_merge( array( '' ), Currency::all() ), array_merge( array( '-' ), Currency::all() ) ), $v( 'currency', 'USD' ) );
+			$sel( 'currency', array_combine( array_merge( array( '' ), Currency::all() ), array_merge( array( '-' ), Currency::all() ) ), $v( 'currency', Currency::base() ) );
 		}, array(
 			'wallet_credit' => __( 'The wallet batch is created in THIS currency (no conversion).', 'dr-wallet' ),
 			'cart_discount' => __( 'Fixed discount: converted to the cart currency at use. Percent discount: used only for the min/max amount rules; leave "-" to use the cart currency.', 'dr-wallet' ),

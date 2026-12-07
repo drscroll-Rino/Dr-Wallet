@@ -67,7 +67,7 @@ class SellContentView {
 		if ( ! $this->enabled() ) {
 			return ''; // Off: the hidden content stays hidden.
 		}
-		$atts   = shortcode_atts( array( 'price' => '', 'currency' => 'USD', 'title' => '' ), is_array( $atts ) ? $atts : array(), SellContent::TAG );
+		$atts   = shortcode_atts( array( 'price' => '', 'currency' => \DrWallet\Currency::base(), 'title' => '' ), is_array( $atts ) ? $atts : array(), SellContent::TAG );
 		$postId = (int) get_the_ID();
 		if ( $postId <= 0 ) {
 			return '';
@@ -79,7 +79,7 @@ class SellContentView {
 		$currency = strtoupper( trim( (string) $atts['currency'] ) );
 		if ( null === $price || ! Currency::isSupported( $currency ) ) {
 			return current_user_can( 'manage_woocommerce' )
-				? '<p class="dr-wallet-sell-error">' . esc_html__( 'Sell content: the price must be a positive amount with at most 2 decimals and the currency USD or EGP.', 'dr-wallet' ) . '</p>'
+				? '<p class="dr-wallet-sell-error">' . esc_html( sprintf( /* translators: %s: wallet currencies. */ __( 'Sell content: the price must be a positive amount with at most 2 decimals and one of the wallet currencies (%s).', 'dr-wallet' ), implode( ', ', \DrWallet\Currency::all() ) ) ) . '</p>'
 				: '';
 		}
 		$uid  = get_current_user_id();
@@ -197,7 +197,7 @@ class SellContentView {
 			exit;
 		}
 		$price    = SellContent::parsePrice( isset( $blocks[ $index ]['price'] ) ? (string) $blocks[ $index ]['price'] : '' );
-		$currency = strtoupper( isset( $blocks[ $index ]['currency'] ) ? trim( (string) $blocks[ $index ]['currency'] ) : 'USD' );
+		$currency = strtoupper( isset( $blocks[ $index ]['currency'] ) ? trim( (string) $blocks[ $index ]['currency'] ) : \DrWallet\Currency::base() );
 		if ( null === $price || ! Currency::isSupported( $currency ) ) {
 			$this->remember( $uid, $postId, $index, 'error' );
 			wp_safe_redirect( $back );

@@ -17,7 +17,10 @@ final class SettingsValidator {
 	 * @return array{values:array<string,mixed>,errors:array<string,string>} values keyed by option name
 	 *         (`dr_wallet_features` is the full boolean array). Errors keyed by field name.
 	 */
-	public static function validate( array $in, callable $userLookup, ?array $knownGateways = null ): array {
+	/**
+	 * @param string[]|null $currenciesInUse Currencies that hold wallet balances (they cannot be removed from the list).
+	 */
+	public static function validate( array $in, callable $userLookup, ?array $knownGateways = null, ?array $currenciesInUse = null ): array {
 		$v   = array();
 		$err = array();
 
@@ -84,6 +87,38 @@ final class SettingsValidator {
 		}
 		$v['dr_wallet_topup_users'] = array_values( $ids );
 
+		// Wallet currencies and their manual rates (feature `custom_currencies`; the first currency is the rate base).
+		$codes = Currency::all();
+		if ( ! empty( $feat['custom_currencies'] ) && array_key_exists( 'currencies', $in ) ) {
+			$cl      = Currency::cleanList( self::str( $in, 'currencies', '' ) );
+			$missing = array_values( array_diff( null === $currenciesInUse ? array() : array_map( 'strtoupper', $currenciesInUse ), $cl['list'] ) );
+			if ( ! empty( $cl['bad'] ) ) {
+				$err['currencies'] = 'Unknown or not allowed currency codes: ' . implode( ', ', $cl['bad'] );
+			} elseif ( empty( $cl['list'] ) ) {
+				$err['currencies'] = 'Add at least one currency.';
+			} elseif ( ! empty( $missing ) ) {
+				$err['currencies'] = 'Currencies that hold balances cannot be removed: ' . implode( ', ', $missing );
+			} else {
+				$codes                     = $cl['list'];
+				$v[ Currency::OPTION ]     = $codes;
+			}
+			$sentRates = isset( $in['rates'] ) && is_array( $in['rates'] ) ? $in['rates'] : array();
+			$rates     = array();
+			foreach ( array_slice( $codes, 1 ) as $code ) {
+				$raw = isset( $sentRates[ $code ] ) && is_scalar( $sentRates[ $code ] ) ? trim( (string) $sentRates[ $code ] ) : '';
+				if ( '' === $raw ) {
+					continue; // No manual rate: conversions with this currency need FOX, or are refused.
+				}
+				$m = self::decimal( $raw );
+				if ( null === $m || ! $m->isPositive() ) {
+					$err[ 'rates_' . $code ] = 'The rate must be a positive decimal.';
+					continue;
+				}
+				$rates[ $code ] = $m->toPlainString();
+			}
+			$v['dr_wallet_rates'] = $rates;
+		}
+
 		// Rate.
 		$source = self::str( $in, 'rate_source', 'manual' );
 		if ( ! in_array( $source, array( 'fox', 'manual' ), true ) ) {
@@ -94,7 +129,7 @@ final class SettingsValidator {
 		$rate                       = self::str( $in, 'usd_egp_rate', '' );
 		if ( '' === $rate ) {
 			$v['dr_wallet_usd_egp_rate'] = '';
-			if ( 'manual' === $source ) {
+			if ( 'manual' === $source && empty( $feat['custom_currencies'] ) ) { // Custom currencies use the rates table.
 				$err['usd_egp_rate'] = 'A rate greater than 0 is required when the source is manual.';
 			}
 		} else {
@@ -107,9 +142,9 @@ final class SettingsValidator {
 			}
 		}
 		$legacy = strtoupper( self::str( $in, 'legacy_currency', 'USD' ) );
-		if ( ! Currency::isSupported( $legacy ) ) {
+		if ( ! in_array( $legacy, $codes, true ) ) {
 			$err['legacy_currency'] = 'Legacy currency must be USD or EGP.';
-			$legacy                 = 'USD';
+			$legacy                 = (string) reset( $codes );
 		}
 		$v['dr_wallet_legacy_currency'] = $legacy;
 
@@ -248,7 +283,7 @@ final class SettingsValidator {
 
 		// Wallet actions.
 		foreach ( array( 'signup', 'review', 'visit', 'referral' ) as $act ) {
-			self::validateAction( $act, $in, $v, $err );
+			self::validateAction( $act, $in, $v, $err, $codes );
 		}
 		$v['dr_wallet_act_review_approved_only'] = array_key_exists( 'act_form', $in ) ? self::flag( $in, 'act_review_approved_only' ) : 1;
 		$v['dr_wallet_act_sell']                 = self::flag( $in, 'act_sell' );
@@ -292,7 +327,7 @@ final class SettingsValidator {
 	 * @param array $v   Values (by reference).
 	 * @param array $err Errors (by reference).
 	 */
-	private static function validateAction( string $act, array $in, array &$v, array &$err ): void {
+	private static function validateAction( string $act, array $in, array &$v, array &$err, array $codes = Currency::DEFAULT_LIST ): void {
 		$p        = 'act_' . $act;
 		$enabled  = self::flag( $in, $p );
 		$amounts  = 'referral' === $act ? array( '_referrer_amount', '_referee_amount' ) : array( '_amount' );
@@ -312,9 +347,9 @@ final class SettingsValidator {
 			$err[ $p . $amounts[0] ] = 'An enabled action needs an amount greater than 0.';
 		}
 		$cur = strtoupper( self::str( $in, $p . '_currency', 'USD' ) );
-		if ( ! Currency::isSupported( $cur ) ) {
+		if ( ! in_array( $cur, $codes, true ) ) {
 			$err[ $p . '_currency' ] = 'Currency must be USD or EGP.';
-			$cur                     = 'USD';
+			$cur                     = (string) reset( $codes );
 		}
 		$v[ 'dr_wallet_' . $p . '_currency' ] = $cur;
 		$days                                 = self::int( self::str( $in, $p . '_expiry_days', '0' ), 0 );
