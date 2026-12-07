@@ -133,4 +133,129 @@ class ValueEditTest extends TestCase {
 			$GLOBALS['wpdb'] = $previous;
 		}
 	}
+
+	/* ---- one admin save: all or nothing ---- */
+
+	public function test_update_writes_name_value_expiry_and_max_uses_together() {
+		$id      = $this->make( 'wallet_credit', '5' );
+		$changed = $this->svc->update( 1, $id, array( 'name' => 'Promo', 'value' => '7.5', 'valid_until' => '2027-01-01 00:00:00', 'max_uses' => 3 ) );
+		$this->assertSame( array( 'value', 'name', 'valid_until', 'max_uses' ), $changed );
+		$row = $this->cs->codes[ $id ];
+		$this->assertSame( 'Promo', $row['name'] );
+		$this->assertSame( '7.50000000', (string) $row['value'] );
+		$this->assertSame( '2027-01-01 00:00:00', $row['valid_until'] );
+		$this->assertSame( 3, $row['max_uses'] );
+	}
+
+	public function test_update_with_a_bad_value_changes_nothing_not_even_the_name() {
+		$id     = $this->make( 'cart_discount', '10', 'percent' );
+		$before = $this->cs->codes[ $id ];
+		$audits = count( $this->f->store->audit );
+		try {
+			$this->svc->update( 1, $id, array( 'name' => 'New name', 'value' => '150', 'valid_until' => null, 'max_uses' => 9 ) );
+			$this->fail( 'expected refusal' );
+		} catch ( InvalidOperation $e ) {
+			$this->assertSame( 'A percentage cannot exceed 100.', $e->getMessage() );
+		}
+		$this->assertSame( $before, $this->cs->codes[ $id ] );
+		$this->assertCount( $audits, $this->f->store->audit );
+	}
+
+	public function test_update_with_bad_max_uses_changes_nothing_not_even_the_value() {
+		$in = array( 'type' => 'wallet_credit', 'currency' => 'USD', 'value' => '5', 'max_uses' => '3', 'rules' => array() );
+		$id = $this->svc->create( 1, CodeService::validateSpec( $in, $this->f->now )['spec'], 1 )['ids'][0];
+		$this->svc->redeemWallet( $id, 7 );
+		$this->svc->redeemWallet( $id, 8 );
+		$before = $this->cs->codes[ $id ];
+		try {
+			$this->svc->update( 1, $id, array( 'name' => 'X', 'valid_until' => null, 'max_uses' => 1 ) );
+			$this->fail( 'expected refusal' );
+		} catch ( InvalidOperation $e ) {
+			$this->assertSame( 'Max uses cannot be below the number of uses already made.', $e->getMessage() );
+		}
+		$this->assertSame( $before, $this->cs->codes[ $id ] );
+	}
+
+	public function test_unchanged_value_is_not_an_edit_so_a_used_code_can_still_be_renamed() {
+		$id = $this->make( 'wallet_credit', '5' );
+		$this->svc->redeemWallet( $id, 7 );
+		// The form posts the value back as it was shown ("5.00000000" or "5"): not a change, so no "used" refusal.
+		$changed = $this->svc->update( 1, $id, array( 'name' => 'After use', 'value' => '5', 'valid_until' => null, 'max_uses' => 1 ) );
+		$this->assertSame( array( 'name' ), $changed );
+		$this->assertSame( 'After use', $this->cs->codes[ $id ]['name'] );
+		$this->assertSame( 'used_up', $this->cs->codes[ $id ]['status'] );
+		$actions = array_column( $this->f->store->audit, 'action' );
+		$this->assertNotContains( 'code_value_edited', $actions );
+
+		$this->expectException( InvalidOperation::class );
+		$this->expectExceptionMessage( 'The code has been used, so its value cannot change.' );
+		$this->svc->update( 1, $id, array( 'value' => '9', 'valid_until' => null, 'max_uses' => 1 ) );
+	}
+
+	public function test_update_needs_the_capability_and_a_real_code() {
+		$id = $this->make( 'wallet_credit', '5' );
+		try {
+			$this->svc->update( 1, 9999, array( 'valid_until' => null, 'max_uses' => 1 ) );
+			$this->fail( 'expected refusal' );
+		} catch ( InvalidOperation $e ) {
+			$this->assertSame( 'Unknown code.', $e->getMessage() );
+		}
+		$this->expectException( \DrWallet\NotAuthorized::class );
+		$this->svc->update( 2, $id, array( 'valid_until' => null, 'max_uses' => 1 ) );
+	}
+
+	/** The admin screen caught a class that did not exist in its namespace, so every refusal showed the wrong text. */
+	public function test_admin_screen_imports_the_exception_it_catches() {
+		$src = (string) file_get_contents( dirname( __DIR__ ) . '/includes/Admin/CodesAdmin.php' );
+		$this->assertStringContainsString( 'use DrWallet\InvalidOperation;', $src );
+		$this->assertStringContainsString( '$this->svc->update( get_current_user_id(), $id, $changes )', $src );
+	}
+
+	/* ---- usage summary: net, active redemptions only ---- */
+
+	private function usage( string $kind, int $user, ?int $order, ?string $amount, ?string $currency ): array {
+		return array( 'kind' => $kind, 'user_id' => $user, 'order_id' => $order, 'amount' => $amount, 'currency' => $currency );
+	}
+
+	public function test_summary_counts_a_gift_redemption_once() {
+		$s = CodeService::usageSummary(
+			array(
+				$this->usage( 'gift_card_order', 7, 50, null, null ),
+				$this->usage( 'gift_card_completed', 7, 50, null, null ),
+			)
+		);
+		$this->assertSame( 1, $s['uses'] );
+		$this->assertSame( 1, $s['customers'] );
+		$this->assertSame( array(), $s['totals'] );
+		// An order that was created but never completed is not a use.
+		$open = CodeService::usageSummary( array( $this->usage( 'gift_card_order', 7, 51, null, null ) ) );
+		$this->assertSame( 0, $open['uses'] );
+		$this->assertSame( 0, $open['customers'] );
+	}
+
+	public function test_summary_drops_released_discounts_and_their_amounts() {
+		$s = CodeService::usageSummary(
+			array(
+				$this->usage( 'applied_discount', 7, 60, '10.00000000', 'USD' ),
+				$this->usage( 'released', 7, 60, '10.00000000', 'USD' ),
+				$this->usage( 'applied_discount', 8, 61, '4.50000000', 'USD' ),
+				$this->usage( 'applied_discount', 8, 62, '100.00000000', 'EGP' ),
+			)
+		);
+		$this->assertSame( 2, $s['uses'] );
+		$this->assertSame( 1, $s['customers'], 'the customer whose only use was released is not counted' );
+		$this->assertSame( '4.50', $s['totals']['USD']->toDecimalString( 2 ) );
+		$this->assertSame( '100.00', $s['totals']['EGP']->toDecimalString( 2 ) );
+	}
+
+	public function test_summary_of_real_usage_rows_matches_the_code_counter() {
+		$in = array( 'type' => 'wallet_credit', 'currency' => 'USD', 'value' => '5', 'max_uses' => '3', 'rules' => array() );
+		$id = $this->svc->create( 1, CodeService::validateSpec( $in, $this->f->now )['spec'], 1 )['ids'][0];
+		$this->svc->redeemWallet( $id, 7 );
+		$this->svc->redeemWallet( $id, 8 );
+		$s = CodeService::usageSummary( $this->svc->usages( $id ) );
+		$this->assertSame( $this->cs->codes[ $id ]['used_count'], $s['uses'] );
+		$this->assertSame( 2, $s['customers'] );
+		$this->assertSame( '10.00', $s['totals']['USD']->toDecimalString( 2 ) );
+	}
 }

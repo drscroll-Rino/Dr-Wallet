@@ -18,6 +18,7 @@ use DrWallet\Codes\GiftProduct;
 use DrWallet\Currency;
 use DrWallet\FeatureGate;
 use DrWallet\Features;
+use DrWallet\InvalidOperation;
 use DrWallet\Money;
 use DrWallet\NotAuthorized;
 
@@ -149,6 +150,9 @@ class CodesAdmin {
 			'The minimum items cannot exceed the maximum.'                => __( 'The minimum items cannot exceed the maximum.', 'dr-wallet' ),
 			'A gift card has no value to change.'                         => __( 'A gift card has no value to change.', 'dr-wallet' ),
 			'The code has been used, so its value cannot change.'         => __( 'The code has been used, so its value cannot change.', 'dr-wallet' ),
+			'Max uses cannot be below the number of uses already made.'   => __( 'Max uses cannot be below the number of uses already made.', 'dr-wallet' ),
+			'Unknown code.'                                               => __( 'This code does not exist.', 'dr-wallet' ),
+			'Invalid expiry.'                                             => __( 'Enter valid dates.', 'dr-wallet' ),
 		);
 		return isset( $map[ $msg ] ) ? $map[ $msg ] : $msg;
 	}
@@ -376,26 +380,25 @@ class CodesAdmin {
 		if ( $id <= 0 || ! $valid || ! ctype_digit( $maxRaw ) || (int) $maxRaw > 4000000000 ) {
 			$this->flash( 'error', __( 'Enter a future expiry (or leave it empty) and a whole number of max uses.', 'dr-wallet' ) );
 		} else {
+			// One save: CodeService::update() checks every field first and writes only when all of them are fine, and it
+			// treats a value equal to the current one as "not changed" (so editValue's rules do not fire for nothing).
+			$changes = array( 'valid_until' => '' === $until ? null : $until, 'max_uses' => (int) $maxRaw );
 			if ( isset( $_POST['name'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- verified above.
-				try {
-					$this->svc->rename( get_current_user_id(), $id, sanitize_text_field( wp_unslash( $_POST['name'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
-				} catch ( NotAuthorized $e ) {
-					$this->deny();
-				}
+				$changes['name'] = sanitize_text_field( wp_unslash( $_POST['name'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 			}
-			$valueRaw = isset( $_POST['value'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['value'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- verified above.
+			if ( isset( $_POST['value'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- verified above.
+				$changes['value'] = trim( sanitize_text_field( wp_unslash( $_POST['value'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+			}
 			try {
-				if ( '' !== $valueRaw ) {
-					$this->svc->editValue( get_current_user_id(), $id, $valueRaw );
-				}
-				$this->svc->edit( get_current_user_id(), $id, '' === $until ? null : $until, (int) $maxRaw );
+				$this->svc->update( get_current_user_id(), $id, $changes );
 				$this->flash( 'success', __( 'Code updated.', 'dr-wallet' ) );
 			} catch ( NotAuthorized $e ) {
 				$this->deny();
 			} catch ( InvalidOperation $e ) {
 				$this->flash( 'error', $this->tr( $e->getMessage() ) );
 			} catch ( \Throwable $e ) {
-				$this->flash( 'error', __( 'Max uses cannot be below the number of uses already made.', 'dr-wallet' ) );
+				error_log( 'Dr Wallet: code update failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+				$this->flash( 'error', __( 'Could not update the code. Nothing was changed.', 'dr-wallet' ) );
 			}
 		}
 		wp_safe_redirect( $this->url( array( 'code' => $id ) ) );
@@ -560,22 +563,14 @@ class CodesAdmin {
 			echo '<p>' . esc_html__( 'Nothing here yet.', 'dr-wallet' ) . '</p></div>';
 			return;
 		}
-		$all      = $this->svc->usages( $id, 5000 );
-		$custs    = array();
-		$totals   = array();
-		foreach ( $all as $u ) {
-			$custs[ (int) $u['user_id'] ] = true;
-			if ( ! empty( $u['amount'] ) && ! empty( $u['currency'] ) ) {
-				$c              = (string) $u['currency'];
-				$totals[ $c ]   = isset( $totals[ $c ] ) ? $totals[ $c ]->add( Money::fromDecimalString( (string) $u['amount'] ) ) : Money::fromDecimalString( (string) $u['amount'] );
-			}
-		}
-		$sum = array();
-		foreach ( $totals as $c => $m ) {
+		// Net figures: active redemptions only (a released discount is not a use; a gift card is one use, not two rows).
+		$summary = CodeService::usageSummary( $this->svc->usages( $id, 5000 ) );
+		$sum     = array();
+		foreach ( $summary['totals'] as $c => $m ) {
 			$sum[] = $m->toDecimalString( 2 ) . ' ' . $c;
 		}
 		/* translators: 1: number of uses, 2: number of customers, 3: total amounts. */
-		echo '<p class="description">' . esc_html( sprintf( __( 'Uses: %1$d. Customers: %2$d. Total amount: %3$s.', 'dr-wallet' ), count( $all ), count( $custs ), empty( $sum ) ? '-' : implode( ', ', $sum ) ) ) . '</p>';
+		echo '<p class="description">' . esc_html( sprintf( __( 'Uses: %1$d. Customers: %2$d. Total amount: %3$s.', 'dr-wallet' ), $summary['uses'], $summary['customers'], empty( $sum ) ? '-' : implode( ', ', $sum ) ) ) . '</p>';
 		echo '<table class="widefat striped drw-table"><thead><tr><th>' . esc_html__( 'Date', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Customer', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Order', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Event', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Amount', 'dr-wallet' ) . '</th></tr></thead><tbody>';
 		foreach ( $usages as $u ) {
 			$order = '-';

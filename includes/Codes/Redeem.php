@@ -457,9 +457,23 @@ class Redeem {
 	/**
 	 * Consume the gift code (once per order) and move the order from pending to processing: the customer's order is
 	 * normal from here on. The code is consumed FIRST, so a crash afterwards leaves a pending order, never a free order.
+	 * When the code cannot be consumed, the pending order is cancelled before the error goes up.
 	 */
 	private function finish_gift( \WC_Order $order, int $codeId ): void {
-		$this->svc->completeGift( $codeId, (int) $order->get_user_id(), (int) $order->get_id() );
+		try {
+			$this->svc->completeGift( $codeId, (int) $order->get_user_id(), (int) $order->get_id() );
+		} catch ( \Throwable $e ) {
+			// The code was NOT consumed (refused, or the transaction rolled back): the order made for it must not stay
+			// open on the customer's account. Cancelled, not deleted: the code's usage log points at it.
+			try {
+				if ( $order->has_status( 'pending' ) ) {
+					$order->update_status( 'cancelled', __( 'The gift code could not be used, order cancelled.', 'dr-wallet' ) );
+				}
+			} catch ( \Throwable $inner ) {
+				error_log( 'Dr Wallet: could not cancel gift order ' . (int) $order->get_id() . ': ' . $inner->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			}
+			throw $e;
+		}
 		$next = GiftCardFlow::nextStatus( true, $order->get_status() );
 		if ( $next !== $order->get_status() ) {
 			$order->update_status( $next, __( 'Gift code redeemed by the customer.', 'dr-wallet' ) );

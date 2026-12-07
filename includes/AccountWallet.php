@@ -224,13 +224,32 @@ final class AccountWallet {
 		} catch ( InsufficientBalance $e ) {
 			wc_add_notice( __( 'Not enough balance for this withdrawal.', 'dr-wallet' ), 'error' );
 		} catch ( InvalidOperation $e ) {
-			wc_add_notice( $e->getMessage(), 'error' );
+			wc_add_notice( self::refusal( $e->getMessage() ), 'error' );
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: withdrawal request failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 			wc_add_notice( __( 'Could not send the request. Please try again.', 'dr-wallet' ), 'error' );
 		}
 		wp_safe_redirect( $back );
 		exit;
+	}
+
+	/**
+	 * Customer wording for a ledger refusal. The ledger speaks English to developers (and may name an internal key);
+	 * a customer gets a translated sentence, and a generic one for anything not listed here.
+	 */
+	private static function refusal( string $message ): string {
+		$map = array(
+			'Amount is below the minimum withdrawal.' => __( 'The amount is below the minimum withdrawal.', 'dr-wallet' ),
+			'Amount must be greater than zero.'       => __( 'Enter an amount greater than zero.', 'dr-wallet' ),
+			'Amount is too large.'                    => __( 'The amount is too large.', 'dr-wallet' ),
+		);
+		if ( isset( $map[ $message ] ) ) {
+			return $map[ $message ];
+		}
+		if ( 0 === strpos( $message, 'Operation is already in progress' ) ) {
+			return __( 'This request is already being processed. Please wait a moment.', 'dr-wallet' );
+		}
+		return __( 'The request was refused. Nothing was changed.', 'dr-wallet' );
 	}
 
 	/** Site-local date from a UTC ISO or SQL string; empty for null. */
