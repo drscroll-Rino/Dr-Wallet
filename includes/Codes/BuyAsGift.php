@@ -220,6 +220,16 @@ final class BuyAsGift {
 				continue;
 			}
 			$qty = min( max( 1, (int) $item->get_quantity() ), self::MAX_UNITS );
+			if ( BuyAsGift::MODE_SEND === $gift['mode'] && ! empty( $gift['to_user'] ) ) {
+				$giftOrder = $this->gift_order_for( (int) $gift['to_user'], $order, $item, $qty );
+				if ( null !== $giftOrder ) {
+					$order->add_order_note( sprintf( /* translators: %d: order number of the gift order. */ __( 'Buy as a gift: gift order #%d was created for the customer.', 'dr-wallet' ), $giftOrder ) );
+					++$units;
+				} else {
+					$order->add_order_note( __( 'Buy as a gift: the recipient order could not be created. Create it manually.', 'dr-wallet' ) );
+				}
+				continue;
+			}
 			for ( $i = 0; $i < $qty; $i++ ) {
 				$spec = CodeService::validateSpec(
 					array(
@@ -238,11 +248,7 @@ final class BuyAsGift {
 				$plain = $res['codes'][0];
 				$codeId = (int) $res['ids'][0];
 				++$units;
-				if ( ! empty( $gift['to_user'] ) && BuyAsGift::MODE_SEND === $gift['mode'] ) {
-					$this->send_to_customer( (int) $gift['to_user'], $plain, $order );
-				} else {
-					$shown[] = array( 'id' => $codeId, 'sealed' => SecretBox::seal( $plain, SecretBox::key( Secret::get() ) ) );
-				}
+				$shown[] = array( 'id' => $codeId, 'sealed' => SecretBox::seal( $plain, SecretBox::key( Secret::get() ) ) );
 			}
 		}
 		if ( ! empty( $shown ) ) {
@@ -253,19 +259,44 @@ final class BuyAsGift {
 		$order->save();
 	}
 
-	private function send_to_customer( int $userId, string $plain, $order ): void {
-		$user = get_userdata( $userId );
-		if ( ! $user || '' === (string) $user->user_email ) {
-			$order->add_order_note( __( 'Buy as a gift: the recipient has no email on the account. The code was not sent.', 'dr-wallet' ) );
-			return;
+	/**
+	 * "Send" mode: a PAID order on the recipient's account (status processing, the buyer already paid), and an email
+	 * to the recipient saying a gift order was placed for them. No code is created or sent.
+	 *
+	 * @param \WC_Order_Item_Product $item
+	 * @return int|null Gift order id, or null when it could not be created.
+	 */
+	private function gift_order_for( int $recipient, $buyerOrder, $item, int $qty ): ?int {
+		$user    = get_userdata( $recipient );
+		$product = wc_get_product( (int) ( $item->get_variation_id() ? $item->get_variation_id() : $item->get_product_id() ) );
+		if ( ! $user || ! $product || 'publish' !== $product->get_status() ) {
+			return null;
 		}
-		$url = wc_get_account_endpoint_url( Redeem::ENDPOINT );
-		/* translators: %s: site name. */
-		$subject = sprintf( __( 'A game gift for you from %s', 'dr-wallet' ), get_bloginfo( 'name' ) );
-		$body    = __( 'Someone sent you a game gift code.', 'dr-wallet' ) . "\n\n" . $plain . "\n\n"
-			. __( 'Redeem it on the Redeem Code page of your account and enter your game account details:', 'dr-wallet' ) . "\n" . $url . "\n";
+		try {
+			$order = wc_create_order( array( 'customer_id' => $recipient, 'created_via' => 'dr-wallet-gift-send' ) );
+			if ( is_wp_error( $order ) ) {
+				return null;
+			}
+			$order->add_product( $product, $qty );
+			$order->set_billing_first_name( (string) get_user_meta( $recipient, 'billing_first_name', true ) );
+			$order->set_billing_last_name( (string) get_user_meta( $recipient, 'billing_last_name', true ) );
+			$order->set_billing_phone( (string) get_user_meta( $recipient, 'billing_phone', true ) );
+			$order->set_billing_email( (string) $user->user_email );
+			$order->set_payment_method_title( __( 'Paid as a gift by another customer', 'dr-wallet' ) );
+			$order->update_meta_data( '_dr_wallet_gift_from_order', (int) $buyerOrder->get_id() );
+			$order->calculate_totals( false );
+			$order->save();
+			$order->update_status( 'processing', __( 'Gift order: paid by the buyer.', 'dr-wallet' ) );
+		} catch ( \Throwable $e ) {
+			error_log( 'Dr Wallet: gift order failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			return null;
+		}
+		$subject = __( 'A game gift order was placed for you', 'dr-wallet' );
+		/* translators: %s: gift order number. */
+		$body    = sprintf( __( 'Someone bought you a game as a gift. Your order #%s is now processing, and we are working on it.', 'dr-wallet' ), $order->get_order_number() ) . "\n\n"
+			. __( 'You can see it in your account:', 'dr-wallet' ) . "\n" . $order->get_view_order_url() . "\n";
 		wp_mail( $user->user_email, $subject, $body );
-		$order->add_order_note( __( 'Buy as a gift: the code was emailed to the registered customer.', 'dr-wallet' ) );
+		return (int) $order->get_id();
 	}
 
 	/** Buyer's order page: the codes still unused (sealed ones are opened here only, never stored in clear). */

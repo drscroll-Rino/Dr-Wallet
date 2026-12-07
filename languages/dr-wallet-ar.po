@@ -2596,3 +2596,24 @@ msgstr "تم قبول الكود. جاري تجهيز طلب اللعبة."
 
 msgid "Your gift code"
 msgstr "كود الهدية الخاص بك"
+
+msgid "A game gift order was placed for you"
+msgstr "تم إنشاء طلب لعبة هدية لك"
+
+msgid "Buy as a gift: gift order #%d was created for the customer."
+msgstr "شراء كهدية: تم إنشاء طلب الهدية #%d على حساب العميل."
+
+msgid "Buy as a gift: the recipient order could not be created. Create it manually."
+msgstr "شراء كهدية: تعذر إنشاء طلب المستلم. أنشئه يدويًا."
+
+msgid "Gift order: paid by the buyer."
+msgstr "طلب هدية: مدفوع من المشتري."
+
+msgid "Paid as a gift by another customer"
+msgstr "مدفوع كهدية من عميل آخر"
+
+msgid "Someone bought you a game as a gift. Your order #%s is now processing, and we are working on it."
+msgstr "اشترى لك شخص لعبة كهدية. طلبك #%s قيد المعالجة الآن، ونحن نعمل عليه."
+
+msgid "You can see it in your account:"
+msgstr "يمكنك متابعته من حسابك:"

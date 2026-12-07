@@ -3,7 +3,7 @@
 ## Unreleased - Feature switches
 
 - My Account menu entry renamed **Redeem Code**. Game codes create the game order in one step: the redeem form also takes the customer's name, phone and game account ID, and the code is used only when those are valid.
-- **Buy as a gift** (game option, feature `buy_as_gift`, off by default; product checkbox "Buy as a gift"): the buyer chooses to show the gift code to themselves (kept sealed until used, shown on the order page) or to send it by email to a registered customer found by account email or phone number. Codes are issued once the order is paid.
+- **Buy as a gift** (game option, feature `buy_as_gift`, off by default; product checkbox "Buy as a gift"): the buyer chooses to show the gift code to themselves (kept sealed until used, shown on the order page) or to send it to a registered customer found by account email or phone number: a paid gift order is then created on that customer's account (processing) and they get an email. Nothing is issued until the order is paid.
 - The app side stays a placeholder: `POST /me/codes/redeem` handles wallet-credit codes; game and discount codes answer `422` until the app flow is defined.
 
 - Withdrawals: customers request a withdrawal only when the **withdrawal gate** allows them (closed | all | selected customers, off by default) and the Withdrawals feature is on. Requests are held at once and reviewed by the admin.

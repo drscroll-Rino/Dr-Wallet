@@ -2622,3 +2622,24 @@ msgstr ""
 
 msgid "Your gift code"
 msgstr ""
+
+msgid "A game gift order was placed for you"
+msgstr ""
+
+msgid "Buy as a gift: gift order #%d was created for the customer."
+msgstr ""
+
+msgid "Buy as a gift: the recipient order could not be created. Create it manually."
+msgstr ""
+
+msgid "Gift order: paid by the buyer."
+msgstr ""
+
+msgid "Paid as a gift by another customer"
+msgstr ""
+
+msgid "Someone bought you a game as a gift. Your order #%s is now processing, and we are working on it."
+msgstr ""
+
+msgid "You can see it in your account:"
+msgstr ""
