@@ -7,7 +7,8 @@
  *
  * Deps (array): features fn():bool, keys Keys, cache Cache, clock fn():int, rate_limit fn():int,
  * ledger Ledger, store BatchStore, tx_reader TransactionReader, user_exists fn(int):bool,
- * notifier ?fn(array $adjust):void, logger ?fn(string):void.
+ * notifier ?fn(array $adjust):void, logger ?fn(string):void, codes ?CodeService, codes_allowed ?fn(string):bool,
+ * throttle ?AttemptThrottle (failed code attempts per user; production shares the website's buckets).
  *
  * @package DrWallet
  */
@@ -15,6 +16,7 @@
 namespace DrWallet\Api;
 
 use DrWallet\BatchStore;
+use DrWallet\Codes\AttemptThrottle;
 use DrWallet\Codes\CodeRejected;
 use DrWallet\Codes\CodeService;
 use DrWallet\Codes\RateLimiter;
@@ -27,6 +29,8 @@ final class Handler {
 
 	const RATE_WINDOW = 60;
 	const MAX_BODY    = 65536;
+	/** How long the answer to a redeem request with an idempotency_key is remembered (seconds). */
+	const REDEEM_REPLAY_TTL = 86400;
 
 	/** Route id => HTTP-method-independent endpoint method. */
 	const ENDPOINTS = array(
@@ -206,8 +210,13 @@ final class Handler {
 	}
 
 	/**
-	 * POST /me/codes/redeem  body: {"user_id": int, "code": string}. Wallet-credit codes only (the app's own flow);
-	 * gift and cart-discount codes are not available here. Every refusal is one generic answer, like the website.
+	 * POST /me/codes/redeem  body: {"user_id": int, "code": string, "idempotency_key"?: string}. Wallet-credit codes
+	 * only (the app's own flow); gift and cart-discount codes are not available here. Every refusal is one generic
+	 * answer, like the website, and counts against the same per-user attempt throttle as the website form.
+	 *
+	 * A RETRY never turns a success into a failure: when this user already redeemed this code and cannot redeem it
+	 * again, the original amount is answered with replayed=true and nothing is credited. With an idempotency_key the
+	 * same holds for codes a user may redeem several times (the first answer is remembered for a day).
 	 */
 	private function redeemCode( Request $req, array $key, int $now ): Response {
 		$body = $this->json( $req );
@@ -219,6 +228,13 @@ final class Handler {
 		if ( $uid <= 0 || '' === $code || strlen( $code ) > 128 ) {
 			return Response::error( 400, 'validation_failed', 'user_id and code are required.', array( 'user_id' => 'Required positive integer.', 'code' => 'Required string.' ) );
 		}
+		$idem = null;
+		if ( array_key_exists( 'idempotency_key', $body ) ) {
+			$idem = $body['idempotency_key'];
+			if ( ! is_string( $idem ) || ! preg_match( '/^[A-Za-z0-9_.:\-]{8,64}$/D', $idem ) ) {
+				return Response::error( 400, 'validation_failed', 'The request is invalid.', array( 'idempotency_key' => '8 to 64 characters: letters, digits, _ . : -' ) );
+			}
+		}
 		if ( ! call_user_func( $this->d['user_exists'], $uid ) ) {
 			return Response::error( 404, 'not_found', 'Not found.' );
 		}
@@ -226,20 +242,54 @@ final class Handler {
 			return Response::error( 503, 'api_disabled', 'The API is disabled.' );
 		}
 		/** @var CodeService $codes */
-		$codes = $this->d['codes'];
-		$row   = $codes->lookupUsable( $code, $uid );
-		if ( null === $row || 'wallet_credit' !== $row['type'] ) {
-			return Response::error( 422, 'invalid_code', 'Invalid code.' );
+		$codes    = $this->d['codes'];
+		$throttle = isset( $this->d['throttle'] ) && $this->d['throttle'] instanceof AttemptThrottle ? $this->d['throttle'] : null;
+		if ( null !== $throttle ) {
+			$gate = $throttle->check( null, $uid );
+			if ( ! $gate['allowed'] ) {
+				return Response::error( 429, 'too_many_attempts', 'Too many failed attempts. Try again later.', null, array( 'Retry-After' => (string) $gate['retry_after'] ) );
+			}
 		}
-		if ( isset( $this->d['codes_allowed'] ) && ! call_user_func( $this->d['codes_allowed'], (string) $row['type'] ) ) {
+		$success = static function ( string $amount, string $currency, bool $replayed ): Response {
+			return Response::ok( array( 'amount' => Money::fromDecimalString( $amount )->toDecimalString( 2 ), 'currency' => $currency, 'replayed' => $replayed ) );
+		};
+		// The remembered answer of this exact request (same API key, user, idempotency_key and code).
+		$fp       = hash( 'sha256', $codes->hash( $code ) . '|' . $uid );
+		$cacheKey = null === $idem ? null : 'redeem:' . $key['key_id'] . ':' . $uid . ':' . $idem;
+		if ( null !== $cacheKey ) {
+			$seen = $this->d['cache']->get( $cacheKey );
+			if ( is_array( $seen ) && isset( $seen['fp'], $seen['amount'], $seen['currency'] ) ) {
+				if ( ! hash_equals( (string) $seen['fp'], $fp ) ) {
+					return Response::error( 409, 'idempotency_conflict', 'This idempotency_key was already used for a different request.' );
+				}
+				return $success( (string) $seen['amount'], (string) $seen['currency'], true );
+			}
+		}
+		$allowed = ! isset( $this->d['codes_allowed'] ) || call_user_func( $this->d['codes_allowed'], 'wallet_credit' );
+		// One generic refusal, one counted failure; unless it is this user's own redemption being retried.
+		$refuse = function () use ( $codes, $code, $uid, $throttle, $allowed, $success ): Response {
+			$prior = $allowed ? $codes->priorWalletRedemption( $code, $uid ) : null;
+			if ( null !== $prior ) {
+				return $success( $prior['amount'], $prior['currency'], true );
+			}
+			if ( null !== $throttle ) {
+				$throttle->recordFailure( null, $uid );
+			}
 			return Response::error( 422, 'invalid_code', 'Invalid code.' );
+		};
+		$row = $codes->lookupUsable( $code, $uid );
+		if ( null === $row || 'wallet_credit' !== $row['type'] || ! $allowed ) {
+			return $refuse();
 		}
 		try {
 			$res = $codes->redeemWallet( (int) $row['id'], $uid );
 		} catch ( CodeRejected $e ) {
-			return Response::error( 422, 'invalid_code', 'Invalid code.' );
+			return $refuse(); // Includes losing a race against the same request sent twice.
 		}
-		return Response::ok( array( 'amount' => Money::fromDecimalString( (string) $res['amount'] )->toDecimalString( 2 ), 'currency' => (string) $res['currency'] ) );
+		if ( null !== $cacheKey ) {
+			$this->d['cache']->set( $cacheKey, array( 'fp' => $fp, 'amount' => (string) $res['amount'], 'currency' => (string) $res['currency'] ), self::REDEEM_REPLAY_TTL );
+		}
+		return $success( (string) $res['amount'], (string) $res['currency'], false );
 	}
 
 	private function adjust( Request $req, array $key, int $now ): Response {

@@ -2,6 +2,20 @@
 
 ## Unreleased - Feature switches
 
+- **Review fixes (codes and Buy as a gift).**
+  - Editing a code's value now reaches the database (the production store dropped the `value` column; tests used a store that kept it). Both stores share one column list.
+  - Buy as a gift is issued only for a really paid order: gateways that collect no money (`cod` by default, filter `dr_wallet_gift_unpaid_gateways`) are removed from checkout when the cart holds a gift, and issuing checks `is_paid()` and the gateway. Nothing is issued for cash on delivery.
+  - Issuing happens once (database lock taken before anything is created), only for orders with gift lines, and all or nothing: a failure removes what was created, marks the order, and offers the order action "Buy as a gift: issue the gift again".
+  - At most 5 units per gift line, enforced on the product page, the cart, checkout and the block cart.
+  - Send to a registered customer: one paid order on their account plus an email (sender, products x quantities, order link); no code. Send to an email without an account: the code is emailed and also shown to the buyer until used. Show: shown to the buyer only.
+  - The recipient field answers every refusal with one message and never says whether an email has an account; failed lookups are throttled per buyer.
+  - A refunded, cancelled or failed gift order disables its unused codes. Gift orders created on other accounts are listed in a note for manual review.
+  - Gift recipient orders earn no cashback and cannot be paid.
+  - Code usage summary counts net uses of active redemptions (a released discount is not a use; a gift card is one use).
+  - Admin code edit is one validated save (name, value, expiry, max uses), with the real reason shown on refusal.
+  - `POST /me/codes/redeem`: per-user failed-attempt throttle shared with the website (`429 too_many_attempts`); a retry of a successful redemption answers the original success with `replayed: true`; optional `idempotency_key`.
+  - A gift code that cannot be consumed cancels the pending order made for it. Withdrawal refusals are translated for customers.
+
 - Buy as a gift is a separate box under the add-to-cart form. For a variable game the buyer must choose at least one variation, and can choose several variations with a quantity each; each one becomes its own cart line with the same gift choice (show the code, or send to a registered customer). Several games can be gifted in one cart, each line with its own choice.
 
 - My Account menu entry renamed **Redeem Code**. A gift code creates the customer's normal order in one step (processing), with billing details from the account. No game account ID is asked for.

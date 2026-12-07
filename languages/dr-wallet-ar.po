@@ -2659,3 +2659,90 @@ msgstr "اختر نسخة واحدة أو أكثر، والكمية لكل نس�
 
 msgid "Could not add the gift to your cart. Please try again."
 msgstr "تعذر إضافة الهدية إلى السلة. حاول مرة أخرى."
+
+msgid "A gift line can hold at most %d units."
+msgstr "الحد الأقصى لسطر الهدية هو %d وحدات."
+
+msgid "A gift must be paid online. Choose another payment method."
+msgstr "الهدية لازم تتدفع أونلاين. اختر طريقة دفع أخرى."
+
+msgid "Buy as a gift: %1$d code(s) issued, %2$d gift order(s) created."
+msgstr "شراء كهدية: تم إصدار %1$d كود وإنشاء %2$d طلب هدية."
+
+msgid "Buy as a gift: %1$d unused code(s) of %2$d were disabled. Codes already used are not affected."
+msgstr "شراء كهدية: تم تعطيل %1$d كود غير مستخدم من أصل %2$d. الأكواد المستخدمة بالفعل لم تتأثر."
+
+msgid "Buy as a gift: gift order #%d was created but could NOT be set to processing or announced. Check it."
+msgstr "شراء كهدية: تم إنشاء طلب الهدية #%d لكن تعذر تحويله إلى قيد المعالجة أو إبلاغ المستلم. راجعه."
+
+msgid "Buy as a gift: issue the gift again"
+msgstr "شراء كهدية: إصدار الهدية مرة أخرى"
+
+msgid "Buy as a gift: issuing FAILED and was undone, so nothing was issued. Fix the cause, then use the order action \"Buy as a gift: issue the gift again\"."
+msgstr "شراء كهدية: فشل الإصدار وتم التراجع عنه، ولم يصدر أي شيء. عالج السبب ثم استخدم إجراء الطلب \"شراء كهدية: إصدار الهدية مرة أخرى\"."
+
+msgid "Buy as a gift: nothing was issued. A gift needs a real payment, and this order uses a payment method that collects none (such as cash on delivery)."
+msgstr "شراء كهدية: لم يصدر أي شيء. الهدية تحتاج دفعًا فعليًا، وهذا الطلب يستخدم طريقة دفع لا تحصّل أي مبلغ (مثل الدفع عند الاستلام)."
+
+msgid "Buy as a gift: the gift code email could NOT be sent. The buyer sees the code on the order page."
+msgstr "شراء كهدية: تعذر إرسال بريد كود الهدية. المشتري يرى الكود في صفحة الطلب."
+
+msgid "Buy as a gift: the gift code email was sent to the recipient. The buyer also sees the code on the order page until it is used."
+msgstr "شراء كهدية: تم إرسال بريد كود الهدية إلى المستلم. المشتري يرى الكود أيضًا في صفحة الطلب حتى يُستخدم."
+
+msgid "Buy as a gift: the unused codes of this order could NOT be disabled automatically. Disable them in Codes."
+msgstr "شراء كهدية: تعذر تعطيل الأكواد غير المستخدمة لهذا الطلب تلقائيًا. عطّلها من صفحة الأكواد."
+
+msgid "Buy as a gift: this order created gift order(s) %s on other accounts. They were NOT changed automatically; review them."
+msgstr "شراء كهدية: هذا الطلب أنشأ طلبات الهدية %s على حسابات أخرى. لم يتم تغييرها تلقائيًا؛ راجعها."
+
+msgid "Could not update the code. Nothing was changed."
+msgstr "تعذر تحديث الكود. لم يتغير أي شيء."
+
+msgid "Each code works once."
+msgstr "كل كود يعمل مرة واحدة."
+
+msgid "Enter an amount greater than zero."
+msgstr "أدخل مبلغًا أكبر من صفر."
+
+msgid "Send it to someone else"
+msgstr "أرسلها لشخص آخر"
+
+msgid "Sent to the person you chose"
+msgstr "تُرسل للشخص الذي اخترته"
+
+msgid "The amount is below the minimum withdrawal."
+msgstr "المبلغ أقل من الحد الأدنى للسحب."
+
+msgid "The amount is too large."
+msgstr "المبلغ كبير جدًا."
+
+msgid "The gift code could not be used, order cancelled."
+msgstr "تعذر استخدام كود الهدية، تم إلغاء الطلب."
+
+msgid "The request was refused. Nothing was changed."
+msgstr "تم رفض الطلب. لم يتغير أي شيء."
+
+msgid "Their email, or the phone number on their account"
+msgstr "بريده الإلكتروني، أو رقم الهاتف المسجل على حسابه"
+
+msgid "This code does not exist."
+msgstr "هذا الكود غير موجود."
+
+msgid "This request is already being processed. Please wait a moment."
+msgstr "هذا الطلب قيد التنفيذ بالفعل. انتظر لحظة من فضلك."
+
+msgid "To use it, create an account or log in, then enter the code on the Redeem Code page: %s"
+msgstr "لاستخدامه، أنشئ حسابًا أو سجّل الدخول، ثم أدخل الكود في صفحة استبدال الكود: %s"
+
+msgid "We also emailed the code to the person you chose."
+msgstr "أرسلنا الكود أيضًا بالبريد الإلكتروني للشخص الذي اخترته."
+
+msgid "We could not use that email or phone number for the gift. Check it, or choose to see the code yourself."
+msgstr "تعذر استخدام هذا البريد أو رقم الهاتف للهدية. راجعه، أو اختر أن يظهر لك الكود."
+
+msgid "You received a game gift code"
+msgstr "وصلك كود هدية لعبة"
+
+msgid "Your gift code: %s"
+msgstr "كود الهدية: %s"

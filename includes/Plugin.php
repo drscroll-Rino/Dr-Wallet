@@ -142,6 +142,8 @@ final class Plugin {
 					'codes_allowed' => static function ( string $type ) {
 						return FeatureGate::codesAllowed( Features::all(), $type );
 					},
+					// Same storage and limit as the website's Redeem Code form: failures in the app and on the site add up.
+					'throttle'    => new Codes\AttemptThrottle( 'get_transient', 'set_transient', 'time', Settings::code_attempts_max(), Codes\RateLimiter::DEFAULT_WINDOW ),
 					'tx_reader'   => new Api\WpdbTransactionReader(),
 					'user_exists' => static function ( int $id ) {
 						return false !== get_userdata( $id );

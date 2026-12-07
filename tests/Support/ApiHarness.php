@@ -23,6 +23,8 @@ class ApiHarness {
 	public $unix;
 	public $features  = true;
 	public $rateLimit = 120;
+	public $codesAllowed = true;
+	public $attemptsMax  = 5;
 	public $notified  = array();
 	public $log       = array();
 
@@ -60,9 +62,22 @@ class ApiHarness {
 		$this->handler  = new Handler(
 			array(
 				'codes'         => $this->codes,
-				'codes_allowed' => static function () {
-					return true;
-				},
+					'codes_allowed' => function () {
+						return $this->codesAllowed;
+					},
+					'throttle'      => new \DrWallet\Codes\AttemptThrottle(
+						function ( string $k ) {
+							return $this->cache->get( 'throttle:' . $k );
+						},
+						function ( string $k, array $v, int $ttl ) {
+							$this->cache->set( 'throttle:' . $k, $v, $ttl );
+						},
+						function () {
+							return $this->unix;
+						},
+						$this->attemptsMax,
+						\DrWallet\Codes\RateLimiter::DEFAULT_WINDOW
+					),
 				'features'    => function () {
 					return $this->features;
 				},

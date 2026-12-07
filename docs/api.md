@@ -220,13 +220,21 @@ Idempotent by withdrawal: repeating the same decision returns the same result; t
 
 ### `POST /me/codes/redeem`
 
-Body: `{"user_id": 5, "code": "XXXX-XXXX-XXXX"}`. Redeems a wallet-credit code for that customer. Codes marked
-"Mobile app only" in the admin are accepted here and refused on the website (the website answers "Invalid code").
-Gift-card and cart-discount codes are not redeemed through this endpoint yet (`422 invalid_code`).
+Body: `{"user_id": 5, "code": "XXXX-XXXX-XXXX", "idempotency_key": "optional"}`. Redeems a wallet-credit code for that
+customer. Codes marked "Mobile app only" in the admin are accepted here and refused on the website (the website answers
+"Invalid code"). Gift-card and cart-discount codes are not redeemed through this endpoint yet (`422 invalid_code`).
 
-- `200` `{"data":{"amount":"5.00","currency":"USD"}}`
-- `400` `validation_failed` (missing `user_id` or `code`), `404` unknown user
+- `200` `{"data":{"amount":"5.00","currency":"USD","replayed":false}}`
+- **Retries.** If the answer was lost, send the request again (newly signed). When that customer already redeemed that
+  code and cannot redeem it again, the answer is the original success with `"replayed": true`; nothing is credited twice.
+  For a code a customer may redeem several times, send an `idempotency_key` (8 to 64 characters: letters, digits,
+  `_ . : -`), unique per intended redemption: a repeat with the same key, user and code answers the first result with
+  `"replayed": true` for 24 hours (this memory is a cache, so it is best effort). The same key with another code is
+  `409 idempotency_conflict`.
+- `400` `validation_failed` (missing `user_id` or `code`, malformed `idempotency_key`), `404` unknown user
 - `422` `invalid_code` for any unusable code (unknown, used up, expired, locked to another customer, not a wallet code). One generic message; it is not said which.
+- `429` `too_many_attempts` with `Retry-After` when that customer has too many failed attempts (the same limit and the
+  same counter as the website's Redeem Code form: by default 10 failures in 15 minutes). Successes and retries do not count.
 - `403` when the key lacks `codes:redeem`. A replayed signed request is refused as usual.
 
 ## 5. Versioning
