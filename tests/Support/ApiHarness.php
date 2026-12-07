@@ -19,6 +19,7 @@ class ApiHarness {
 	public $cache;
 	public $tx;
 	public $handler;
+	public $codes;
 	public $unix;
 	public $features  = true;
 	public $rateLimit = 120;
@@ -41,8 +42,27 @@ class ApiHarness {
 		);
 		$this->cache    = new ArrayCache();
 		$this->tx       = new FakeTxReader();
+		$this->codes    = new \DrWallet\Codes\CodeService(
+			$this->factory->ledger,
+			new MemoryCodeStore(),
+			array(
+				'secret' => static function () {
+					return str_repeat( 'k', 32 );
+				},
+				'random' => static function ( $bytes ) {
+					return random_bytes( $bytes );
+				},
+				'can'    => static function () {
+					return true;
+				},
+			)
+		);
 		$this->handler  = new Handler(
 			array(
+				'codes'         => $this->codes,
+				'codes_allowed' => static function () {
+					return true;
+				},
 				'features'    => function () {
 					return $this->features;
 				},

@@ -10,7 +10,7 @@ namespace DrWallet;
 class CLI {
 
 	/**
-	 * Migrate TeraWallet balances into Dr Wallet batches.
+	 * Migrate legacy wallet balances into Dr Wallet batches.
 	 *
 	 * ## OPTIONS
 	 *

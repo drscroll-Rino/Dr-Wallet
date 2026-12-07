@@ -24,12 +24,17 @@ final class Plugin {
 	/** @var Api\Handler|null */
 	private static $apiHandler = null;
 
-	/** Entry point, hooked on plugins_loaded (priority 20, after WooCommerce and TeraWallet have loaded). */
+	const MIGRATION_HOOK = 'dr_wallet_migrate_batch';
+	const MIGRATION_DONE = 'dr_wallet_migration_done';
+	const MIGRATION_SIZE = 100;
+	const MIGRATION_FAILURES = 'dr_wallet_migration_failures';
+
+	/** Entry point, hooked on plugins_loaded (priority 20, after WooCommerce and the legacy wallet plugin have loaded). */
 	public static function boot(): void {
 		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
 
-		if ( self::terawallet_active() ) {
-			add_action( 'admin_notices', array( __CLASS__, 'notice_terawallet' ) );
+		if ( self::legacy_wallet_active() ) {
+			add_action( 'admin_notices', array( __CLASS__, 'notice_legacy_wallet' ) );
 			return; // Never double-process wallet operations.
 		}
 		if ( ! class_exists( 'WooCommerce' ) ) {
@@ -41,9 +46,15 @@ final class Plugin {
 
 		add_filter( 'woocommerce_payment_gateways', array( __CLASS__, 'register_gateway' ) );
 		add_action( Expiry::HOOK, array( __CLASS__, 'run_expiry' ) );
+		add_action( self::MIGRATION_HOOK, array( __CLASS__, 'run_migration_batch' ) );
+		self::schedule_migration();
 		self::checkout()->register();
 		( new Topup( self::ledger() ) )->register();
+		( new AccountWallet( self::ledger(), self::store(), new Api\WpdbTransactionReader(), new WpdbWithdrawalReader() ) )->register();
 		( new Codes\Redeem( self::codes() ) )->register();
+		( new Codes\BuyAsGift() )->register();
+		( new ActionHooks( new ActionCredits( self::ledger() ) ) )->register();
+		( new SellContentView( new SellContent( self::ledger(), new WpdbUnlockStore() ), self::ledger() ) )->register();
 		( new Rules\Hooks( self::rules()->store(), self::ledger() ) )->register();
 		( new Api\Rest( array( __CLASS__, 'api_handler' ) ) )->register();
 		if ( is_admin() ) {
@@ -59,7 +70,7 @@ final class Plugin {
 		load_plugin_textdomain( 'dr-wallet', false, dirname( plugin_basename( DR_WALLET_FILE ) ) . '/languages' );
 	}
 
-	public static function terawallet_active(): bool {
+	public static function legacy_wallet_active(): bool {
 		return function_exists( 'woo_wallet' )
 			|| class_exists( 'WooWallet', false )
 			|| class_exists( 'Woo_Wallet_Wallet', false )
@@ -127,6 +138,10 @@ final class Plugin {
 					'rate_limit'  => array( Settings::class, 'api_rate_limit' ),
 					'ledger'      => self::ledger(),
 					'store'       => self::store(),
+					'codes'       => self::codes(),
+					'codes_allowed' => static function ( string $type ) {
+						return FeatureGate::codesAllowed( Features::all(), $type );
+					},
 					'tx_reader'   => new Api\WpdbTransactionReader(),
 					'user_exists' => static function ( int $id ) {
 						return false !== get_userdata( $id );
@@ -139,6 +154,43 @@ final class Plugin {
 			);
 		}
 		return self::$apiHandler;
+	}
+
+	/** Queue the automatic legacy-balance migration until it reports that nothing is left. */
+	public static function schedule_migration(): void {
+		if ( '1' === (string) get_option( self::MIGRATION_DONE, '' ) || wp_next_scheduled( self::MIGRATION_HOOK ) ) {
+			return;
+		}
+		wp_schedule_single_event( time() + 60, self::MIGRATION_HOOK );
+	}
+
+	/**
+	 * Cron callback: migrate the next batch of users that still hold a legacy balance. Safe to repeat (each user has an
+	 * idempotency marker). Runs again in a minute while `more` is set. A user that fails is retried on later cycles, at
+	 * most Migration::MAX_ATTEMPTS times, then skipped (and logged), so the job always finishes and marks itself done.
+	 */
+	public static function run_migration_batch(): void {
+		$failures = get_option( self::MIGRATION_FAILURES, array() );
+		$failures = is_array( $failures ) ? $failures : array();
+		try {
+			$report = self::migration()->run( false, self::MIGRATION_SIZE, Migration::givenUp( $failures ) );
+		} catch ( \Throwable $e ) {
+			error_log( 'Dr Wallet: migration batch failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			wp_schedule_single_event( time() + 300, self::MIGRATION_HOOK );
+			return;
+		}
+		if ( ! empty( $report['errors'] ) ) {
+			$failures = Migration::nextFailures( $failures, $report['errors'] );
+			update_option( self::MIGRATION_FAILURES, $failures, false );
+			foreach ( $report['errors'] as $uid => $msg ) {
+				error_log( 'Dr Wallet: migrating user ' . (int) $uid . ' failed (attempt ' . (int) $failures[ (int) $uid ] . '): ' . $msg ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			}
+		}
+		if ( ! empty( $report['more'] ) || ! empty( $report['errors'] ) ) {
+			wp_schedule_single_event( time() + ( empty( $report['more'] ) ? 900 : 60 ), self::MIGRATION_HOOK );
+			return;
+		}
+		update_option( self::MIGRATION_DONE, '1' );
 	}
 
 	public static function migration(): Migration {
@@ -186,11 +238,11 @@ final class Plugin {
 		return (bool) wp_mail( $user->user_email, $subject, $body );
 	}
 
-	public static function notice_terawallet(): void {
+	public static function notice_legacy_wallet(): void {
 		if ( ! current_user_can( 'activate_plugins' ) ) {
 			return;
 		}
-		echo '<div class="notice notice-error"><p>' . esc_html__( 'Dr Wallet is disabled because TeraWallet is still active. Deactivate TeraWallet (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances.', 'dr-wallet' ) . '</p></div>';
+		echo '<div class="notice notice-error"><p>' . esc_html__( 'Dr Wallet is disabled because the legacy wallet plugin is still active. Deactivate it (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances.', 'dr-wallet' ) . '</p></div>';
 	}
 
 	public static function notice_woocommerce(): void {

@@ -36,7 +36,7 @@ class MemoryCodeStore implements CodeStore {
 	}
 
 	public function updateCode( int $id, array $fields ): void {
-		$this->codes[ $id ] = array_merge( $this->codes[ $id ], array_intersect_key( $fields, array_flip( array( 'status', 'valid_until', 'max_uses', 'used_count' ) ) ) );
+		$this->codes[ $id ] = array_merge( $this->codes[ $id ], array_intersect_key( $fields, array_flip( array( 'status', 'valid_until', 'max_uses', 'used_count', 'value', 'name' ) ) ) );
 	}
 
 	public function insertUsage( array $row ): int {

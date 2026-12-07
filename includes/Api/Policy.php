@@ -9,13 +9,14 @@ namespace DrWallet\Api;
 
 final class Policy {
 
-	const SCOPES = array( 'balance:read', 'transactions:read', 'company:read', 'admin:write' );
+	const SCOPES = array( 'balance:read', 'transactions:read', 'company:read', 'codes:redeem', 'admin:write' );
 
 	/** Route id => required scope. */
 	const ROUTES = array(
 		'me.balance'              => 'balance:read',
 		'me.transactions'         => 'transactions:read',
 		'company'                 => 'company:read',
+		'me.codes.redeem'         => 'codes:redeem',
 		'admin.adjust'            => 'admin:write',
 		'admin.withdrawal_decide' => 'admin:write',
 	);

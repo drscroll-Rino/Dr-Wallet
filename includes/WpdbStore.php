@@ -3,9 +3,9 @@
  * $wpdb implementation of BatchStore.
  *
  * Rules: every value goes through $wpdb->prepare() / $wpdb->insert() / ->update();
- * table names come from Tables (which derive from $wpdb->prefix). The TeraWallet
+ * table names come from Tables (which derive from $wpdb->prefix). The legacy wallet
  * table is only INSERTed into; its column set is discovered once with SHOW COLUMNS
- * and our row is trimmed/mapped to what exists. TeraWallet's transaction_meta table
+ * and our row is trimmed/mapped to what exists. The legacy wallet's transaction_meta table
  * is deliberately never written.
  *
  * @package DrWallet
@@ -156,7 +156,7 @@ class WpdbStore implements BatchStore {
 	public function insertTransaction( array $data ): int {
 		$cols = $this->legacy_columns();
 		if ( ! in_array( 'category', $cols, true ) && in_array( 'type', $cols, true ) ) {
-			$data['type'] = $data['category']; // Older TeraWallet schema names it `type`.
+			$data['type'] = $data['category']; // Older legacy schema names it `type`.
 		}
 		$data['blog_id'] = get_current_blog_id();
 		$data['deleted'] = 0;

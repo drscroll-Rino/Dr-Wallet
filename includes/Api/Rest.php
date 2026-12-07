@@ -32,6 +32,7 @@ final class Rest {
 			array( '/me/balance', 'GET', 'me.balance' ),
 			array( '/me/transactions', 'GET', 'me.transactions' ),
 			array( '/company', 'GET', 'company' ),
+			array( '/me/codes/redeem', 'POST', 'me.codes.redeem' ),
 			array( '/admin/adjust', 'POST', 'admin.adjust' ),
 			array( '/admin/withdrawals/(?P<id>\d+)/decide', 'POST', 'admin.withdrawal_decide' ),
 		);

@@ -74,6 +74,7 @@ class ApiKeysAdmin {
 			'balance:read'      => __( 'Read customer balances', 'dr-wallet' ),
 			'transactions:read' => __( 'Read customer transactions', 'dr-wallet' ),
 			'company:read'      => __( 'Read company data (placeholder, not implemented yet)', 'dr-wallet' ),
+			'codes:redeem'      => __( 'Redeem wallet codes for a customer (mobile app)', 'dr-wallet' ),
 			'admin:write'       => __( 'Adjust balances and decide withdrawals (powerful: moves money)', 'dr-wallet' ),
 		);
 	}

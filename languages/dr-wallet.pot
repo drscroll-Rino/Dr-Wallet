@@ -75,7 +75,7 @@ msgid ""
 "Use it before then on your next order at %4$s."
 msgstr ""
 
-msgid "Dr Wallet is disabled because TeraWallet is still active. Deactivate TeraWallet (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances."
+msgid "Dr Wallet is disabled because the legacy wallet plugin is still active. Deactivate it (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances."
 msgstr ""
 
 msgid "Dr Wallet requires WooCommerce to be installed and active."
@@ -330,12 +330,6 @@ msgstr ""
 msgid "Add: the balance can only pay for these products/categories. Deduct: only batches whose scope is fully inside this selection are debited; leave empty to debit any batch."
 msgstr ""
 
-msgid "Search products…"
-msgstr ""
-
-msgid "or product IDs, comma separated"
-msgstr ""
-
 msgid "Notify the customer by email"
 msgstr ""
 
@@ -432,7 +426,7 @@ msgstr ""
 msgid "Legacy balance currency"
 msgstr ""
 
-msgid "Currency mirrored into the TeraWallet balance field."
+msgid "Currency mirrored into the legacy wallet balance field."
 msgstr ""
 
 msgid "Expiry notice window (hours)"
@@ -474,7 +468,7 @@ msgstr ""
 msgid "Save settings"
 msgstr ""
 
-msgid "Migration from TeraWallet"
+msgid "Migration from the legacy wallet"
 msgstr ""
 
 msgid "Take a database backup first. A dry run writes nothing. Apply is safe to repeat: users already migrated are skipped."
@@ -795,6 +789,9 @@ msgstr ""
 msgid "Choose product groups and define them."
 msgstr ""
 
+msgid "Give each product group a name."
+msgstr ""
+
 msgid "List at least one ID for the chosen restriction."
 msgstr ""
 
@@ -924,12 +921,6 @@ msgstr ""
 msgid "More than one: the codes are downloaded once as a CSV file and are not kept anywhere."
 msgstr ""
 
-msgid "Wallet credit: amount. Discount: percent (0-100) or fixed amount. Not used by gift cards."
-msgstr ""
-
-msgid "Wallet credit: the wallet batch is created in THIS currency (no conversion). Fixed discount: converted to the cart currency at use. Percent discount: used only for the min/max amount rules; leave \"-\" to use the cart currency."
-msgstr ""
-
 msgid "Discount kind"
 msgstr ""
 
@@ -945,9 +936,6 @@ msgstr ""
 msgid "Uses per customer (0 = no limit)"
 msgstr ""
 
-msgid "Wallet credit with 1: a customer can redeem it once (idempotent)."
-msgstr ""
-
 msgid "Visible to admins only. Do not write the code here."
 msgstr ""
 
@@ -958,12 +946,6 @@ msgid "Credit expires after (days, 0 = open)"
 msgstr ""
 
 msgid "Gift card options"
-msgstr ""
-
-msgid "Game product ID"
-msgstr ""
-
-msgid "The order uses the product's own price; the code is a voucher for it."
 msgstr ""
 
 msgid "Order discount rules"
@@ -991,15 +973,6 @@ msgid "Include"
 msgstr ""
 
 msgid "Exclude"
-msgstr ""
-
-msgid "IDs (or group names)"
-msgstr ""
-
-msgid "Comma separated category or product IDs; for groups, the group names."
-msgstr ""
-
-msgid "One group per line: name: product IDs."
 msgstr ""
 
 msgid "Minimum eligible subtotal (code currency)"
@@ -1901,4 +1874,796 @@ msgstr ""
 
 #: includes/Admin/Admin.php
 msgid "Default 120. Keys are managed under the API tab."
+msgstr ""
+
+msgid "Invite friends"
+msgstr ""
+
+msgid "Your referral code:"
+msgstr ""
+
+msgid "Your referral link:"
+msgstr ""
+
+msgid "The top-up minimum must be 0 or more."
+msgstr ""
+
+msgid "The top-up minimum cannot be greater than the maximum."
+msgstr ""
+
+msgid "The gateway charge percentage must be between 0 and 100."
+msgstr ""
+
+msgid "The fixed gateway charge must be 0 or more."
+msgstr ""
+
+msgid "The amount must be 0 or more."
+msgstr ""
+
+msgid "An enabled action needs an amount greater than 0."
+msgstr ""
+
+#, php-format
+msgid "Unknown or not allowed payment gateways: %s"
+msgstr ""
+
+msgid "Wallets"
+msgstr ""
+
+msgid "Wallet actions and sell content (master switch; each action has its own switch below)"
+msgstr ""
+
+msgid "Minimum per top-up"
+msgstr ""
+
+msgid "Same number in every currency (no conversion). Default 1. Cannot exceed the maximum."
+msgstr ""
+
+msgid "Default 100000."
+msgstr ""
+
+msgid "offline"
+msgstr ""
+
+msgid "No payment gateways found."
+msgstr ""
+
+msgid "Payment gateways allowed for top-up"
+msgstr ""
+
+msgid "Only the ticked gateways are offered when a customer pays a top-up order. With none ticked, top-up cannot be paid and the customer page says so."
+msgstr ""
+
+msgid "Warning: an offline gateway (bank transfer, cheque or cash on delivery) is selected. Money is not collected online, so the wallet is credited only when the order is moved to Processing (bank transfer, cheque) or Completed (every offline gateway, including cash on delivery). Check the payment before you do that."
+msgstr ""
+
+msgid "Allow coupons on wallet top-up"
+msgstr ""
+
+msgid "Allow"
+msgstr ""
+
+msgid "Off: any coupon or Dr Wallet code is refused when the cart holds a top-up. On: coupons apply to what the customer pays, but the wallet is credited with the FULL amount the customer entered (so the discount becomes free wallet credit)."
+msgstr ""
+
+msgid "Apply gateway charge"
+msgstr ""
+
+msgid "Add a \"Gateway charge\" line to the top-up order"
+msgstr ""
+
+msgid "The customer pays amount + charge; the wallet is credited with the amount only. Charge = amount x percentage / 100 + fixed amount, rounded to 2 decimals. Set the percentage and the fixed amount to match your gateway's real fee: there is no per-gateway fee table."
+msgstr ""
+
+msgid "Gateway charge percentage (0-100)"
+msgstr ""
+
+msgid "Gateway charge fixed amount"
+msgstr ""
+
+msgid "Same number in every currency."
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
+msgid "Automatic wallet credits. Each action has its own switch (off by default), an amount, a currency and an expiry; each happens once per user (or per product / day) and writes an audit row. They also need the \"Wallet actions\" feature switch above."
+msgstr ""
+
+msgid "On"
+msgstr ""
+
+msgid "Referrer amount"
+msgstr ""
+
+msgid "New user (referee) amount"
+msgstr ""
+
+msgid "Either amount may be 0 to pay only the other side."
+msgstr ""
+
+msgid "Expiry (days, 0 = open)"
+msgstr ""
+
+msgid "New user registration"
+msgstr ""
+
+msgid "Credited once to every new account (key signup:{user})."
+msgstr ""
+
+msgid "WooCommerce product review"
+msgstr ""
+
+msgid "One credit per user per product (key review:{user}:{product}); replies and guest reviews earn nothing."
+msgstr ""
+
+msgid "Approved reviews only"
+msgstr ""
+
+msgid "Pay only when the review is approved"
+msgstr ""
+
+msgid "When off, a review waiting for moderation also pays (and stays paid if it is deleted later)."
+msgstr ""
+
+msgid "Daily visits"
+msgstr ""
+
+msgid "A logged-in customer's first page view of each calendar day (site time zone) is credited once (key visit:{user}:{date})."
+msgstr ""
+
+msgid "Referrals"
+msgstr ""
+
+msgid "A link with ?dr_ref=<user id or referral code> stores a 30-day cookie. When a new user registers from it, the referrer and the new user are credited once each. Self-referral is refused. Customers see their code and link on My Account."
+msgstr ""
+
+msgid "Sell content"
+msgstr ""
+
+msgid "Shortcode: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]hidden content[/dr-wallet-sell-content]. Customers unlock it once with their wallet balance (scoped credit is not spent)."
+msgstr ""
+
+msgid "Username or email"
+msgstr ""
+
+msgid "Remaining = spendable balance now. Total deposits = every credit except the migration of an old balance. Total spent = payments made from the wallet. A user whose old legacy wallet balance is not migrated yet shows 0 until their first wallet operation or the migration."
+msgstr ""
+
+msgid "Username"
+msgstr ""
+
+msgid "Email"
+msgstr ""
+
+msgid "Total deposits"
+msgstr ""
+
+msgid "Total spent"
+msgstr ""
+
+msgid "No wallets found."
+msgstr ""
+
+msgid "Empty"
+msgstr ""
+
+msgid "Discount codes cannot be used on a wallet top-up."
+msgstr ""
+
+msgid "Sell content: the price must be a positive amount with at most 2 decimals and the currency USD or EGP."
+msgstr ""
+
+msgid "Administrator preview: visitors must unlock this content."
+msgstr ""
+
+#, php-format
+msgid "Log in to unlock this content for %s."
+msgstr ""
+
+msgid "Log in"
+msgstr ""
+
+#, php-format
+msgid "Price: %s"
+msgstr ""
+
+#, php-format
+msgid "Your wallet balance (%1$s) is not enough to unlock this content (%2$s)."
+msgstr ""
+
+msgid "The content could not be unlocked. Please try again."
+msgstr ""
+
+msgid "Unlock"
+msgstr ""
+
+msgid "This content is not available."
+msgstr ""
+
+msgid "Coupons cannot be used on a wallet top-up."
+msgstr ""
+
+msgid "Wallet top-up is not available right now: no payment method is enabled for it."
+msgstr ""
+
+#, php-format
+msgid "Minimum per top-up: %1$s. Maximum per top-up: %2$s."
+msgstr ""
+
+msgid "A gateway charge is added to the amount you pay. Your wallet is credited with the amount you enter."
+msgstr ""
+
+#, php-format
+msgid "The amount is below the minimum of %s."
+msgstr ""
+
+msgid "Gateway charge"
+msgstr ""
+
+msgid "A feature switch must be 0 or 1."
+msgstr ""
+
+msgid "Add a gateway charge line to top-up orders (percentage and fixed amount below)."
+msgstr ""
+
+msgid "Automatic credits and sell content; each one also has its own switch."
+msgstr ""
+
+msgid "Automatic wallet credits. Each action has its own switch (off by default), an amount, a currency and an expiry; each happens once per user (or per product / day) and writes an audit row. Switch them on in the Features panel above (they also need its \"Wallet actions\" master switch)."
+msgstr ""
+
+msgid "Bundles"
+msgstr ""
+
+msgid "Buy one get one"
+msgstr ""
+
+msgid "Cart total tiers"
+msgstr ""
+
+msgid "Cart-discount codes"
+msgstr ""
+
+msgid "Codes (master switch)"
+msgstr ""
+
+msgid "Codes are not available right now."
+msgstr ""
+
+msgid "Codes are switched OFF (Settings > Features). Customers cannot redeem or apply codes and new codes cannot be created. Existing codes are kept; you can still review and disable them."
+msgstr ""
+
+msgid "Codes are switched off (Settings > Features). No code was created."
+msgstr ""
+
+msgid "Codes that add credit to the wallet."
+msgstr ""
+
+msgid "Codes that discount the cart at checkout."
+msgstr ""
+
+msgid "Coupons on top-up"
+msgstr ""
+
+msgid "Credit a customer for a product review."
+msgstr ""
+
+msgid "Credit cashback when an order completes."
+msgstr ""
+
+msgid "Credit every new account once."
+msgstr ""
+
+msgid "Credit the first page view of each day."
+msgstr ""
+
+msgid "Customer top-up"
+msgstr ""
+
+msgid "Daily visit reward"
+msgstr ""
+
+msgid "Discount by cart subtotal."
+msgstr ""
+
+msgid "Email customers before a balance expires."
+msgstr ""
+
+msgid "Expire balances that have an expiry date."
+msgstr ""
+
+msgid "Fixed price or discount for a set of products."
+msgstr ""
+
+msgid "Free shipping when the rule matches."
+msgstr ""
+
+msgid "Gift cards"
+msgstr ""
+
+msgid "Gift cards are not available right now."
+msgstr ""
+
+msgid "Gift codes that create a game order."
+msgstr ""
+
+msgid "Integrations"
+msgstr ""
+
+msgid "Let balances move from one customer to another."
+msgstr ""
+
+msgid "Let customers request a withdrawal."
+msgstr ""
+
+msgid "Off: coupons and codes are refused on top-ups. On: the wallet is credited the full amount entered."
+msgstr ""
+
+msgid "Off: no rule is applied to carts. Rules are kept."
+msgstr ""
+
+msgid "Off: the shortcode shows nothing and unlocking is refused. Past unlocks are kept."
+msgstr ""
+
+msgid "Old balances are moved automatically in the background, in small batches. It is safe to repeat. The buttons below only report; they never change a balance."
+msgstr ""
+
+msgid "Partial payment toggle"
+msgstr ""
+
+msgid "Percent or fixed amount off matching products."
+msgstr ""
+
+msgid "Price breaks by item quantity."
+msgstr ""
+
+msgid "Product review reward"
+msgstr ""
+
+msgid "Redeem page, cart discount codes and gift cards. Off keeps existing codes but stops all use."
+msgstr ""
+
+msgid "Referral links, cookie and rewards."
+msgstr ""
+
+msgid "Return cancelled or refunded wallet payments to the wallet."
+msgstr ""
+
+msgid "Sell content shortcode"
+msgstr ""
+
+msgid "Sell content: action switch"
+msgstr ""
+
+msgid "Settings were NOT saved."
+msgstr ""
+
+msgid "Shortcode: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]hidden content[/dr-wallet-sell-content]. Customers unlock it once with their wallet balance (scoped credit is not spent). Switch it on in the Features panel above."
+msgstr ""
+
+msgid "Status:"
+msgstr ""
+
+msgid "The \"use my wallet balance\" checkbox that covers part of an order (needs wallet payment)."
+msgstr ""
+
+msgid "The My Account top-up page (also needs the top-up gate below)."
+msgstr ""
+
+msgid "The cheapest matching item is free."
+msgstr ""
+
+msgid "The sell content action (needs the master switch and the shortcode switch)."
+msgstr ""
+
+msgid "The signed REST API for the app connector (off by default; routes answer 503 while off)."
+msgstr ""
+
+msgid "The wallet payment method at checkout."
+msgstr ""
+
+msgid "This code type is switched off (Settings > Features). No code was created."
+msgstr ""
+
+msgid "Top-up"
+msgstr ""
+
+msgid "Turning a feature off stops it completely. Existing data is kept, never deleted."
+msgstr ""
+
+msgid "Wallet"
+msgstr ""
+
+msgid "Wallet actions (master switch)"
+msgstr ""
+
+msgid "Wallet-credit codes"
+msgstr ""
+
+msgid "finished"
+msgstr ""
+
+msgid "running in the background"
+msgstr ""
+
+msgid "Game product"
+msgstr ""
+
+msgid "Variation"
+msgstr ""
+
+msgid "SKU"
+msgstr ""
+
+msgid "not found"
+msgstr ""
+
+msgid "Variation #%1$d (product #%2$d)"
+msgstr ""
+
+msgid "Search products or variations…"
+msgstr ""
+
+msgid "Search categories…"
+msgstr ""
+
+msgid "Group name"
+msgstr ""
+
+msgid "Add another group"
+msgstr ""
+
+msgid "Search by name or SKU. Variations and out-of-stock products are included."
+msgstr ""
+
+msgid "Each group has a name and the products in it. The code is limited to (or excludes) the products of all the groups listed."
+msgstr ""
+
+msgid "Search by name or SKU, or pick a variation. The order uses the product's own price; the code is a voucher for it."
+msgstr ""
+
+msgid "This product is out of stock. The gift order is still created (the total is 0) and stock is not checked when the code is redeemed."
+msgstr ""
+
+msgid "The amount added to the customer's wallet."
+msgstr ""
+
+msgid "A percent (0-100) or a fixed amount, depending on the discount kind."
+msgstr ""
+
+msgid "The wallet batch is created in THIS currency (no conversion)."
+msgstr ""
+
+msgid "Fixed discount: converted to the cart currency at use. Percent discount: used only for the min/max amount rules; leave \"-\" to use the cart currency."
+msgstr ""
+
+msgid "The chosen product was not found."
+msgstr ""
+
+msgid "The chosen product is not published."
+msgstr ""
+
+msgid "Choose a specific variation of this product."
+msgstr ""
+
+msgid "This product type cannot be used for a gift card."
+msgstr ""
+
+msgid "No variation ticked = the whole product (all its variations)."
+msgstr ""
+
+msgid "SKU:"
+msgstr ""
+
+msgid "Out of stock"
+msgstr ""
+
+msgid "Loading variations…"
+msgstr ""
+
+msgid "All categories are listed, also those without products. A category covers the products in it."
+msgstr ""
+
+msgid "Search by name or SKU; variations and out-of-stock products are included. A variable product opens a box with its variations: tick some to limit it to them."
+msgstr ""
+
+msgid "Each group has a unique name and its categories, products and variations. Every group listed here applies."
+msgstr ""
+
+msgid "Group name (unique)"
+msgstr ""
+
+msgid "Products and variations"
+msgstr ""
+
+msgid "Choose valid categories or products, or set the scope to any product."
+msgstr ""
+
+msgid "Choose at least one category or product, or set the scope to any product."
+msgstr ""
+
+msgid "Choose what the balance can pay for."
+msgstr ""
+
+msgid "Can pay for"
+msgstr ""
+
+msgid "Add: the balance can only pay for these categories / products / variations. Deduct: only batches whose scope is fully inside this selection are debited; \"Any product\" debits any batch."
+msgstr ""
+
+msgid "Any product (no scope)"
+msgstr ""
+
+msgid "Each product group needs a different name."
+msgstr ""
+
+msgid "Choose at least one category, product or group."
+msgstr ""
+
+msgid "Include: only these count. Exclude: everything except these."
+msgstr ""
+
+msgid "Whole cart (all products)"
+msgstr ""
+
+msgid "Each bundle product needs a product and a quantity of 1 or more."
+msgstr ""
+
+msgid "Each sample line needs a product, a quantity and a unit price."
+msgstr ""
+
+msgid "Lower number runs first: the first non-stackable rule that applies (free shipping included) blocks later non-stackable ones, and each later rule only discounts what is left of a line."
+msgstr ""
+
+msgid "Times are in the site time zone."
+msgstr ""
+
+msgid "Add another product"
+msgstr ""
+
+msgid "Products mode only. Pick each product (or one variation) and how many of it one bundle needs. A variable product counts any of its variations."
+msgstr ""
+
+msgid "Unit price"
+msgstr ""
+
+msgid "Add another line"
+msgstr ""
+
+msgid "Pick a product or a variation, its quantity and unit price. Categories are read from the real product."
+msgstr ""
+
+msgid "%d code(s) changed."
+msgstr ""
+
+msgid "A gift card has no value to change."
+msgstr ""
+
+msgid "Accept this code only in the mobile app. The website refuses it."
+msgstr ""
+
+msgid "Apply to selected"
+msgstr ""
+
+msgid "Balance by expiry"
+msgstr ""
+
+msgid "Could not send the request. Please try again."
+msgstr ""
+
+msgid "Credit"
+msgstr ""
+
+msgid "Customers allowed to withdraw"
+msgstr ""
+
+msgid "Debit"
+msgstr ""
+
+msgid "Disable selected"
+msgstr ""
+
+msgid "Enable selected"
+msgstr ""
+
+msgid "Enter a currency and an amount."
+msgstr ""
+
+msgid "Enter a valid amount."
+msgstr ""
+
+msgid "Let customers request a withdrawal (only the customers chosen in the withdrawal gate below)."
+msgstr ""
+
+msgid "Minimum: %s. The amount is held until the store reviews the request."
+msgstr ""
+
+msgid "Mobile app only"
+msgstr ""
+
+msgid "My Account > My wallet: balances with expiry dates, transactions, withdrawal requests."
+msgstr ""
+
+msgid "My wallet"
+msgstr ""
+
+msgid "My wallet page"
+msgstr ""
+
+msgid "My withdrawal requests"
+msgstr ""
+
+msgid "Name (for you)"
+msgstr ""
+
+msgid "Name (for you, shown in the list)"
+msgstr ""
+
+msgid "Never shown to customers."
+msgstr ""
+
+msgid "Not enough balance for this withdrawal."
+msgstr ""
+
+msgid "Off for everyone until you choose. Needs the \"Withdrawals\" feature switch above too."
+msgstr ""
+
+msgid "Redeem wallet codes for a customer (mobile app)"
+msgstr ""
+
+msgid "Request a withdrawal"
+msgstr ""
+
+msgid "Request withdrawal"
+msgstr ""
+
+msgid "The code has been used, so its value cannot change."
+msgstr ""
+
+msgid "The code itself is not stored and cannot be shown again. Type and currency cannot be changed; the value only before the first use."
+msgstr ""
+
+msgid "The value cannot change: the code has been used."
+msgstr ""
+
+msgid "The wallet page is not available."
+msgstr ""
+
+msgid "User ids, logins or emails, separated by commas, when the mode is \"Selected customers only\"."
+msgstr ""
+
+msgid "Uses: %1$d. Customers: %2$d. Total amount: %3$s."
+msgstr ""
+
+msgid "Value (only before the first use)"
+msgstr ""
+
+msgid "Who can request a withdrawal"
+msgstr ""
+
+msgid "Withdrawals are not available for your account."
+msgstr ""
+
+msgid "You have no balance to withdraw."
+msgstr ""
+
+msgid "Your withdrawal request was sent. The amount is held until it is reviewed."
+msgstr ""
+
+msgid "A game gift for you from %s"
+msgstr ""
+
+msgid "A game option: the buyer gets a gift code to show, or sends it to a registered customer."
+msgstr ""
+
+msgid "Buy as a gift"
+msgstr ""
+
+msgid "Buy as a gift is not available for this product or your account."
+msgstr ""
+
+msgid "Buy as a gift: %d code(s) issued."
+msgstr ""
+
+msgid "Buy as a gift: the code could not be issued. Create one manually."
+msgstr ""
+
+msgid "Buy as a gift: the code was emailed to the registered customer."
+msgstr ""
+
+msgid "Buy as a gift: the recipient has no email on the account. The code was not sent."
+msgstr ""
+
+msgid "Choose another customer. You cannot send the gift to yourself."
+msgstr ""
+
+msgid "Code shown to you"
+msgstr ""
+
+msgid "Customer email or phone (the one on their account)"
+msgstr ""
+
+msgid "Enter your name, phone and game account ID to receive your game. The code was not used."
+msgstr ""
+
+msgid "For a game code, also fill in your details below: the game order is created right away."
+msgstr ""
+
+msgid "Give this code to the person who will play. It works once, on the Redeem Code page. It stays here until it is used."
+msgstr ""
+
+msgid "Redeem Code"
+msgstr ""
+
+msgid "Redeem it on the Redeem Code page of your account and enter your game account details:"
+msgstr ""
+
+msgid "Send it to a registered customer"
+msgstr ""
+
+msgid "Sent to a customer"
+msgstr ""
+
+msgid "Show me the code"
+msgstr ""
+
+msgid "Show the \"Buy as a gift\" option on this game. Needs the Buy as a gift switch in Dr Wallet settings."
+msgstr ""
+
+msgid "Someone sent you a game gift code."
+msgstr ""
+
+msgid "We could not find a registered customer with that email or phone number."
+msgstr ""
+
+msgid "Your code was accepted. Your game order is being prepared."
+msgstr ""
+
+msgid "Your gift code"
+msgstr ""
+
+msgid "A game gift order was placed for you"
+msgstr ""
+
+msgid "Buy as a gift: gift order #%d was created for the customer."
+msgstr ""
+
+msgid "Buy as a gift: the recipient order could not be created. Create it manually."
+msgstr ""
+
+msgid "Gift order: paid by the buyer."
+msgstr ""
+
+msgid "Paid as a gift by another customer"
+msgstr ""
+
+msgid "Someone bought you a game as a gift. Your order #%s is now processing, and we are working on it."
+msgstr ""
+
+msgid "You can see it in your account:"
+msgstr ""
+
+msgid "Buy as a gift from %s."
+msgstr ""
+
+msgid "Gift: %1$s x %2$d"
+msgstr ""
+
+msgid "Good news! %1$s bought you a gift."
+msgstr ""
+
+msgid "You can see it in your account: %1$s"
+msgstr ""
+
+msgid "Your order #%1$s is now processing, and we are working on it. We will send you the delivery details on this order."
+msgstr ""
+
+msgid "Gift code redeemed by the customer."
+msgstr ""
+
+msgid "Give this code to the person who will receive the gift. It works once, on the Redeem Code page. It stays here until it is used."
+msgstr ""
+
+msgid "Your code was accepted. Your order is being processed."
 msgstr ""

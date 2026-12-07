@@ -5,7 +5,7 @@
  *
  * Config layout (normalised):
  *   common:        stackable (0|1), combine_with_codes (0|1), conditions{...}
- *   discount:      selector{target,ids,groups}, kind (percent|fixed), value, max_discount
+ *   discount:      selector{target,ids,variations,groups} (see Selector), kind (percent|fixed), value, max_discount
  *   qty_tiers:     selector, kind (percent|fixed_unit), tiers[{min_qty,value}]
  *   cart_tiers:    basis (subtotal|items|qty), kind (percent|fixed), tiers[{min_subtotal|min_items|min_qty,value}], max_discount
  *   bogo:          buy{selector}, buy_qty, get_same, get{selector}, get_qty, reward (free|percent), percent, max_applications
@@ -164,7 +164,7 @@ final class RuleConfig {
 					$mode = 'set';
 				}
 				$cfg['mode']     = $mode;
-				$cfg['set']      = array( 'target' => 'all', 'ids' => array(), 'groups' => array() );
+				$cfg['set']      = Selector::make( 'all' );
 				$cfg['count']    = 1;
 				$cfg['products'] = array();
 				if ( 'set' === $mode ) {

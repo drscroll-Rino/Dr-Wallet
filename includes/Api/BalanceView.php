@@ -67,7 +67,8 @@ final class BalanceView {
 		if ( null === $s ) {
 			return array( 'limited' => false, 'products' => 0, 'categories' => 0 );
 		}
-		return array( 'limited' => true, 'products' => count( $s['products'] ), 'categories' => count( $s['categories'] ) );
+		// A product restricted to some of its variations counts once, like a whole product.
+		return array( 'limited' => true, 'products' => count( $s['products'] ) + ( isset( $s['variations'] ) ? count( $s['variations'] ) : 0 ), 'categories' => count( $s['categories'] ) );
 	}
 
 	/** 'Y-m-d H:i:s' UTC -> ISO 8601 `Y-m-dTH:i:sZ`; null stays null. */

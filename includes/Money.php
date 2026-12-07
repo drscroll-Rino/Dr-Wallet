@@ -47,7 +47,7 @@ final class Money {
 	}
 
 	/**
-	 * Lenient parser for legacy data (TeraWallet meta may hold "12.5", "1.0E-5", "7").
+	 * Lenient parser for legacy data (legacy wallet meta may hold "12.5", "1.0E-5", "7").
 	 * Rounds to 8 decimals.
 	 */
 	public static function fromNumeric( string $value ): self {

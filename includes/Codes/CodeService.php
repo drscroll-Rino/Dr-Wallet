@@ -171,6 +171,7 @@ class CodeService {
 				'locked_user_id' => $locked,
 				'rules'          => $rules,
 				'notes'          => isset( $in['notes'] ) ? substr( (string) $in['notes'], 0, 1000 ) : '',
+				'name'           => self::cleanName( $in ),
 			),
 		);
 	}
@@ -196,8 +197,10 @@ class CodeService {
 	 * @return array{ids:int[],codes:string[]}
 	 * @throws NotAuthorized|InvalidOperation
 	 */
-	public function create( int $actor, array $spec, int $n ): array {
-		$this->requireCap( $actor );
+	public function create( int $actor, array $spec, int $n, bool $system = false ): array {
+		if ( ! $system ) { // $system = the shop issues the code for an order (buy as a gift); the buyer id is then the lock user.
+			$this->requireCap( $actor );
+		}
 		if ( $n < 1 || $n > self::MAX_BATCH ) {
 			throw new InvalidOperation( 'Batch size must be between 1 and ' . self::MAX_BATCH . '.' );
 		}
@@ -228,6 +231,7 @@ class CodeService {
 							'created_by'     => $actor,
 							'rules'          => $spec['rules'],
 							'notes'          => $spec['notes'],
+							'name'           => $spec['name'],
 						)
 					);
 					$plain[] = $code;
@@ -309,6 +313,98 @@ class CodeService {
 						'code_id'     => $id,
 						'valid_until' => array( $row['valid_until'], $validUntil ),
 						'max_uses'    => array( (int) $row['max_uses'], $maxUses ),
+					)
+				);
+				return array( 'ok' => true );
+			}
+		);
+	}
+
+	/** Admin label of a code: plain text, at most 100 characters, never shown to customers. */
+	public static function cleanName( array $in ): ?string {
+		$name = isset( $in['name'] ) && is_scalar( $in['name'] ) ? trim( (string) ( preg_replace( '/\s+/u', ' ', (string) $in['name'] ) ?? '' ) ) : '';
+		return '' === $name ? null : mb_substr( $name, 0, 100 );
+	}
+
+	/** Change the admin label of a code (any time, used or not). Audited. */
+	public function rename( int $actor, int $id, string $name ): void {
+		$this->requireCap( $actor );
+		$this->ledger->atomicOp(
+			$this->adminKey( 'rename', $id ),
+			'code_admin',
+			array( $actor ),
+			function () use ( $actor, $id, $name ) {
+				$row = $this->codes->getCode( $id, true );
+				if ( null === $row ) {
+					throw new InvalidOperation( 'Unknown code.' );
+				}
+				$new = self::cleanName( array( 'name' => $name ) );
+				$this->codes->updateCode( $id, array( 'name' => $new ) );
+				$this->ledger->auditWithin( $actor, 'code_renamed', null, array( 'code_id' => $id, 'name' => array( (string) $row['name'], (string) $new ) ) );
+				return array( 'ok' => true );
+			}
+		);
+	}
+
+	/**
+	 * Value rule for one code, the same as on creation. Pure. Null when the value is fine.
+	 *
+	 * @param string $kind 'percent'|'fixed'|'' (wallet credit has no kind).
+	 */
+	public static function valueError( string $type, string $kind, string $raw ): ?string {
+		if ( 'gift_card_game' === $type ) {
+			return 'A gift card has no value to change.';
+		}
+		try {
+			$value = Money::fromDecimalString( trim( $raw ) );
+		} catch ( \InvalidArgumentException $x ) {
+			return 'Enter a value greater than 0 (up to 8 decimals).';
+		}
+		if ( ! $value->isPositive() ) {
+			return 'Enter a value greater than 0 (up to 8 decimals).';
+		}
+		if ( $value->compare( Money::fromUnits( 100000000 * Money::UNIT ) ) >= 0 ) {
+			return 'The value is too large.';
+		}
+		if ( 'cart_discount' === $type && 'percent' === $kind && $value->compare( Money::fromUnits( 100 * Money::UNIT ) ) > 0 ) {
+			return 'A percentage cannot exceed 100.';
+		}
+		return null;
+	}
+
+	/**
+	 * Change the value of a code that has NOT been used yet (a used code keeps its value: its usage rows depend on it).
+	 * Audited with the old and new value.
+	 *
+	 * @throws InvalidOperation
+	 */
+	public function editValue( int $actor, int $id, string $raw ): void {
+		$this->requireCap( $actor );
+		$this->ledger->atomicOp(
+			$this->adminKey( 'value', $id ),
+			'code_admin',
+			array( $actor ),
+			function () use ( $actor, $id, $raw ) {
+				$row = $this->codes->getCode( $id, true );
+				if ( null === $row ) {
+					throw new InvalidOperation( 'Unknown code.' );
+				}
+				if ( (int) $row['used_count'] > 0 ) {
+					throw new InvalidOperation( 'The code has been used, so its value cannot change.' );
+				}
+				$err = self::valueError( (string) $row['type'], (string) ( $row['discount_kind'] ?? '' ), $raw );
+				if ( null !== $err ) {
+					throw new InvalidOperation( $err );
+				}
+				$new = Money::fromDecimalString( trim( $raw ) )->toDecimalString( 8 );
+				$this->codes->updateCode( $id, array( 'value' => $new ) );
+				$this->ledger->auditWithin(
+					$actor,
+					'code_value_edited',
+					null,
+					array(
+						'code_id' => $id,
+						'value'   => array( (string) $row['value'], $new ),
 					)
 				);
 				return array( 'ok' => true );

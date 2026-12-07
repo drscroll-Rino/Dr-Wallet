@@ -15,10 +15,13 @@
 namespace DrWallet\Api;
 
 use DrWallet\BatchStore;
+use DrWallet\Codes\CodeRejected;
+use DrWallet\Codes\CodeService;
 use DrWallet\Codes\RateLimiter;
 use DrWallet\InsufficientBalance;
 use DrWallet\InvalidOperation;
 use DrWallet\Ledger;
+use DrWallet\Money;
 
 final class Handler {
 
@@ -30,6 +33,7 @@ final class Handler {
 		'me.balance'              => 'balance',
 		'me.transactions'         => 'transactions',
 		'company'                 => 'company',
+		'me.codes.redeem'         => 'redeemCode',
 		'admin.adjust'            => 'adjust',
 		'admin.withdrawal_decide' => 'decide',
 	);
@@ -199,6 +203,43 @@ final class Handler {
 			return Response::error( 400, 'invalid_request', 'The body must be a JSON object.' );
 		}
 		return $data;
+	}
+
+	/**
+	 * POST /me/codes/redeem  body: {"user_id": int, "code": string}. Wallet-credit codes only (the app's own flow);
+	 * gift and cart-discount codes are not available here. Every refusal is one generic answer, like the website.
+	 */
+	private function redeemCode( Request $req, array $key, int $now ): Response {
+		$body = $this->json( $req );
+		if ( $body instanceof Response ) {
+			return $body;
+		}
+		$uid  = isset( $body['user_id'] ) && is_int( $body['user_id'] ) ? $body['user_id'] : 0;
+		$code = isset( $body['code'] ) && is_string( $body['code'] ) ? $body['code'] : '';
+		if ( $uid <= 0 || '' === $code || strlen( $code ) > 128 ) {
+			return Response::error( 400, 'validation_failed', 'user_id and code are required.', array( 'user_id' => 'Required positive integer.', 'code' => 'Required string.' ) );
+		}
+		if ( ! call_user_func( $this->d['user_exists'], $uid ) ) {
+			return Response::error( 404, 'not_found', 'Not found.' );
+		}
+		if ( ! isset( $this->d['codes'] ) ) {
+			return Response::error( 503, 'api_disabled', 'The API is disabled.' );
+		}
+		/** @var CodeService $codes */
+		$codes = $this->d['codes'];
+		$row   = $codes->lookupUsable( $code, $uid );
+		if ( null === $row || 'wallet_credit' !== $row['type'] ) {
+			return Response::error( 422, 'invalid_code', 'Invalid code.' );
+		}
+		if ( isset( $this->d['codes_allowed'] ) && ! call_user_func( $this->d['codes_allowed'], (string) $row['type'] ) ) {
+			return Response::error( 422, 'invalid_code', 'Invalid code.' );
+		}
+		try {
+			$res = $codes->redeemWallet( (int) $row['id'], $uid );
+		} catch ( CodeRejected $e ) {
+			return Response::error( 422, 'invalid_code', 'Invalid code.' );
+		}
+		return Response::ok( array( 'amount' => Money::fromDecimalString( (string) $res['amount'] )->toDecimalString( 2 ), 'currency' => (string) $res['currency'] ) );
 	}
 
 	private function adjust( Request $req, array $key, int $now ): Response {

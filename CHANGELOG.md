@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased - Feature switches
+
+- My Account menu entry renamed **Redeem Code**. A gift code creates the customer's normal order in one step (processing), with billing details from the account. No game account ID is asked for.
+- **Buy as a gift** (game option, feature `buy_as_gift`, off by default; product checkbox "Buy as a gift"): the buyer chooses to show the gift code to themselves (kept sealed until used, shown on the order page) or to send it to a registered customer found by account email or phone number: a paid gift order is then created on that customer's account (processing) and they get an email. Nothing is issued until the order is paid.
+- The app side stays a placeholder: `POST /me/codes/redeem` handles wallet-credit codes; game and discount codes answer `422` until the app flow is defined.
+
+- Withdrawals: customers request a withdrawal only when the **withdrawal gate** allows them (closed | all | selected customers, off by default) and the Withdrawals feature is on. Requests are held at once and reviewed by the admin.
+- My Account > **My wallet** (feature `wallet_page`, off by default): balances per currency with expiry dates, recent transactions, the customer's withdrawal requests and the request form.
+- Codes: bulk enable/disable from the list; usage summary (uses, customers, totals) on each code page.
+- Arabic strings for everything added in this round.
+
+- Codes can be marked **Mobile app only** (new checkbox on the code form). Such codes are refused on the website and accepted by the new `POST /me/codes/redeem` endpoint (scope `codes:redeem`). Only wallet-credit codes are redeemed through the API for now.
+
+- Every user-facing feature can be switched on or off in one grouped Settings > Features panel (Wallet, Top-up, Codes, Actions, Discount rules, Integrations). Off stops the feature fully and keeps all data. Existing defaults are unchanged.
+- New switches: `codes` (master), `codes_gift_cards`, `codes_wallet_credit`, `codes_cart_discount`, `partial_payment`, `topup_gateway_charge` (default off), `topup_coupons` (default off), `sell_content`. The two top-up switches replace the separate checkboxes; sites that saved the old options keep their value until Settings is saved once.
+- Pure `FeatureGate` holds the combination rules. `SettingsValidator` rejects any switch value other than 0/1 and nothing is saved on an error. Per-action and per-rule-type switches are part of the same form (rule type changes keep their audit row).
+- Referral cookie capture, rewards and the My Account box need `actions` and the referral switch.
+- Legacy balances migrate automatically in the background (cron, 100 users per batch, safe to repeat); the manual Apply button is gone, Dry run and Reconcile remain as reports. The text "Migrated from the legacy wallet" is used for new migration rows.
+- Tests: defaults, gates, validator (0/1, junk, nothing saved), migration batches.
+
+## Unreleased - Parity with the live legacy wallet site
+
+- Top-up: minimum (`dr_wallet_topup_min`, default 1), maximum default now 100000, allowed payment gateways (`dr_wallet_topup_gateways`, empty = none), coupons on top-up (`dr_wallet_topup_allow_coupons`, off refuses coupons and Dr Wallet codes, on credits the full entered amount), optional "Gateway charge" fee line (`dr_wallet_topup_gateway_charge`, `_fee_percent`, `_fee_fixed`; pure `TopupFees::compute`). Pure `TopupPolicy` holds the decisions. Offline gateways can be selected (warning shown); bank transfer / cheque credit at `processing` or `completed`, cash on delivery at `completed`.
+- Wallet actions (feature `actions`, each switch off by default): signup, product review, daily visit, referrals (`?dr_ref=`, 30-day signed cookie, code on My Account). One ledger operation per idempotency key with an audit row; new batch sources `signup`, `review`, `visit`, `referral`.
+- Sell content shortcode `[dr-wallet-sell-content]` with unlock form, table `dr_wallet_unlocks` (DB version 5), `Ledger::debitWithin`, `Ledger::unscopedBalance`.
+- Admin tab Wallets (50 per page, search, sort by USD/EGP balance, total deposits, total spent); Settings section "Actions".
+- Arabic translations for all new strings. Tests: fees, top-up policy, settings validation, referrals, sell content, action idempotency, wallet rows.
+
 ## Unreleased - Phase 5 (application bridge)
 
 - REST API `dr-wallet/v1` for the DrSocial connector (DRAFT contract in `docs/api.md`): `GET /me/balance`, `GET /me/transactions`, `GET /company` (501 placeholder), `POST /admin/adjust`, `POST /admin/withdrawals/{id}/decide`. Feature `api`, **off by default** (every route 503 `api_disabled`).
@@ -28,7 +56,7 @@
 
 ## Unreleased - Phase 2 (admin panel + top-up gate)
 
-- Fix: every ledger write path now migrates the user's legacy TeraWallet balance first (`Migration::ensureUser`, same transaction, idempotent marker `migration:user:{id}`);
+- Fix: every ledger write path now migrates the user's legacy balance first (`Migration::ensureUser`, same transaction, idempotent marker `migration:user:{id}`);
   prevents the legacy mirror overwrite / double count. Migration also skips users that already have batches (reported as `skipped_has_batches`).
 - WooCommerce > Dr Wallet admin: overview, customer search + manual add/deduct (expiry, scope, reason, optional email), withdrawals, audit log, settings,
   migration dry run/apply and reconcile. RTL-ready `assets/admin.css`.
@@ -40,11 +68,11 @@
 
 ## Unreleased - Phase 1 (core wallet)
 
-- Batch-based USD/EGP balance (`dr_wallet_batches`, usages, operations, withdrawals, audit log tables); reads and writes the TeraWallet ledger table.
+- Batch-based USD/EGP balance (`dr_wallet_batches`, usages, operations, withdrawals, audit log tables); reads and writes the legacy wallet ledger table.
 - Integer money type (1e-8 units), half-up 2-decimal USD/EGP conversion at the operation-time rate (`RateNotConfigured` when unset).
 - Pure `Allocator` (expiring batches first, open last, scope-aware, cross-currency) and atomic, idempotent `Ledger`
   (credit, debit, order spend, transfer, refund, cashback, expiry, withdrawals).
 - Wallet gateway + partial-payment checkout fee, refund-to-wallet on cancel/refund, cashback on completion.
 - Hourly expiry job with customer notices; feature toggles (`dr_wallet_features`).
-- TeraWallet migration (`wp dr-wallet migrate --dry-run|--apply`) and `wp dr-wallet reconcile`; legacy balance mirror.
+- Legacy wallet migration (`wp dr-wallet migrate --dry-run|--apply`) and `wp dr-wallet reconcile`; legacy balance mirror.
 - English POT and Arabic PO skeleton; PHPUnit suite.

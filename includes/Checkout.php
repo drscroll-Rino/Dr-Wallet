@@ -47,9 +47,14 @@ class Checkout {
 
 	/* ---------------- cart / checkout ---------------- */
 
+	/** Partial payment (the "use my balance" toggle and its fee): needs `wallet_payment` and `partial_payment`. */
+	private function partial_allowed(): bool {
+		return FeatureGate::partialPaymentAllowed( Features::all() );
+	}
+
 	/** Checkbox shown above the payment methods (inside the checkout form). */
 	public function render_toggle(): void {
-		if ( ! Features::enabled( 'wallet_payment' ) || ! is_user_logged_in() ) {
+		if ( ! $this->partial_allowed() || ! is_user_logged_in() ) {
 			return;
 		}
 		$balances = array();
@@ -69,7 +74,7 @@ class Checkout {
 
 	/** Re-calculate the cart when the checkbox changes (delegated, registered once). */
 	public function print_js(): void {
-		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() ) {
+		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || ! $this->partial_allowed() ) {
 			return;
 		}
 		echo '<script>jQuery(function($){$(document.body).on("change","#' . esc_js( self::FIELD ) . '",function(){$(document.body).trigger("update_checkout");});});</script>';
@@ -82,6 +87,10 @@ class Checkout {
 	 */
 	public function capture_choice( $post_data ): void {
 		if ( ! WC()->session ) {
+			return;
+		}
+		if ( ! $this->partial_allowed() ) {
+			WC()->session->set( self::SESSION_FLAG, 0 ); // Off: forget any earlier choice.
 			return;
 		}
 		$data = array();
@@ -103,7 +112,7 @@ class Checkout {
 			return;
 		}
 		$userId = get_current_user_id();
-		if ( $userId <= 0 || ! Features::enabled( 'wallet_payment' ) ) {
+		if ( $userId <= 0 || ! $this->partial_allowed() ) {
 			return;
 		}
 		$currency = strtoupper( (string) get_woocommerce_currency() );

@@ -17,6 +17,7 @@
 namespace DrWallet\Codes;
 
 use DrWallet\Money;
+use DrWallet\ProductScope;
 
 final class DiscountMath {
 
@@ -134,18 +135,17 @@ final class DiscountMath {
 	}
 
 	private static function lineMatches( array $rules, array $line ): bool {
-		if ( 'all' === $rules['apply_to'] ) {
+		$scope = CodeRules::scope( $rules );
+		if ( null === $scope ) {
 			return true;
 		}
-		$pid = (int) ( isset( $line['product_id'] ) ? $line['product_id'] : 0 );
-		$vid = (int) ( isset( $line['variation_id'] ) ? $line['variation_id'] : 0 );
-		if ( 'products' === $rules['apply_to'] ) {
-			$hit = in_array( $pid, $rules['ids'], true ) || ( $vid > 0 && in_array( $vid, $rules['ids'], true ) );
-		} elseif ( 'categories' === $rules['apply_to'] ) {
-			$hit = (bool) array_intersect( $rules['ids'], array_map( 'intval', (array) ( isset( $line['category_ids'] ) ? $line['category_ids'] : array() ) ) );
-		} else { // groups.
-			$groups = isset( $line['group_ids'] ) ? array_map( 'strval', (array) $line['group_ids'] ) : CodeRules::groupsForProduct( $rules, $pid, $vid );
-			$hit    = (bool) array_intersect( array_map( 'strval', $rules['ids'] ), $groups );
+		$pid  = (int) ( isset( $line['product_id'] ) ? $line['product_id'] : 0 );
+		$vid  = (int) ( isset( $line['variation_id'] ) ? $line['variation_id'] : 0 );
+		$cats = array_map( 'intval', (array) ( isset( $line['category_ids'] ) ? $line['category_ids'] : array() ) );
+		if ( 'groups' === $rules['apply_to'] && isset( $line['group_ids'] ) ) {
+			$hit = (bool) array_intersect( array_map( 'strval', $rules['ids'] ), array_map( 'strval', (array) $line['group_ids'] ) );
+		} else {
+			$hit = ProductScope::matches( $scope, $pid, $vid, $cats, $rules['groups'] );
 		}
 		return 'exclude' === $rules['mode'] ? ! $hit : $hit;
 	}

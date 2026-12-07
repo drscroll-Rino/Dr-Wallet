@@ -75,6 +75,7 @@ The `401` response never says which check failed.
 | `balance:read` | `GET /me/balance` |
 | `transactions:read` | `GET /me/transactions` |
 | `company:read` | `GET /company` (placeholder) |
+| `codes:redeem` | `POST /me/codes/redeem` (wallet-credit codes, including codes marked "mobile app only") |
 | `admin:write` | `POST /admin/adjust`, `POST /admin/withdrawals/{id}/decide` |
 
 ## 2. Envelope and errors
@@ -133,7 +134,7 @@ Datetimes are ISO 8601 UTC (`...Z`). Currencies are `USD` and `EGP` (always both
 ```
 
 Only current batches are listed (active, not expired, remaining > 0). `scope_summary` is counts only, never product or category lists.
-A customer whose TeraWallet balance has not been migrated yet (`wp dr-wallet migrate`) shows zero until it is.
+A customer whose legacy wallet balance has not been migrated yet (`wp dr-wallet migrate`) shows zero until it is.
 
 ### `GET /me/transactions?user_id=5&page=1&per_page=20` - scope `transactions:read`
 
@@ -215,6 +216,19 @@ Idempotent by withdrawal: repeating the same decision returns the same result; t
 { "ok": true, "data": { "withdrawal_id": 3, "decision": "approve", "status": "approved", "transaction_id": null } }
 ```
 
+## 4b. Code redemption (scope `codes:redeem`)
+
+### `POST /me/codes/redeem`
+
+Body: `{"user_id": 5, "code": "XXXX-XXXX-XXXX"}`. Redeems a wallet-credit code for that customer. Codes marked
+"Mobile app only" in the admin are accepted here and refused on the website (the website answers "Invalid code").
+Gift-card and cart-discount codes are not redeemed through this endpoint yet (`422 invalid_code`).
+
+- `200` `{"data":{"amount":"5.00","currency":"USD"}}`
+- `400` `validation_failed` (missing `user_id` or `code`), `404` unknown user
+- `422` `invalid_code` for any unusable code (unknown, used up, expired, locked to another customer, not a wallet code). One generic message; it is not said which.
+- `403` when the key lacks `codes:redeem`. A replayed signed request is refused as usual.
+
 ## 5. Versioning
 
 * The namespace carries the major version: `dr-wallet/v1`. Within v1 changes are additive only: new optional request fields,
@@ -230,7 +244,7 @@ Idempotent by withdrawal: repeating the same decision returns the same result; t
 3. **Writes from the app**: may the app write at all (`admin/adjust`, withdrawal decisions), or only read? If only read, we will not issue `admin:write` keys.
    If it may write: which of add / deduct, what limits per request/day, and what `reason` text should customers see?
 4. **Identity**: is a WordPress `user_id` the app's identifier, or does the app need a lookup by email / phone / DrSocial id?
-5. **Transactions**: is the stored `created_at` (site-local or database time, legacy TeraWallet behaviour) acceptable, or do you need UTC with an offset?
+5. **Transactions**: is the stored `created_at` (site-local or database time, legacy behaviour) acceptable, or do you need UTC with an offset?
    Do you need filtering (by date, category) or only paging?
 6. **Balance shape**: are batches (with expiry) enough, or does the app want a flattened "expiring soon" field? Is `scope_summary` counts-only enough?
 7. **Key handling**: one key per environment (staging / production)? Rotation period? How will the secret be delivered (the admin copies it once from the API tab)?

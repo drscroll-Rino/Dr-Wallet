@@ -19,4 +19,25 @@ class FeaturesTest extends TestCase {
 			$this->assertArrayHasKey( $k, Features::defaults() );
 		}
 	}
+
+	public function test_existing_defaults_unchanged() {
+		$this->assertSame(
+			array( 'topup' => false, 'wallet_payment' => true, 'cashback' => false, 'refunds' => true, 'transfers' => false, 'withdrawals' => false, 'expiry' => true, 'expiry_notice' => true, 'discount_rules' => true, 'actions' => true, 'api' => false ),
+			array_intersect_key( Features::defaults(), array_flip( array( 'topup', 'wallet_payment', 'cashback', 'refunds', 'transfers', 'withdrawals', 'expiry', 'expiry_notice', 'discount_rules', 'actions', 'api' ) ) )
+		);
+	}
+
+	public function test_new_keys_defaults() {
+		$on  = array( 'codes', 'codes_gift_cards', 'codes_wallet_credit', 'codes_cart_discount', 'partial_payment', 'sell_content' );
+		$off = array( 'topup_gateway_charge', 'topup_coupons' );
+		foreach ( $on as $k ) {
+			$this->assertTrue( Features::resolve( array(), $k ), $k );
+		}
+		foreach ( $off as $k ) {
+			$this->assertFalse( Features::resolve( array(), $k ), $k );
+		}
+		$this->assertCount( 21, Features::defaults() );
+		$this->assertArrayNotHasKey( 'wallets_tab', Features::defaults() );
+		$this->assertArrayNotHasKey( 'migration_tools', Features::defaults() );
+	}
 }

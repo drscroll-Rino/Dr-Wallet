@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Dr Wallet
- * Description:       Batch-based multi-currency (USD/EGP) wallet for WooCommerce. Replaces TeraWallet and keeps its data.
+ * Description:       Batch-based multi-currency (USD/EGP) wallet for WooCommerce. Replaces the legacy wallet plugin and keeps its data.
  * Version:           0.1.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
@@ -48,5 +48,5 @@ add_action(
 	}
 );
 
-// Priority 20: WooCommerce and TeraWallet (if present) have loaded their files by now.
+// Priority 20: WooCommerce and the legacy wallet plugin (if present) have loaded their files by now.
 add_action( 'plugins_loaded', array( 'DrWallet\\Plugin', 'boot' ), 20 );

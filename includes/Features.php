@@ -26,10 +26,21 @@ final class Features {
 			'refunds'        => true,
 			'transfers'      => false,
 			'withdrawals'    => false,
+			'wallet_page'    => false, // My Account > My wallet: balances, expiry, transactions, withdrawal requests (form also needs the withdrawal gate).
 			'expiry'         => true,
 			'expiry_notice'  => true,
 			'discount_rules' => true,
+			'actions'        => true,  // Master switch for automated credits and sell content; each action still has its own switch (default off).
 			'api'            => false, // Application API (dr-wallet/v1): opt-in; every route answers 503 while off.
+			'codes'                => true,  // Whole Codes system (redeem endpoint, cart discount codes, wallet-credit codes, gift cards).
+			'codes_gift_cards'     => true,  // Gift card -> game order path only (needs `codes`).
+			'buy_as_gift'          => false, // Game product option: buy as a gift, code shown or sent to a registered customer (needs `codes_gift_cards`).
+			'codes_wallet_credit'  => true,  // Wallet-credit codes only (needs `codes`).
+			'codes_cart_discount'  => true,  // Cart-discount codes only (needs `codes`).
+			'partial_payment'      => true,  // "Use my wallet balance" toggle + wallet fee at checkout (needs `wallet_payment`).
+			'topup_gateway_charge' => false, // Gateway charge fee line on top-up orders.
+			'topup_coupons'        => false, // Policy: allow coupons / codes on top-up carts (off = refused).
+			'sell_content'         => true,  // [dr-wallet-sell-content] shortcode and unlock endpoint (also needs `actions` and the sell action switch).
 		);
 	}
 
