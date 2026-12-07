@@ -412,6 +412,173 @@ class CodeService {
 		);
 	}
 
+	/**
+	 * One admin save of the editable fields, all or nothing: every field is validated against the locked row BEFORE
+	 * anything is written, then one write. A value equal to the current one is not a change (so a used code can still
+	 * be renamed or extended while its value field is posted back unchanged).
+	 *
+	 * @param array $changes valid_until (string|null) and max_uses (int) are required; name (string) and
+	 *                       value (decimal string) are optional.
+	 * @return string[] What changed: any of 'name', 'value', 'valid_until', 'max_uses'.
+	 * @throws InvalidOperation|NotAuthorized
+	 */
+	public function update( int $actor, int $id, array $changes ): array {
+		$this->requireCap( $actor );
+		$out = $this->ledger->atomicOp(
+			$this->adminKey( 'update', $id ),
+			'code_admin',
+			array( $actor ),
+			function () use ( $actor, $id, $changes ) {
+				$row = $this->codes->getCode( $id, true );
+				if ( null === $row ) {
+					throw new InvalidOperation( 'Unknown code.' );
+				}
+				$validUntil = isset( $changes['valid_until'] ) ? (string) $changes['valid_until'] : null;
+				$maxUses    = isset( $changes['max_uses'] ) ? (int) $changes['max_uses'] : (int) $row['max_uses'];
+				if ( null !== $validUntil && ! preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $validUntil ) ) {
+					throw new InvalidOperation( 'Invalid expiry.' );
+				}
+				if ( $maxUses < 0 || ( $maxUses > 0 && $maxUses < (int) $row['used_count'] ) ) {
+					throw new InvalidOperation( 'Max uses cannot be below the number of uses already made.' );
+				}
+				$fields  = array();
+				$changed = array();
+				if ( array_key_exists( 'value', $changes ) && '' !== trim( (string) $changes['value'] ) && 'gift_card_game' !== $row['type'] ) {
+					$raw = trim( (string) $changes['value'] );
+					try {
+						$same = 0 === Money::fromDecimalString( $raw )->compare( Money::fromDecimalString( (string) $row['value'] ) );
+					} catch ( \InvalidArgumentException $x ) {
+						$same = false;
+					}
+					if ( ! $same ) {
+						if ( (int) $row['used_count'] > 0 ) {
+							throw new InvalidOperation( 'The code has been used, so its value cannot change.' );
+						}
+						$err = self::valueError( (string) $row['type'], (string) ( $row['discount_kind'] ?? '' ), $raw );
+						if ( null !== $err ) {
+							throw new InvalidOperation( $err );
+						}
+						$fields['value'] = Money::fromDecimalString( $raw )->toDecimalString( 8 );
+						$changed[]       = 'value';
+					}
+				}
+				if ( array_key_exists( 'name', $changes ) ) {
+					$name = self::cleanName( array( 'name' => $changes['name'] ) );
+					if ( (string) $name !== (string) ( $row['name'] ?? '' ) ) {
+						$fields['name'] = $name;
+						$changed[]      = 'name';
+					}
+				}
+				if ( (string) $validUntil !== (string) $row['valid_until'] ) {
+					$changed[] = 'valid_until';
+				}
+				if ( $maxUses !== (int) $row['max_uses'] ) {
+					$changed[] = 'max_uses';
+				}
+				$fields['valid_until'] = $validUntil;
+				$fields['max_uses']    = $maxUses;
+				if ( 'disabled' !== $row['status'] ) {
+					$fields['status'] = CodeValidity::statusAfter( array_merge( $row, array( 'max_uses' => $maxUses ) ), (int) $row['used_count'] );
+				}
+				// Validation is over: from here on only writes.
+				$this->codes->updateCode( $id, $fields );
+				if ( in_array( 'name', $changed, true ) ) {
+					$this->ledger->auditWithin( $actor, 'code_renamed', null, array( 'code_id' => $id, 'name' => array( (string) ( $row['name'] ?? '' ), (string) $fields['name'] ) ) );
+				}
+				if ( in_array( 'value', $changed, true ) ) {
+					$this->ledger->auditWithin( $actor, 'code_value_edited', null, array( 'code_id' => $id, 'value' => array( (string) $row['value'], $fields['value'] ) ) );
+				}
+				if ( in_array( 'valid_until', $changed, true ) || in_array( 'max_uses', $changed, true ) ) {
+					$this->ledger->auditWithin(
+						$actor,
+						'code_edited',
+						null,
+						array(
+							'code_id'     => $id,
+							'valid_until' => array( $row['valid_until'], $validUntil ),
+							'max_uses'    => array( (int) $row['max_uses'], $maxUses ),
+						)
+					);
+				}
+				return array( 'changed' => $changed );
+			}
+		);
+		return isset( $out['changed'] ) && is_array( $out['changed'] ) ? $out['changed'] : array();
+	}
+
+	/**
+	 * The shop takes back codes it issued for an order that was refunded, cancelled or failed: every code of the list
+	 * that is still UNUSED and active becomes `disabled`. Used codes are left alone. Audited per code. No capability
+	 * check: this is a system action for an order ($actor is the buyer, used as the lock user and audit subject).
+	 *
+	 * @param int[] $ids Code ids issued for the order.
+	 * @return int[] Ids that were disabled now.
+	 */
+	public function revokeUnused( int $actor, array $ids, string $reason ): array {
+		$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+		if ( empty( $ids ) || $actor <= 0 ) {
+			return array();
+		}
+		$out = $this->ledger->atomicOp(
+			$this->adminKey( 'revoke', $ids[0] ),
+			'code_admin',
+			array( $actor ),
+			function () use ( $actor, $ids, $reason ) {
+				$done = array();
+				foreach ( $ids as $id ) {
+					$row = $this->codes->getCode( $id, true );
+					if ( null === $row || 'gift_card_game' !== $row['type'] || (int) $row['used_count'] > 0 || 'active' !== $row['status'] ) {
+						continue;
+					}
+					$this->codes->updateCode( $id, array( 'status' => 'disabled' ) );
+					$this->ledger->auditWithin( 0, 'code_disabled', $actor, array( 'code_id' => $id, 'from' => 'active', 'to' => 'disabled', 'reason' => substr( $reason, 0, 100 ) ) );
+					$done[] = $id;
+				}
+				return array( 'disabled' => $done );
+			}
+		);
+		return isset( $out['disabled'] ) && is_array( $out['disabled'] ) ? array_map( 'intval', $out['disabled'] ) : array();
+	}
+
+	/**
+	 * Admin summary of a code's usage rows. Pure. Only ACTIVE redemptions count:
+	 *  - a wallet redemption is one use with its amount;
+	 *  - a discount applied to an order is one use with its amount, unless that order released it later;
+	 *  - a gift card is one use when it is completed; the "order created" row before it is the same use, not a second.
+	 * `released` rows are never uses themselves.
+	 *
+	 * @param array[] $usages Usage rows (any order).
+	 * @return array{uses:int,customers:int,totals:array<string,Money>}
+	 */
+	public static function usageSummary( array $usages ): array {
+		$released = array();
+		foreach ( $usages as $u ) {
+			if ( 'released' === $u['kind'] && ! empty( $u['order_id'] ) ) {
+				$released[ (int) $u['order_id'] ] = true;
+			}
+		}
+		$uses   = 0;
+		$users  = array();
+		$totals = array();
+		foreach ( $usages as $u ) {
+			$kind = (string) $u['kind'];
+			if ( ! in_array( $kind, array( 'redeemed_wallet', 'applied_discount', 'gift_card_completed' ), true ) ) {
+				continue;
+			}
+			if ( 'applied_discount' === $kind && ! empty( $u['order_id'] ) && isset( $released[ (int) $u['order_id'] ] ) ) {
+				continue;
+			}
+			++$uses;
+			$users[ (int) $u['user_id'] ] = true;
+			if ( isset( $u['amount'], $u['currency'] ) && '' !== (string) $u['amount'] && '' !== (string) $u['currency'] ) {
+				$c            = (string) $u['currency'];
+				$amount       = Money::fromDecimalString( (string) $u['amount'] );
+				$totals[ $c ] = isset( $totals[ $c ] ) ? $totals[ $c ]->add( $amount ) : $amount;
+			}
+		}
+		return array( 'uses' => $uses, 'customers' => count( $users ), 'totals' => $totals );
+	}
+
 	/* ------------------------------------------------------------------ */
 	/* Customer: wallet credit                                            */
 	/* ------------------------------------------------------------------ */
@@ -491,6 +658,25 @@ class CodeService {
 			return $res;
 		}
 		throw new CodeRejected( 'busy' );
+	}
+
+	/**
+	 * The user's own earlier successful wallet redemption of this code, for answering a RETRY of a request whose
+	 * answer was lost: the newest `redeemed_wallet` usage row of this user on this code. Null when the code is
+	 * unknown, not a wallet code, or this user never redeemed it. Nothing is written.
+	 *
+	 * @return array{code_id:int,amount:string,currency:string}|null
+	 */
+	public function priorWalletRedemption( string $raw, int $userId ): ?array {
+		$row = $this->find( $raw );
+		if ( null === $row || 'wallet_credit' !== $row['type'] || $userId <= 0 ) {
+			return null;
+		}
+		$usage = $this->codes->lastUserUsage( (int) $row['id'], $userId, 'redeemed_wallet' );
+		if ( null === $usage || null === $usage['amount'] || null === $usage['currency'] ) {
+			return null;
+		}
+		return array( 'code_id' => (int) $row['id'], 'amount' => (string) $usage['amount'], 'currency' => (string) $usage['currency'] );
 	}
 
 	/* ------------------------------------------------------------------ */

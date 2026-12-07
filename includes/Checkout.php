@@ -281,6 +281,20 @@ class Checkout {
 	}
 
 	/**
+	 * May this order earn cashback at all? Only an order of a registered customer who paid for it: not a wallet
+	 * top-up (loading the wallet earns nothing) and not a gift RECIPIENT order (the buyer paid, on the buyer's own
+	 * order, and earns the cashback there).
+	 *
+	 * @param object $order Needs get_user_id() and get_meta().
+	 */
+	public static function earnsCashback( $order ): bool {
+		if ( (int) $order->get_user_id() <= 0 || $order->get_meta( Topup::META ) ) {
+			return false;
+		}
+		return ! Codes\BuyAsGift::isRecipientOrder( $order );
+	}
+
+	/**
 	 * Cashback on completion, once per order. The base excludes anything paid from
 	 * the wallet: partial payments are already excluded from the order total (negative fee);
 	 * full wallet payments (gateway dr_wallet) are subtracted here.
@@ -290,11 +304,8 @@ class Checkout {
 			return;
 		}
 		$order = wc_get_order( $orderId );
-		if ( ! $order || $order->get_user_id() <= 0 ) {
+		if ( ! $order || ! self::earnsCashback( $order ) ) {
 			return;
-		}
-		if ( $order->get_meta( Topup::META ) ) {
-			return; // Loading the wallet earns no cashback.
 		}
 		$currency = strtoupper( (string) $order->get_currency() );
 		if ( ! Currency::isSupported( $currency ) ) {

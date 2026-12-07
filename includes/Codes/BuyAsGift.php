@@ -1,33 +1,48 @@
 <?php
 /**
- * "Buy as a gift" on a game product. The buyer pays the normal price; once the order is paid the shop issues one
- * single-use gift code per unit (the same kind as a game code sold through Codes). The buyer then either:
- *  - "show": sees the code on the order page (kept encrypted until the code is used), or
- *  - "send": the code is emailed to a REGISTERED customer, found by account email or by the phone number on the account.
+ * "Buy as a gift" on a game product. The buyer pays the normal price with a gateway that really collects the money
+ * (never cash on delivery). Once the order is PAID the shop issues the gift exactly once (see GiftIssuer):
+ *  - "show": one single-use gift code per unit, shown to the buyer on the order page until it is used; never emailed.
+ *  - "send" to a REGISTERED customer (account email, or the phone on the account): a paid order on the recipient's
+ *    account and an email telling them about it. No code exists in this case.
+ *  - "send" to an email WITHOUT an account: the code is emailed to that address and also shown to the buyer on the
+ *    order page until it is used.
  *
- * Plaintext codes are never stored; the shown ones are sealed with SecretBox. Feature `buy_as_gift` (off by default).
+ * Plaintext codes are never stored (not in notes, logs, audit rows or meta); the shown ones are sealed with SecretBox.
+ * A refunded, cancelled or failed order disables its unused codes. Feature `buy_as_gift` (off by default).
+ *
+ * The rules live in GiftPolicy / GiftIssuer (unit-tested); this class and WcGiftPort are the WooCommerce glue.
  *
  * @package DrWallet
  */
 
 namespace DrWallet\Codes;
 
-use DrWallet\Currency;
 use DrWallet\Features;
 use DrWallet\FeatureGate;
+use DrWallet\Settings;
 
 final class BuyAsGift {
 
-	const PRODUCT_META = '_dr_wallet_buy_as_gift';
-	const CART_KEY     = 'dr_wallet_gift';
-	const ITEM_META    = '_dr_wallet_gift';
-	const ORDER_CODES  = '_dr_wallet_gift_codes';   // [ ['id'=>int,'sealed'=>string], ... ] (shown mode only)
-	const ORDER_ISSUED = '_dr_wallet_gift_issued';
-	const MAX_UNITS    = 10;
+	const PRODUCT_META  = '_dr_wallet_buy_as_gift';
+	const CART_KEY      = 'dr_wallet_gift';
+	const ITEM_META     = '_dr_wallet_gift';
+	const ORDER_CODES   = '_dr_wallet_gift_codes';     // [ ['id'=>int,'sealed'=>string,'sent'=>0|1], ... ] still unused.
+	const ORDER_CODE_ID = '_dr_wallet_gift_code_ids';  // int[]: every code issued for the order.
+	const ORDER_ORDERS  = '_dr_wallet_gift_orders';    // int[]: recipient orders created from the order.
+	const ORDER_ISSUED  = '_dr_wallet_gift_issued';    // '' | 'issuing' | 'done' | 'failed' (older orders: a count).
+	const ORDER_ATTEMPT = '_dr_wallet_gift_attempt';   // Bumped by the admin retry: part of the lock key.
+	const ORDER_REFUSED = '_dr_wallet_gift_refused';   // 'yes' once the "not issued" note was written.
+	const ORDER_REVOKED = '_dr_wallet_gift_revoked';   // 'yes' once the unused codes were disabled.
+	/** On a RECIPIENT order: the buyer order it came from. Such orders earn no cashback and cannot be paid. */
+	const RECIPIENT_META = '_dr_wallet_gift_from_order';
+	const MAX_UNITS      = GiftPolicy::MAX_UNITS;
 
 	const ADD_ACTION = 'dr_wallet_gift_add';
 	const ADD_NONCE  = 'dr_wallet_gift_add_nonce';
 	const ADD_FLAG   = 'dr_wallet_gift_add';
+
+	const RETRY_ACTION = 'dr_wallet_gift_retry';
 
 	const MODE_SHOW = 'show';
 	const MODE_SEND = 'send';
@@ -68,17 +83,14 @@ final class BuyAsGift {
 		return false;
 	}
 
-	/** Registered customer for a "send" recipient typed as an email or a phone number. 0 when none or ambiguous. */
-	public static function resolveRecipient( string $raw ): int {
-		$raw = trim( $raw );
-		if ( '' === $raw ) {
-			return 0;
-		}
-		if ( false !== strpos( $raw, '@' ) ) {
-			$user = get_user_by( 'email', sanitize_email( $raw ) );
-			return $user ? (int) $user->ID : 0;
-		}
-		$key = self::phoneKey( $raw );
+	/** Registered customer with this account email, 0 when none. */
+	public static function userByEmail( string $email ): int {
+		$user = get_user_by( 'email', sanitize_email( $email ) );
+		return $user ? (int) $user->ID : 0;
+	}
+
+	/** Registered customer whose account phone ends with these 10 digits. 0 when none or more than one. */
+	public static function userByPhone( string $key ): int {
 		if ( '' === $key ) {
 			return 0;
 		}
@@ -94,6 +106,17 @@ final class BuyAsGift {
 		return 1 === count( $ids ) ? (int) $ids[0] : 0;
 	}
 
+	/** True when the order was created for a gift recipient (duck-typed: anything with get_meta()). */
+	public static function isRecipientOrder( $order ): bool {
+		return is_object( $order ) && method_exists( $order, 'get_meta' ) && '' !== (string) $order->get_meta( self::RECIPIENT_META );
+	}
+
+	/** Gateways that collect no money: never offered for a gift, never issued for. */
+	public static function unpaidGateways(): array {
+		$ids = apply_filters( 'dr_wallet_gift_unpaid_gateways', GiftPolicy::UNPAID_GATEWAYS );
+		return is_array( $ids ) ? array_values( array_map( 'strval', $ids ) ) : GiftPolicy::UNPAID_GATEWAYS;
+	}
+
 	/* ---------------- wiring ---------------- */
 
 	public function register(): void {
@@ -103,10 +126,25 @@ final class BuyAsGift {
 		add_action( 'template_redirect', array( $this, 'handle_add' ) );
 		add_filter( 'woocommerce_get_item_data', array( $this, 'show_item_data' ), 10, 2 );
 		add_action( 'woocommerce_checkout_create_order_line_item', array( $this, 'save_line' ), 10, 4 );
+		// Quantity cap, enforced on the server wherever a quantity can change.
+		add_filter( 'woocommerce_update_cart_validation', array( $this, 'limit_cart_update' ), 10, 4 );
+		add_action( 'woocommerce_check_cart_items', array( $this, 'clamp_cart' ) );
+		add_filter( 'woocommerce_store_api_product_quantity_maximum', array( $this, 'store_api_maximum' ), 10, 3 );
+		add_action( 'woocommerce_after_checkout_validation', array( $this, 'validate_checkout' ), 10, 2 );
+		// A gift is paid for real: no cash on delivery (or other gateway that collects nothing).
+		add_filter( 'woocommerce_available_payment_gateways', array( $this, 'filter_gateways' ), 95, 1 );
 		add_action( 'woocommerce_order_status_processing', array( $this, 'issue' ), 20, 1 );
 		add_action( 'woocommerce_order_status_completed', array( $this, 'issue' ), 20, 1 );
 		add_action( 'woocommerce_payment_complete', array( $this, 'issue' ), 20, 1 );
+		foreach ( array( 'cancelled', 'refunded', 'failed' ) as $status ) {
+			add_action( 'woocommerce_order_status_' . $status, array( $this, 'revoke' ), 20, 1 );
+		}
 		add_action( 'woocommerce_order_details_after_order_table', array( $this, 'show_codes' ), 10, 1 );
+		add_filter( 'woocommerce_order_actions', array( $this, 'order_actions' ), 10, 2 );
+		add_action( 'woocommerce_order_action_' . self::RETRY_ACTION, array( $this, 'retry' ), 10, 1 );
+		// A recipient order is paid by the buyer's order, never through a payment page.
+		add_filter( 'woocommerce_valid_order_statuses_for_payment', array( $this, 'block_recipient_payment' ), 99, 2 );
+		add_filter( 'woocommerce_valid_order_statuses_for_payment_complete', array( $this, 'block_recipient_payment' ), 99, 2 );
 	}
 
 	public function product_field(): void {
@@ -166,8 +204,8 @@ final class BuyAsGift {
 			);
 		}
 		echo '<p><label><input type="radio" name="dr_wallet_gift_mode" value="' . esc_attr( self::MODE_SHOW ) . '" checked /> ' . esc_html__( 'Show me the code', 'dr-wallet' ) . '</label><br />';
-		echo '<label><input type="radio" name="dr_wallet_gift_mode" value="' . esc_attr( self::MODE_SEND ) . '" /> ' . esc_html__( 'Send it to a registered customer', 'dr-wallet' ) . '</label></p>';
-		echo '<p><label>' . esc_html__( 'Customer email or phone (the one on their account)', 'dr-wallet' ) . ' <input type="text" name="dr_wallet_gift_to" autocomplete="off" /></label></p>';
+		echo '<label><input type="radio" name="dr_wallet_gift_mode" value="' . esc_attr( self::MODE_SEND ) . '" /> ' . esc_html__( 'Send it to someone else', 'dr-wallet' ) . '</label></p>';
+		echo '<p><label>' . esc_html__( 'Their email, or the phone number on their account', 'dr-wallet' ) . ' <input type="text" name="dr_wallet_gift_to" autocomplete="off" /></label></p>';
 		echo '<p><button type="submit" class="button">' . esc_html__( 'Add gift to cart', 'dr-wallet' ) . '</button></p></form></div>';
 	}
 
@@ -196,15 +234,26 @@ final class BuyAsGift {
 			$fail( __( 'Choose how the gift is delivered.', 'dr-wallet' ) );
 		}
 		$to     = isset( $_POST['dr_wallet_gift_to'] ) ? sanitize_text_field( wp_unslash( $_POST['dr_wallet_gift_to'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		$toUser = 0;
+		$choice = array( 'mode' => $mode, 'to_user' => 0, 'to_email' => '' );
 		if ( self::MODE_SEND === $mode ) {
-			$toUser = self::resolveRecipient( $to );
-			if ( 0 === $toUser ) {
-				$fail( __( 'We could not find a registered customer with that email or phone number.', 'dr-wallet' ) );
+			$uid = get_current_user_id();
+			$me  = wp_get_current_user();
+			// Its own bucket per buyer (the first argument only names the bucket), so guessing phones is slowed down
+			// without touching the code-redemption throttle.
+			$throttle = new AttemptThrottle( 'get_transient', 'set_transient', 'time', Settings::code_attempts_max(), RateLimiter::DEFAULT_WINDOW );
+			$bucket   = 'gift-recipient|' . $uid;
+			$allowed  = $throttle->check( $bucket, 0 )['allowed'];
+			$found    = $allowed
+				? GiftPolicy::recipient( $to, $uid, $me ? (string) $me->user_email : '', array( __CLASS__, 'userByEmail' ), array( __CLASS__, 'userByPhone' ) )
+				: null;
+			if ( null === $found ) {
+				if ( $allowed ) {
+					$throttle->recordFailure( $bucket, 0 );
+				}
+				// One answer for every refusal: unknown, ambiguous, yourself, badly typed or too many tries.
+				$fail( __( 'We could not use that email or phone number for the gift. Check it, or choose to see the code yourself.', 'dr-wallet' ) );
 			}
-			if ( $toUser === get_current_user_id() ) {
-				$fail( __( 'Choose another customer. You cannot send the gift to yourself.', 'dr-wallet' ) );
-			}
+			$choice = array( 'mode' => $mode ) + $found;
 		}
 		$qtys = isset( $_POST['gift_qty'] ) && is_array( $_POST['gift_qty'] ) ? wp_unslash( $_POST['gift_qty'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification
 		$lines = array(); // [product id, variation id, qty, attributes]
@@ -227,7 +276,7 @@ final class BuyAsGift {
 		$added = 0;
 		foreach ( $lines as $line ) {
 			$data = array(
-				self::CART_KEY => array( 'mode' => $mode, 'to_user' => $toUser ),
+				self::CART_KEY => $choice,
 				'unique_key'   => md5( uniqid( '', true ) ), // Gift lines never merge with normal lines.
 			);
 			if ( false !== WC()->cart->add_to_cart( $line[0], $line[2], $line[1], $line[3], $data ) ) {
@@ -245,13 +294,13 @@ final class BuyAsGift {
 
 	/** Quantity clamped to 1..MAX_UNITS. */
 	private static function qty( $raw ): int {
-		return max( 1, min( self::MAX_UNITS, absint( $raw ) ) );
+		return GiftPolicy::clampQty( absint( $raw ) );
 	}
 
 	public function show_item_data( $items, $cartItem ) {
-		if ( ! empty( $cartItem[ self::CART_KEY ] ) ) {
-			$choice  = $cartItem[ self::CART_KEY ];
-			$value   = self::MODE_SEND === $choice['mode'] && $choice['to_user'] ? __( 'Sent to a customer', 'dr-wallet' ) : __( 'Code shown to you', 'dr-wallet' );
+		if ( isset( $cartItem[ self::CART_KEY ] ) && GiftPolicy::isGift( $cartItem[ self::CART_KEY ] ) ) {
+			// The same words whether or not the recipient has an account.
+			$value   = self::MODE_SEND === $cartItem[ self::CART_KEY ]['mode'] ? __( 'Sent to the person you chose', 'dr-wallet' ) : __( 'Code shown to you', 'dr-wallet' );
 			$items[] = array( 'name' => __( 'Buy as a gift', 'dr-wallet' ), 'value' => $value );
 		}
 		return $items;
@@ -259,139 +308,274 @@ final class BuyAsGift {
 
 	/** @param \WC_Order_Item_Product $item */
 	public function save_line( $item, $cartKey, $values, $order ): void {
-		if ( ! empty( $values[ self::CART_KEY ] ) ) {
+		if ( isset( $values[ self::CART_KEY ] ) && GiftPolicy::isGift( $values[ self::CART_KEY ] ) ) {
 			$item->add_meta_data( self::ITEM_META, $values[ self::CART_KEY ], true );
 		}
 	}
 
-	/* ---------------- issuing ---------------- */
+	/* ---------------- quantity cap ---------------- */
 
-	/** Paid order: issue the gift codes once (marker on the order). */
-	public function issue( $orderId ): void {
-		$order = wc_get_order( (int) $orderId );
-		if ( ! $order || $order->get_meta( self::ORDER_ISSUED ) ) { // Orders paid before a switch change still get their codes.
-			return;
-		}
-		$buyer = (int) $order->get_user_id();
-		if ( $buyer <= 0 ) {
-			return;
-		}
-		$shown = array();
-		$now   = gmdate( 'Y-m-d H:i:s' );
-		$units = 0;
-		foreach ( $order->get_items() as $item ) {
-			$gift = $item->get_meta( self::ITEM_META, true );
-			if ( empty( $gift ) || ! is_array( $gift ) ) {
-				continue;
-			}
-			$qty = min( max( 1, (int) $item->get_quantity() ), self::MAX_UNITS );
-			if ( BuyAsGift::MODE_SEND === $gift['mode'] && ! empty( $gift['to_user'] ) ) {
-				$giftOrder = $this->gift_order_for( (int) $gift['to_user'], $order, $item, $qty );
-				if ( null !== $giftOrder ) {
-					$order->add_order_note( sprintf( /* translators: %d: order number of the gift order. */ __( 'Buy as a gift: gift order #%d was created for the customer.', 'dr-wallet' ), $giftOrder ) );
-					++$units;
-				} else {
-					$order->add_order_note( __( 'Buy as a gift: the recipient order could not be created. Create it manually.', 'dr-wallet' ) );
-				}
-				continue;
-			}
-			for ( $i = 0; $i < $qty; $i++ ) {
-				$spec = CodeService::validateSpec(
-					array(
-						'type'     => 'gift_card_game',
-						'max_uses' => '1',
-						'rules'    => array( 'product_id' => (int) $item->get_product_id(), 'variation_id' => (int) $item->get_variation_id() ),
-						'notes'    => 'Buy as a gift, order #' . $order->get_id(),
-					),
-					$now
+	private static function capMessage(): string {
+		/* translators: %d: the most units one gift line may hold. */
+		return sprintf( __( 'A gift line can hold at most %d units.', 'dr-wallet' ), self::MAX_UNITS );
+	}
+
+	/** @return array[] Cart items as GiftPolicy::overLimit() wants them. */
+	private static function cartItems(): array {
+		$items = array();
+		if ( function_exists( 'WC' ) && WC()->cart ) {
+			foreach ( WC()->cart->get_cart() as $key => $item ) {
+				$items[ $key ] = array(
+					'gift'     => isset( $item[ self::CART_KEY ] ) && GiftPolicy::isGift( $item[ self::CART_KEY ] ),
+					'quantity' => (int) $item['quantity'],
 				);
-				if ( ! empty( $spec['errors'] ) ) {
-					$order->add_order_note( __( 'Buy as a gift: the code could not be issued. Create one manually.', 'dr-wallet' ) );
-					continue;
-				}
-				$res   = \DrWallet\Plugin::codes()->create( $buyer, $spec['spec'], 1, true );
-				$plain = $res['codes'][0];
-				$codeId = (int) $res['ids'][0];
-				++$units;
-				$shown[] = array( 'id' => $codeId, 'sealed' => SecretBox::seal( $plain, SecretBox::key( Secret::get() ) ) );
 			}
 		}
-		if ( ! empty( $shown ) ) {
-			$order->update_meta_data( self::ORDER_CODES, $shown );
+		return $items;
+	}
+
+	private static function cartHasGift(): bool {
+		foreach ( self::cartItems() as $item ) {
+			if ( $item['gift'] ) {
+				return true;
+			}
 		}
-		$order->update_meta_data( self::ORDER_ISSUED, (string) $units );
-		$order->add_order_note( sprintf( /* translators: %d: number of gift codes issued. */ __( 'Buy as a gift: %d code(s) issued.', 'dr-wallet' ), $units ) );
-		$order->save();
+		return false;
+	}
+
+	/** Cart page "Update cart": a gift line above the cap is refused (the old quantity stays). */
+	public function limit_cart_update( $passed, $cartKey, $values, $quantity ) {
+		if ( $passed && isset( $values[ self::CART_KEY ] ) && GiftPolicy::isGift( $values[ self::CART_KEY ] ) && (int) $quantity > 0 && ! GiftPolicy::qtyAllowed( (int) $quantity ) ) {
+			wc_add_notice( self::capMessage(), 'error' );
+			return false;
+		}
+		return $passed;
+	}
+
+	/** Cart and checkout checks (any other way a quantity got in): a gift line above the cap is brought down to it. */
+	public function clamp_cart(): void {
+		$over = GiftPolicy::overLimit( self::cartItems() );
+		foreach ( $over as $key ) {
+			WC()->cart->set_quantity( $key, self::MAX_UNITS, true );
+		}
+		if ( ! empty( $over ) && ! wc_has_notice( self::capMessage(), 'error' ) ) {
+			wc_add_notice( self::capMessage(), 'error' );
+		}
+	}
+
+	/** Block cart / checkout: the quantity selector of a gift line stops at the cap. */
+	public function store_api_maximum( $value, $product = null, $cartItem = null ) {
+		if ( is_array( $cartItem ) && isset( $cartItem[ self::CART_KEY ] ) && GiftPolicy::isGift( $cartItem[ self::CART_KEY ] ) ) {
+			return (int) $value > 0 ? min( (int) $value, self::MAX_UNITS ) : self::MAX_UNITS;
+		}
+		return $value;
 	}
 
 	/**
-	 * "Send" mode: a PAID order on the recipient's account (status processing, the buyer already paid), and an email
-	 * to the recipient saying a gift order was placed for them. No code is created or sent.
+	 * Last check before the order is created: the cap, and a gateway that collects the money.
 	 *
-	 * @param \WC_Order_Item_Product $item
-	 * @return int|null Gift order id, or null when it could not be created.
+	 * @param array     $data   Posted checkout data.
+	 * @param \WP_Error $errors Errors.
 	 */
-	private function gift_order_for( int $recipient, $buyerOrder, $item, int $qty ): ?int {
-		$user    = get_userdata( $recipient );
-		$product = wc_get_product( (int) ( $item->get_variation_id() ? $item->get_variation_id() : $item->get_product_id() ) );
-		if ( ! $user || ! $product || 'publish' !== $product->get_status() ) {
-			return null;
+	public function validate_checkout( $data, $errors ): void {
+		if ( ! empty( GiftPolicy::overLimit( self::cartItems() ) ) ) {
+			$errors->add( 'dr_wallet_gift_qty', self::capMessage() );
 		}
-		try {
-			$order = wc_create_order( array( 'customer_id' => $recipient, 'created_via' => 'dr-wallet-gift-send' ) );
-			if ( is_wp_error( $order ) ) {
-				return null;
-			}
-			$order->add_product( $product, $qty );
-			$order->set_billing_first_name( (string) get_user_meta( $recipient, 'billing_first_name', true ) );
-			$order->set_billing_last_name( (string) get_user_meta( $recipient, 'billing_last_name', true ) );
-			$order->set_billing_phone( (string) get_user_meta( $recipient, 'billing_phone', true ) );
-			$order->set_billing_email( (string) $user->user_email );
-			$order->set_payment_method_title( __( 'Paid as a gift by another customer', 'dr-wallet' ) );
-			$order->update_meta_data( '_dr_wallet_gift_from_order', (int) $buyerOrder->get_id() );
-			$order->calculate_totals( false );
-			$order->save();
-			$order->update_status( 'processing', __( 'Gift order: paid by the buyer.', 'dr-wallet' ) );
-		} catch ( \Throwable $e ) {
-			error_log( 'Dr Wallet: gift order failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
-			return null;
+		$method = is_array( $data ) && isset( $data['payment_method'] ) ? (string) $data['payment_method'] : '';
+		if ( '' !== $method && self::cartHasGift() && in_array( $method, self::unpaidGateways(), true ) ) {
+			$errors->add( 'dr_wallet_gift_gateway', __( 'A gift must be paid online. Choose another payment method.', 'dr-wallet' ) );
 		}
-		$sender  = get_userdata( (int) $buyerOrder->get_user_id() );
-		$from    = $sender ? (string) $sender->display_name : '';
-		$subject = __( 'A game gift order was placed for you', 'dr-wallet' );
-		$body    = sprintf( __( 'Good news! %1$s bought you a gift.', 'dr-wallet' ), $from ) . "\n\n"
-			. sprintf( __( 'Gift: %1$s x %2$d', 'dr-wallet' ), $product->get_name(), $qty ) . "\n"
-			. sprintf( __( 'Your order #%1$s is now processing, and we are working on it. We will send you the delivery details on this order.', 'dr-wallet' ), $order->get_order_number() ) . "\n\n"
-			. sprintf( __( 'You can see it in your account: %1$s', 'dr-wallet' ), $order->get_view_order_url() ) . "\n";
-		$order->add_order_note( sprintf( /* translators: %s: sender name. */ __( 'Buy as a gift from %s.', 'dr-wallet' ), $from ) );
-		wp_mail( $user->user_email, $subject, $body );
-		return (int) $order->get_id();
 	}
 
-	/** Buyer's order page: the codes still unused (sealed ones are opened here only, never stored in clear). */
+	/* ---------------- payment ---------------- */
+
+	/** @param array $gateways Available gateways keyed by id. */
+	public function filter_gateways( $gateways ) {
+		if ( ! is_array( $gateways ) || empty( $gateways ) || ( is_admin() && ! wp_doing_ajax() ) ) {
+			return $gateways;
+		}
+		$hasGift = false;
+		if ( function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url( 'order-pay' ) ) {
+			$order   = wc_get_order( absint( get_query_var( 'order-pay' ) ) ); // Paying for an existing order: its lines decide.
+			$hasGift = $order && ! empty( self::giftLines( $order ) );
+		} else {
+			$hasGift = self::cartHasGift();
+		}
+		$keep = GiftPolicy::payableGateways( array_keys( $gateways ), $hasGift, self::unpaidGateways() );
+		return array_intersect_key( $gateways, array_flip( $keep ) );
+	}
+
+	/**
+	 * @param string[]       $statuses Statuses.
+	 * @param \WC_Order|null $order    Order.
+	 */
+	public function block_recipient_payment( $statuses, $order = null ) {
+		return self::isRecipientOrder( $order ) ? array() : $statuses;
+	}
+
+	/* ---------------- issuing ---------------- */
+
+	/**
+	 * @param \WC_Order $order
+	 * @return array[] Gift lines: product_id, variation_id, qty, gift.
+	 */
+	public static function giftLines( $order ): array {
+		$lines = array();
+		foreach ( $order->get_items() as $item ) {
+			$gift = $item->get_meta( self::ITEM_META, true );
+			if ( GiftPolicy::isGift( $gift ) ) {
+				$lines[] = array(
+					'product_id'   => (int) $item->get_product_id(),
+					'variation_id' => (int) $item->get_variation_id(),
+					'qty'          => (int) $item->get_quantity(),
+					'gift'         => $gift,
+				);
+			}
+		}
+		return $lines;
+	}
+
+	/**
+	 * A status change of an order: issue the gift once, and only for an order that holds gift lines, is paid
+	 * (WC_Order::is_paid()) and was not paid through a gateway that collects nothing. Ordinary orders are untouched.
+	 */
+	public function issue( $orderId ): void {
+		$order = wc_get_order( (int) $orderId );
+		if ( ! $order ) {
+			return;
+		}
+		$lines = self::giftLines( $order );
+		if ( empty( $lines ) || '' !== (string) $order->get_meta( self::ORDER_ISSUED ) ) { // Orders paid before a switch change still get their gift.
+			return;
+		}
+		try {
+			$res = GiftIssuer::run(
+				array(
+					'buyer'  => (int) $order->get_user_id(),
+					'paid'   => (bool) $order->is_paid(),
+					'method' => (string) $order->get_payment_method(),
+					'unpaid' => self::unpaidGateways(),
+					'lines'  => $lines,
+				),
+				new WcGiftPort( $order, \DrWallet\Plugin::codes(), \DrWallet\Plugin::store() )
+			);
+		} catch ( \Throwable $e ) {
+			error_log( 'Dr Wallet: gift issuing failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			return;
+		}
+		if ( GiftIssuer::UNPAID === $res['status'] && 'unpaid_gateway' === $res['reason'] && 'yes' !== $order->get_meta( self::ORDER_REFUSED ) ) {
+			$order->update_meta_data( self::ORDER_REFUSED, 'yes' );
+			$order->add_order_note( __( 'Buy as a gift: nothing was issued. A gift needs a real payment, and this order uses a payment method that collects none (such as cash on delivery).', 'dr-wallet' ) );
+			$order->save();
+		}
+	}
+
+	/** Refunded, cancelled or failed: the unused codes this order issued can no longer be redeemed. */
+	public function revoke( $orderId ): void {
+		$order = wc_get_order( (int) $orderId );
+		if ( ! $order || 'yes' === $order->get_meta( self::ORDER_REVOKED ) ) {
+			return;
+		}
+		$ids = $order->get_meta( self::ORDER_CODE_ID );
+		$ids = is_array( $ids ) ? array_map( 'intval', $ids ) : array();
+		$old = $order->get_meta( self::ORDER_CODES ); // Orders issued before the id list existed.
+		foreach ( is_array( $old ) ? $old : array() as $entry ) {
+			if ( is_array( $entry ) && isset( $entry['id'] ) ) {
+				$ids[] = (int) $entry['id'];
+			}
+		}
+		$orders = $order->get_meta( self::ORDER_ORDERS );
+		$orders = is_array( $orders ) ? array_filter( array_map( 'intval', $orders ) ) : array();
+		if ( empty( $ids ) && empty( $orders ) ) {
+			return;
+		}
+		try {
+			$done = \DrWallet\Plugin::codes()->revokeUnused( (int) $order->get_user_id(), $ids, 'order ' . $order->get_status() );
+			$order->update_meta_data( self::ORDER_REVOKED, 'yes' );
+			if ( ! empty( $ids ) ) {
+				/* translators: 1: number of codes disabled, 2: number of codes issued for the order. */
+				$order->add_order_note( sprintf( __( 'Buy as a gift: %1$d unused code(s) of %2$d were disabled. Codes already used are not affected.', 'dr-wallet' ), count( $done ), count( array_unique( $ids ) ) ) );
+			}
+			if ( ! empty( $orders ) ) {
+				/* translators: %s: order numbers. */
+				$order->add_order_note( sprintf( __( 'Buy as a gift: this order created gift order(s) %s on other accounts. They were NOT changed automatically; review them.', 'dr-wallet' ), '#' . implode( ', #', $orders ) ) );
+			}
+			$order->save();
+		} catch ( \Throwable $e ) {
+			error_log( 'Dr Wallet: disabling gift codes failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			$order->add_order_note( __( 'Buy as a gift: the unused codes of this order could NOT be disabled automatically. Disable them in Codes.', 'dr-wallet' ) );
+		}
+	}
+
+	/** Order actions box: retry, only on an order whose issuing failed (everything was rolled back). */
+	public function order_actions( $actions, $order = null ) {
+		if ( ! $order instanceof \WC_Order ) {
+			global $theorder;
+			$order = $theorder instanceof \WC_Order ? $theorder : null;
+		}
+		if ( is_array( $actions ) && $order && 'failed' === $order->get_meta( self::ORDER_ISSUED ) ) {
+			$actions[ self::RETRY_ACTION ] = __( 'Buy as a gift: issue the gift again', 'dr-wallet' );
+		}
+		return $actions;
+	}
+
+	/** @param \WC_Order $order */
+	public function retry( $order ): void {
+		if ( ! $order instanceof \WC_Order || 'failed' !== $order->get_meta( self::ORDER_ISSUED ) || ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+		$order->update_meta_data( self::ORDER_ATTEMPT, (int) $order->get_meta( self::ORDER_ATTEMPT ) + 1 ); // A new lock key.
+		$order->delete_meta_data( self::ORDER_ISSUED );
+		$order->save();
+		$this->issue( (int) $order->get_id() );
+	}
+
+	/**
+	 * Buyer's order page: the codes still unused (sealed ones are opened here only, never stored in clear). A used
+	 * code disappears for good; a disabled one (refund) is hidden.
+	 */
 	public function show_codes( $order ): void {
 		$order = $order instanceof \WC_Order ? $order : wc_get_order( (int) $order );
-		if ( ! $order || (int) $order->get_user_id() !== get_current_user_id() ) {
+		if ( ! $order || (int) $order->get_user_id() <= 0 || (int) $order->get_user_id() !== get_current_user_id() ) {
 			return;
 		}
 		$list = $order->get_meta( self::ORDER_CODES );
 		if ( empty( $list ) || ! is_array( $list ) ) {
 			return;
 		}
-		$keep = array();
-		$svc  = \DrWallet\Plugin::codes();
+		$keep  = array();
+		$show  = array();
+		$svc   = \DrWallet\Plugin::codes();
+		$key   = SecretBox::key( Secret::get() );
+		$sent  = false;
 		foreach ( $list as $entry ) {
+			if ( ! is_array( $entry ) || ! isset( $entry['id'], $entry['sealed'] ) ) {
+				continue;
+			}
 			$row = $svc->getCode( (int) $entry['id'] );
 			if ( null === $row || (int) $row['used_count'] > 0 ) {
 				continue; // Used (or gone): nothing to show, and the sealed copy is dropped.
 			}
 			$keep[] = $entry;
-			$plain  = SecretBox::open( (string) $entry['sealed'], SecretBox::key( Secret::get() ) );
-			if ( null !== $plain ) {
-				echo '<section class="dr-wallet-gift-codes"><h2>' . esc_html__( 'Your gift code', 'dr-wallet' ) . '</h2>';
-				echo '<p><code>' . esc_html( $plain ) . '</code></p>';
-				echo '<p>' . esc_html__( 'Give this code to the person who will receive the gift. It works once, on the Redeem Code page. It stays here until it is used.', 'dr-wallet' ) . '</p></section>';
+			if ( 'active' !== $row['status'] ) {
+				continue;
 			}
+			$plain = SecretBox::open( (string) $entry['sealed'], $key );
+			if ( null !== $plain ) {
+				$show[] = $plain;
+				$sent   = $sent || ! empty( $entry['sent'] );
+			}
+		}
+		if ( ! empty( $show ) ) {
+			echo '<section class="dr-wallet-gift-codes"><h2>' . esc_html__( 'Your gift code', 'dr-wallet' ) . '</h2>';
+			foreach ( $show as $plain ) {
+				echo '<p><code>' . esc_html( $plain ) . '</code></p>';
+			}
+			echo '<p>' . esc_html__( 'Give this code to the person who will receive the gift. It works once, on the Redeem Code page. It stays here until it is used.', 'dr-wallet' ) . '</p>';
+			if ( $sent ) {
+				echo '<p>' . esc_html__( 'We also emailed the code to the person you chose.', 'dr-wallet' ) . '</p>';
+			}
+			echo '</section>';
 		}
 		if ( count( $keep ) !== count( $list ) ) {
 			$order->update_meta_data( self::ORDER_CODES, $keep );

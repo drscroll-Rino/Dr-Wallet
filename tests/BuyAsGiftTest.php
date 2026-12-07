@@ -2,6 +2,7 @@
 namespace DrWallet\Tests;
 
 use DrWallet\Codes\BuyAsGift;
+use DrWallet\Codes\GiftPolicy;
 use DrWallet\Codes\SecretBox;
 use PHPUnit\Framework\TestCase;
 
@@ -37,5 +38,133 @@ class BuyAsGiftTest extends TestCase {
 	public function test_two_seals_of_the_same_code_differ() {
 		$key = SecretBox::key( str_repeat( 's', 32 ) );
 		$this->assertNotSame( SecretBox::seal( 'X', $key ), SecretBox::seal( 'X', $key ) );
+	}
+
+	/* ---- quantity cap: 5 per gift line, on the product page and on the cart ---- */
+
+	public function test_the_cap_is_five() {
+		$this->assertSame( 5, GiftPolicy::MAX_UNITS );
+		$this->assertSame( 5, BuyAsGift::MAX_UNITS );
+		$this->assertSame( 5, GiftPolicy::clampQty( 25 ) );
+		$this->assertSame( 5, GiftPolicy::clampQty( 10 ) );
+		$this->assertSame( 5, GiftPolicy::clampQty( '6' ) );
+		$this->assertSame( 4, GiftPolicy::clampQty( 4 ) );
+		$this->assertSame( 1, GiftPolicy::clampQty( 0 ) );
+		$this->assertSame( 1, GiftPolicy::clampQty( -3 ) );
+		$this->assertSame( 1, GiftPolicy::clampQty( 'abc' ) );
+	}
+
+	public function test_cart_update_above_five_is_refused_for_a_gift_line() {
+		$this->assertTrue( GiftPolicy::qtyAllowed( 1 ) );
+		$this->assertTrue( GiftPolicy::qtyAllowed( 5 ) );
+		$this->assertFalse( GiftPolicy::qtyAllowed( 6 ) );
+		$this->assertFalse( GiftPolicy::qtyAllowed( 25 ) );
+		$this->assertFalse( GiftPolicy::qtyAllowed( 0 ) );
+	}
+
+	public function test_cart_check_finds_only_gift_lines_over_the_cap() {
+		$cart = array(
+			'a' => array( 'gift' => true, 'quantity' => 25 ),
+			'b' => array( 'gift' => true, 'quantity' => 5 ),
+			'c' => array( 'gift' => false, 'quantity' => 25 ), // An ordinary line has no cap.
+			'd' => array( 'gift' => true, 'quantity' => 6 ),
+		);
+		$this->assertSame( array( 'a', 'd' ), GiftPolicy::overLimit( $cart ) );
+		$this->assertSame( array(), GiftPolicy::overLimit( array( 'b' => $cart['b'], 'c' => $cart['c'] ) ) );
+	}
+
+	public function test_the_cart_hooks_that_enforce_the_cap_are_registered() {
+		$src = (string) file_get_contents( dirname( __DIR__ ) . '/includes/Codes/BuyAsGift.php' );
+		foreach ( array( 'woocommerce_update_cart_validation', 'woocommerce_check_cart_items', 'woocommerce_after_checkout_validation', 'woocommerce_store_api_product_quantity_maximum', 'woocommerce_available_payment_gateways' ) as $hook ) {
+			$this->assertStringContainsString( "'" . $hook . "'", $src );
+		}
+	}
+
+	/* ---- payment: a gift is never payable by cash on delivery ---- */
+
+	public function test_cash_on_delivery_is_removed_when_the_cart_holds_a_gift() {
+		$gateways = array( 'cod', 'paymob', 'dr_wallet' );
+		$this->assertSame( array( 'paymob', 'dr_wallet' ), GiftPolicy::payableGateways( $gateways, true, GiftPolicy::UNPAID_GATEWAYS ) );
+		$this->assertSame( $gateways, GiftPolicy::payableGateways( $gateways, false, GiftPolicy::UNPAID_GATEWAYS ) );
+		$this->assertSame( array( 'dr_wallet' ), GiftPolicy::payableGateways( $gateways, true, array( 'cod', 'paymob' ) ) );
+		$this->assertContains( 'cod', GiftPolicy::UNPAID_GATEWAYS );
+	}
+
+	public function test_refusal_reasons() {
+		$line = array( 'gift' => array( 'mode' => 'show' ) );
+		$ok   = array( 'buyer' => 5, 'paid' => true, 'method' => 'paymob', 'unpaid' => array( 'cod' ), 'lines' => array( $line ) );
+		$this->assertNull( GiftPolicy::refusal( $ok ) );
+		$this->assertSame( 'unpaid', GiftPolicy::refusal( array( 'paid' => false ) + $ok ) );
+		$this->assertSame( 'unpaid_gateway', GiftPolicy::refusal( array( 'method' => 'cod' ) + $ok ) );
+		$this->assertSame( 'guest', GiftPolicy::refusal( array( 'buyer' => 0 ) + $ok ) );
+		$this->assertSame( 'no_gift', GiftPolicy::refusal( array( 'lines' => array() ) + $ok ) );
+	}
+
+	/* ---- who receives what ---- */
+
+	public function test_a_gift_choice_needs_a_known_mode() {
+		$this->assertTrue( GiftPolicy::isGift( array( 'mode' => 'show' ) ) );
+		$this->assertTrue( GiftPolicy::isGift( array( 'mode' => 'send', 'to_user' => 6 ) ) );
+		$this->assertFalse( GiftPolicy::isGift( array( 'to_user' => 6 ) ) ); // No mode: not a notice, not a gift.
+		$this->assertFalse( GiftPolicy::isGift( array( 'mode' => 'other' ) ) );
+		$this->assertFalse( GiftPolicy::isGift( '' ) );
+		$this->assertFalse( GiftPolicy::isGift( null ) );
+	}
+
+	public function test_action_per_line() {
+		$this->assertSame( 'show', GiftPolicy::action( array( 'mode' => 'show' ), 5 ) );
+		$this->assertSame( 'show', GiftPolicy::action( array( 'mode' => 'show', 'to_user' => 6, 'to_email' => 'a@b.co' ), 5 ) );
+		$this->assertSame( 'order', GiftPolicy::action( array( 'mode' => 'send', 'to_user' => 6 ), 5 ) );
+		$this->assertSame( 'show', GiftPolicy::action( array( 'mode' => 'send', 'to_user' => 5 ), 5 ), 'never an order for the buyer' );
+		$this->assertSame( 'email', GiftPolicy::action( array( 'mode' => 'send', 'to_user' => 0, 'to_email' => 'a@b.co' ), 5 ) );
+		$this->assertSame( 'show', GiftPolicy::action( array( 'mode' => 'send', 'to_user' => 0, 'to_email' => 'not-an-email' ), 5 ) );
+		$this->assertSame( 'show', GiftPolicy::action( array( 'mode' => 'send' ), 5 ) );
+		$this->assertSame( 'show', GiftPolicy::action( array(), 5 ) );
+	}
+
+	private function recipient( string $raw ) {
+		$byEmail = static function ( string $email ): int {
+			$known = array( 'sara@example.com' => 6, 'me@example.com' => 5, 'alias-of-me@example.com' => 5 );
+			return isset( $known[ $email ] ) ? $known[ $email ] : 0;
+		};
+		$byPhone = static function ( string $key ): int {
+			$known = array( '1012345678' => 6, '1055555555' => 5 );
+			return isset( $known[ $key ] ) ? $known[ $key ] : 0;
+		};
+		return GiftPolicy::recipient( $raw, 5, 'Me@Example.com', $byEmail, $byPhone );
+	}
+
+	public function test_registered_recipient_by_email_or_phone() {
+		$this->assertSame( array( 'to_user' => 6, 'to_email' => '' ), $this->recipient( ' Sara@Example.com ' ) );
+		$this->assertSame( array( 'to_user' => 6, 'to_email' => '' ), $this->recipient( '+20 101 234 5678' ) );
+	}
+
+	public function test_an_email_without_an_account_is_accepted_like_a_registered_one() {
+		$unknown    = $this->recipient( 'friend@example.com' );
+		$registered = $this->recipient( 'sara@example.com' );
+		$this->assertSame( array( 'to_user' => 0, 'to_email' => 'friend@example.com' ), $unknown );
+		// Both are accepted, so the form cannot be used to learn whether an email has an account.
+		$this->assertNotNull( $unknown );
+		$this->assertNotNull( $registered );
+	}
+
+	public function test_every_refusal_is_the_same_answer() {
+		$refused = array(
+			'unknown phone'      => '01099999999',
+			'that is you: phone' => '01055555555',
+			'that is you: email' => 'me@example.com',
+			'your other email'   => 'alias-of-me@example.com',
+			'too short'          => '12345',
+			'empty'              => '   ',
+			'bad email'          => 'not@@an-email',
+		);
+		foreach ( $refused as $case => $raw ) {
+			$this->assertNull( $this->recipient( $raw ), $case );
+		}
+		// And the page shows ONE message for all of them: no "not found" / "that is you" wording is left.
+		$src = (string) file_get_contents( dirname( __DIR__ ) . '/includes/Codes/BuyAsGift.php' );
+		$this->assertStringNotContainsString( 'could not find a registered customer', $src );
+		$this->assertStringNotContainsString( 'cannot send the gift to yourself', $src );
+		$this->assertSame( 1, substr_count( $src, 'We could not use that email or phone number for the gift.' ) );
 	}
 }
