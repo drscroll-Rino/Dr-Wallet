@@ -12,6 +12,9 @@ use DrWallet\Tables;
 
 class WpdbCodeStore implements CodeStore {
 
+	/** Columns updateCode() may write. The test double reads this same list, so the two cannot drift apart. */
+	const MUTABLE = array( 'status', 'valid_until', 'max_uses', 'used_count', 'value', 'name' );
+
 	private function db(): \wpdb {
 		global $wpdb;
 		return $wpdb;
@@ -55,8 +58,7 @@ class WpdbCodeStore implements CodeStore {
 	}
 
 	public function updateCode( int $id, array $fields ): void {
-		$allowed = array( 'status', 'valid_until', 'max_uses', 'used_count', 'name' );
-		$fields  = array_intersect_key( $fields, array_flip( $allowed ) );
+		$fields = array_intersect_key( $fields, array_flip( self::MUTABLE ) );
 		if ( empty( $fields ) ) {
 			return;
 		}
@@ -83,6 +85,15 @@ class WpdbCodeStore implements CodeStore {
 		return (int) $db->get_var(
 			$db->prepare( 'SELECT COUNT(*) FROM ' . Tables::code_usages() . ' WHERE code_id = %d AND user_id = %d AND kind = %s', $codeId, $userId, $kind )
 		);
+	}
+
+	public function lastUserUsage( int $codeId, int $userId, string $kind ): ?array {
+		$db  = $this->db();
+		$row = $db->get_row(
+			$db->prepare( 'SELECT * FROM ' . Tables::code_usages() . ' WHERE code_id = %d AND user_id = %d AND kind = %s ORDER BY id DESC LIMIT 1', $codeId, $userId, $kind ),
+			ARRAY_A
+		);
+		return is_array( $row ) ? $row : null;
 	}
 
 	public function usagesForCode( int $codeId, int $limit ): array {

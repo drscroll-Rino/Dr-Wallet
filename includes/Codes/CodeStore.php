@@ -23,7 +23,7 @@ interface CodeStore {
 	/** Locking read (SELECT ... FOR UPDATE) when $forUpdate. */
 	public function getCode( int $id, bool $forUpdate ): ?array;
 
-	/** @param array $fields Subset of mutable columns: status, valid_until, max_uses, used_count. */
+	/** @param array $fields Subset of mutable columns: status, valid_until, max_uses, used_count, value, name. */
 	public function updateCode( int $id, array $fields ): void;
 
 	/** @throws \RuntimeException When the idempotency key already exists. */
@@ -33,6 +33,9 @@ interface CodeStore {
 
 	/** Rows of this kind for the user and code. */
 	public function countUserUsages( int $codeId, int $userId, string $kind ): int;
+
+	/** Newest usage row of this kind for the user and code, null when none. */
+	public function lastUserUsage( int $codeId, int $userId, string $kind ): ?array;
 
 	/** @return array[] Newest first. */
 	public function usagesForCode( int $codeId, int $limit ): array;

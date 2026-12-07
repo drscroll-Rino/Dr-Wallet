@@ -107,4 +107,30 @@ class ValueEditTest extends TestCase {
 		$this->svc->rename( 1, $id, '' );
 		$this->assertNull( $this->cs->codes[ $id ]['name'] );
 	}
+
+	/** The production store must write every column the service edits (value was once missing: edits were lost). */
+	public function test_production_store_whitelist_allows_value_and_name() {
+		foreach ( array( 'status', 'valid_until', 'max_uses', 'used_count', 'value', 'name' ) as $column ) {
+			$this->assertContains( $column, \DrWallet\Codes\WpdbCodeStore::MUTABLE );
+		}
+	}
+
+	public function test_production_store_passes_value_and_name_to_the_database() {
+		require_once __DIR__ . '/Support/wpdb.php';
+		$previous        = isset( $GLOBALS['wpdb'] ) ? $GLOBALS['wpdb'] : null;
+		$GLOBALS['wpdb'] = new \wpdb();
+		try {
+			$store = new \DrWallet\Codes\WpdbCodeStore();
+			$store->updateCode( 7, array( 'value' => '12.50000000' ) );
+			$store->updateCode( 7, array( 'name' => 'Renamed', 'code_hash' => 'x', 'type' => 'wallet_credit' ) );
+			$store->updateCode( 7, array( 'code_hash' => 'x' ) ); // Nothing allowed: no query at all.
+			$this->assertCount( 2, $GLOBALS['wpdb']->updates );
+			$this->assertSame( array( 'value' => '12.50000000' ), $GLOBALS['wpdb']->updates[0]['data'] );
+			$this->assertSame( array( 'name' => 'Renamed' ), $GLOBALS['wpdb']->updates[1]['data'] );
+			$this->assertSame( array( 'id' => 7 ), $GLOBALS['wpdb']->updates[0]['where'] );
+			$this->assertSame( 'wp_dr_wallet_codes', $GLOBALS['wpdb']->updates[0]['table'] );
+		} finally {
+			$GLOBALS['wpdb'] = $previous;
+		}
+	}
 }
