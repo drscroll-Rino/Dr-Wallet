@@ -21,6 +21,7 @@ final class NoRefundConsent {
 	const FIELD        = 'dr_wallet_no_refund';
 	const SESSION      = 'dr_wallet_no_refund_ok';
 	const ORDER_META   = '_dr_wallet_no_refund_accepted';
+	const ORDER_SIG    = '_dr_wallet_no_refund_lines';
 	const NAMESPACE_ID = 'dr-wallet-consent';
 
 	public static function enabled(): bool {
@@ -195,8 +196,16 @@ final class NoRefundConsent {
 		}
 	}
 
+	/** Consent time, and the gift / code lines it was given for (an order reused with other lines asks again). */
 	private static function record( $order ): void {
 		$order->update_meta_data( self::ORDER_META, gmdate( 'Y-m-d H:i:s' ) );
+		$order->update_meta_data( self::ORDER_SIG, self::signature( self::orderLines( $order ) ) );
+	}
+
+	/** The order holds a consent given for exactly its current gift / code lines. */
+	private static function orderAccepted( $order ): bool {
+		return '' !== (string) $order->get_meta( self::ORDER_META )
+			&& (string) $order->get_meta( self::ORDER_SIG ) === self::signature( self::orderLines( $order ) );
 	}
 
 	/* ---------------- Checkout block ---------------- */
@@ -267,7 +276,7 @@ final class NoRefundConsent {
 			return;
 		}
 		$lines = self::orderLines( $order ); // The order being paid (cart checkout or an existing order).
-		if ( ! self::needed( $lines ) || '' !== (string) $order->get_meta( self::ORDER_META ) ) {
+		if ( ! self::needed( $lines ) || self::orderAccepted( $order ) ) {
 			return;
 		}
 		if ( ! self::sessionAccepted( $lines ) ) {
@@ -295,7 +304,7 @@ final class NoRefundConsent {
 	}
 
 	private static function orderNeeds( $order ): bool {
-		return self::enabled() && $order instanceof \WC_Order && '' === (string) $order->get_meta( self::ORDER_META ) && self::needed( self::orderLines( $order ) );
+		return self::enabled() && $order instanceof \WC_Order && self::needed( self::orderLines( $order ) ) && ! self::orderAccepted( $order );
 	}
 
 	public function render_pay_checkbox(): void {
