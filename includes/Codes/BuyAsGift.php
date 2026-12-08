@@ -767,10 +767,35 @@ final class BuyAsGift {
 		return 'issuing' === $state && $at > 0 && time() - $at > self::STUCK_AFTER;
 	}
 
+	/**
+	 * Recipient orders a crashed attempt created for this buyer order but never activated or recorded: still pending,
+	 * made by this plugin for this buyer order, not in the order's list. They are removed before a new attempt.
+	 */
+	private static function discardOrphanRecipientOrders( \WC_Order $order ): void {
+		$known = $order->get_meta( self::ORDER_ORDERS );
+		$known = is_array( $known ) ? array_map( 'intval', $known ) : array();
+		$list  = wc_get_orders(
+			array(
+				'created_via' => 'dr-wallet-gift-send',
+				'status'      => array( 'pending' ),
+				'limit'       => 100,
+				'return'      => 'objects',
+			)
+		);
+		foreach ( (array) $list as $o ) {
+			if ( $o instanceof \WC_Order && (int) $o->get_meta( self::RECIPIENT_META ) === (int) $order->get_id() && ! in_array( (int) $o->get_id(), $known, true ) ) {
+				$o->delete( true );
+			}
+		}
+	}
+
 	/** @param \WC_Order $order */
 	public function retry( $order ): void {
 		if ( ! $order instanceof \WC_Order || ! self::retryable( $order ) || ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
+		}
+		if ( 'issuing' === (string) $order->get_meta( self::ORDER_ISSUED ) ) {
+			self::discardOrphanRecipientOrders( $order ); // The dead attempt may have left inactive recipient orders.
 		}
 		$order->update_meta_data( self::ORDER_ATTEMPT, (int) $order->get_meta( self::ORDER_ATTEMPT ) + 1 ); // A new lock key.
 		$order->delete_meta_data( self::ORDER_ISSUED );

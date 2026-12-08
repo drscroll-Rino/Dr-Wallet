@@ -330,6 +330,10 @@ class Checkout {
 			return;
 		}
 		if ( 'yes' === $order->get_meta( self::META_SPENT ) ) {
+			if ( 'yes' === $order->get_meta( self::META_REVERSED ) ) {
+				// Returned before this version tracked payment attempts: it cannot be re-debited automatically.
+				$order->add_order_note( __( 'Wallet amount of this order was already returned to the customer. Deduct it manually before shipping.', 'dr-wallet' ) );
+			}
 			return; // Already debited for this payment attempt.
 		}
 		try {
@@ -357,6 +361,24 @@ class Checkout {
 			throw new InvalidOperation( 'Order has no wallet allocation.' );
 		}
 		$attempt = (int) $order->get_meta( self::META_ATTEMPT );
+		if ( $attempt > 0 ) {
+			// Paid again after the wallet part was returned: the returned money sits in new batches, so the same amount is
+			// allocated again from the wallet as it is now (never more than the order's original wallet part).
+			$orig                  = Allocation::fromArray( $alloc );
+			list( $lines ) = $this->lines_from_order( $order );
+			$items         = Money::zero();
+			foreach ( $lines as $l ) {
+				$items = $items->add( $l['amount'] );
+			}
+			// Non-product part the wallet may pay (shipping, other fees): the order total without the wallet fee, minus items.
+			$extra = Money::max( Money::zero(), Money::fromNumeric( (string) $order->get_total() )->add( $orig->total() )->sub( $items ) );
+			$fresh = $this->allocate( (int) $order->get_user_id(), $orig->orderCurrency(), $lines, $extra, $orig->total() );
+			if ( $fresh->total()->compare( $orig->total() ) < 0 ) {
+				throw new InsufficientBalance( 'The wallet no longer covers the wallet part of this order.' );
+			}
+			$alloc = $fresh->toArray();
+			$order->update_meta_data( self::META_ALLOC, wp_json_encode( $alloc ) );
+		}
 		$this->ledger->spendForOrder( $order, $alloc, $attempt > 0 ? array( 'idempotency_key' => 'order:' . (int) $order->get_id() . ':spend:a' . $attempt ) : array() );
 		$order->update_meta_data( self::META_SPENT, 'yes' );
 		$order->save();

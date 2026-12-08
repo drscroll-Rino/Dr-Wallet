@@ -154,8 +154,10 @@ final class SettingsValidator {
 				$v['dr_wallet_usd_egp_rate'] = $m->toPlainString();
 			}
 		}
-		$legacy = strtoupper( self::str( $in, 'legacy_currency', 'USD' ) );
-		if ( ! in_array( $legacy, $codes, true ) ) {
+		$legacy = strtoupper( self::str( $in, 'legacy_currency', '' ) );
+		if ( '' === $legacy ) {
+			// "Automatic": stays unset (the shop's own currency is used, and the migration waits when that is unknown).
+		} elseif ( ! in_array( $legacy, $codes, true ) ) {
 			if ( ! in_array( $legacy, Currency::all(), true ) ) { // A currency removed in this same save just follows the new base.
 				$err['legacy_currency'] = 'Legacy currency must be USD or EGP.';
 			}

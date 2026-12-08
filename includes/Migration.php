@@ -76,7 +76,7 @@ class Migration {
 				++$report['already_migrated'];
 				continue;
 			}
-			if ( $this->store->hasBatches( $userId ) ) {
+			if ( $this->store->hasBatches( $userId ) && ! ( method_exists( $this->store, 'legacyUntouched' ) && $this->store->legacyUntouched( $userId ) ) ) {
 				// The mirror was already overwritten by this plugin before a marker existed: never double count.
 				++$report['skipped_has_batches'];
 				continue;
@@ -108,6 +108,9 @@ class Migration {
 					)
 				);
 				++$report['migrated'];
+				if ( method_exists( $this->store, 'clearLegacyUntouched' ) ) {
+					$this->store->clearLegacyUntouched( $userId );
+				}
 			} catch ( \Throwable $e ) {
 				$report['errors'][ $userId ] = $e->getMessage();
 			}
@@ -185,7 +188,9 @@ class Migration {
 	 */
 	public static function legacyBalance( BatchStore $store, int $userId ): ?Money {
 		$raw = $store->getMirror( $userId );
-		if ( null === $raw || $store->hasBatches( $userId ) ) {
+		// Batches normally mean the meta holds OUR mirror; not when it was left untouched while legacy handling was paused.
+		$untouched = method_exists( $store, 'legacyUntouched' ) && $store->legacyUntouched( $userId );
+		if ( null === $raw || ( $store->hasBatches( $userId ) && ! $untouched ) ) {
 			return null;
 		}
 		try {

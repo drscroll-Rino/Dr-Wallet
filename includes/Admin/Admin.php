@@ -704,7 +704,7 @@ class Admin {
 			'topup_users'         => implode( ', ', $users ),
 			'rate_source'         => Settings::rate_source(),
 			'usd_egp_rate'        => (string) get_option( 'dr_wallet_usd_egp_rate', '' ),
-			'legacy_currency'     => Settings::legacy_currency(),
+			'legacy_currency'     => strtoupper( (string) get_option( 'dr_wallet_legacy_currency', '' ) ), // Only what the admin chose.
 			'expiry_notice_hours' => (string) Settings::expiry_notice_hours(),
 			'cashback_type'       => $cb['type'],
 			'cashback_value'      => $cb['value'],
@@ -882,7 +882,7 @@ class Admin {
 			$row( __( 'Manual rate (EGP per 1 USD)', 'dr-wallet' ), 'usd_egp_rate', $text( 'usd_egp_rate' ) );
 			echo '</div>';
 		}
-		$lc = '<select name="legacy_currency">';
+		$lc = '<select name="legacy_currency"><option value="">' . esc_html( sprintf( /* translators: %s: currency used when nothing is chosen. */ __( 'Automatic (%s)', 'dr-wallet' ), Settings::legacy_currency() ) ) . '</option>';
 		foreach ( Currency::all() as $c ) {
 			$lc .= '<option value="' . esc_attr( $c ) . '"' . selected( $v( 'legacy_currency' ), $c, false ) . '>' . esc_html( $c ) . '</option>';
 		}

@@ -806,6 +806,9 @@ class Ledger {
 	 */
 	private function migrateLegacyInTx( int $userId, string $now ): bool {
 		if ( method_exists( $this->store, 'legacyPaused' ) && $this->store->legacyPaused() ) {
+			if ( method_exists( $this->store, 'noteLegacyUntouched' ) ) {
+				$this->store->noteLegacyUntouched( $userId ); // The batch written now must not block the later migration.
+			}
 			return false; // No marker either: the balance is moved once its currency is known.
 		}
 		$key = Migration::key( $userId );
@@ -817,6 +820,9 @@ class Ledger {
 		}
 		$result = $this->legacyMigrationWork( $userId, $now );
 		$this->store->completeOperation( $key, array( '_operation' => 'credit' ) + $result );
+		if ( method_exists( $this->store, 'clearLegacyUntouched' ) ) {
+			$this->store->clearLegacyUntouched( $userId ); // Moved (or nothing to move): the flag has done its job.
+		}
 		return true;
 	}
 

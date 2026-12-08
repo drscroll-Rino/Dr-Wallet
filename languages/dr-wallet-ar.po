@@ -2731,3 +2731,11 @@ msgstr "تم منح استرداد نقدي بقيمة %s لهذا الطلب و
 
 msgid "Dr Wallet: old wallet balances are not moved yet because their currency is unknown (the shop currency is not a wallet currency). Choose \"Legacy balance currency\" in Dr Wallet > Settings."
 msgstr "Dr Wallet: لم تُنقل أرصدة المحفظة القديمة بعد لأن عملتها غير معروفة (عملة المتجر ليست من عملات المحفظة). اختر \"عملة الرصيد القديم\" من Dr Wallet > الإعدادات."
+
+#. translators: %s: currency used when nothing is chosen.
+#, php-format
+msgid "Automatic (%s)"
+msgstr "تلقائي (%s)"
+
+msgid "Wallet amount of this order was already returned to the customer. Deduct it manually before shipping."
+msgstr "تم إرجاع مبلغ المحفظة لهذا الطلب إلى العميل بالفعل. اخصمه يدويًا قبل الشحن."

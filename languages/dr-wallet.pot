@@ -2756,3 +2756,11 @@ msgstr ""
 
 msgid "Dr Wallet: old wallet balances are not moved yet because their currency is unknown (the shop currency is not a wallet currency). Choose \"Legacy balance currency\" in Dr Wallet > Settings."
 msgstr ""
+
+#. translators: %s: currency used when nothing is chosen.
+#, php-format
+msgid "Automatic (%s)"
+msgstr ""
+
+msgid "Wallet amount of this order was already returned to the customer. Deduct it manually before shipping."
+msgstr ""

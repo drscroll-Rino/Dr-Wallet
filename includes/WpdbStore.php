@@ -216,6 +216,26 @@ class WpdbStore implements BatchStore {
 		}
 	}
 
+	/** Per-user flag: the legacy balance meta was NOT overwritten while legacy handling was paused (still the original). */
+	const UNTOUCHED_META = '_dr_wallet_legacy_untouched';
+
+	/** While paused: a user with a legacy balance gets a wallet write; remember that the meta still holds the old balance. */
+	public function noteLegacyUntouched( int $userId ): void {
+		$raw = get_user_meta( $userId, self::MIRROR_META, true );
+		if ( '' !== (string) $raw && false !== $raw && '1' !== (string) get_user_meta( $userId, self::UNTOUCHED_META, true ) ) {
+			update_user_meta( $userId, self::UNTOUCHED_META, '1' );
+		}
+	}
+
+	public function clearLegacyUntouched( int $userId ): void {
+		delete_user_meta( $userId, self::UNTOUCHED_META );
+	}
+
+	/** True when the user's legacy meta is still the original balance although the user already has batches. */
+	public function legacyUntouched( int $userId ): bool {
+		return '1' === (string) get_user_meta( $userId, self::UNTOUCHED_META, true );
+	}
+
 	/** Legacy balances must not be touched yet (not the legacy site, or their currency is unknown). */
 	public function legacyPaused(): bool {
 		return ! Plugin::is_legacy_site() || ! Settings::legacy_currency_known();
