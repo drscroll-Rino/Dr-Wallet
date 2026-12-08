@@ -1,14 +1,20 @@
 # Dr Wallet
 
 WordPress / WooCommerce wallet plugin that replaces the legacy wallet plugin. It reads and keeps writing the
-existing legacy wallet tables, so no history is lost, and adds a batch-based, two-currency (USD / EGP) balance.
+existing legacy wallet tables, so no history is lost, and adds a batch-based, multi-currency balance (USD / EGP by default;
+any list of 2-decimal currencies with the `custom_currencies` switch). It is built for any WooCommerce site: classic checkout
+and the Checkout block, any payment gateway (auto-detected kinds), multisite, HPOS or legacy order storage, any language.
+
+See `CHANGELOG.md` for every feature switch (all new features are off by default) and `CLAUDE.md` for the design rules.
+Build an installable zip (with the compiled Arabic `.mo`) with `python3 bin/build.py <output dir>`.
 
 **Status: Phase 5 (application bridge).** The `dr-wallet/v1` REST API for the DrSocial app exists as a DRAFT (`docs/api.md`) and is off by default.
 
 ## Requirements
 
 - PHP 7.4+, WordPress 6.4+, WooCommerce 8.0+ (HPOS compatible)
-- The legacy wallet tables (`{prefix}woo_wallet_transactions`) must exist; Dr Wallet never creates, alters or drops them.
+- The wallet history table is `{base_prefix}woo_wallet_transactions` (shared by a network, rows tagged with `blog_id`). On a site that
+  had the legacy wallet it is reused as is (never altered or dropped); on a site that never had it, Dr Wallet creates a compatible one.
 - The legacy wallet plugin must be **deactivated** before Dr Wallet runs: while it is active Dr Wallet shows an admin notice
   and does nothing, so balances are never double-processed.
 
@@ -310,12 +316,13 @@ The ledger logic is tested against an in-memory `BatchStore`; the `WpdbStore` an
 - `WpdbStore`, the DB transaction/locking behaviour and the WooCommerce checkout/gateway code are not covered by automated tests.
 - The `woo_wallet_transactions` columns are discovered at runtime (`SHOW COLUMNS`) and unknown columns are skipped; the legacy wallet's
   `transaction_meta` table is never written. Verify the history page of your legacy wallet version shows the new rows.
-- Checkout fee base excludes taxes (the negative fee is non-taxable); tax on a partially wallet-paid order is paid with the other gateway.
+- Checkout fee base excludes taxes, and the wallet fee carries no tax (WooCommerce would otherwise split a negative tax onto it); tax on a partially wallet-paid order is paid with the other gateway.
+- A refunded or cancelled top-up / cashback order keeps its wallet credit (an order note tells the admin to deduct it by hand if needed); the wallet gateway does not support WooCommerce refunds (refund a wallet-paid order by cancelling it, or credit the customer by hand).
 - A wallet spend can fail if the allocated batch changed between checkout and payment; the order is then put on hold with a note.
 - Cancel/refund returns the wallet part in the original batch currency as a new batch; WooCommerce partial refund objects are not handled yet.
 - No uninstall routine: data is kept on uninstall. No REST API yet.
 - Phase 2 admin screens, nonces, `wp_mail`, the My Account endpoint, the top-up order flow and the FOX reader are not covered by automated tests (they need WordPress/WooCommerce); the pure logic is.
-- A top-up order uses the chosen currency (USD/EGP) as the order currency; the store must accept that currency in its gateways (e.g. through FOX).
+- A top-up order uses the chosen wallet currency as the order currency; the store must accept that currency in its gateways (e.g. through FOX).
 - Phase 3: the My Account endpoints, cart fee, order creation / status hooks, CSV download and real MySQL row locking are not covered by automated tests (no WordPress/WooCommerce/MySQL here);
   the rules (hashing, rate limiter, validity, discount math, gift flow, redemption through the ledger with the in-memory store) are. The in-memory test store has no cross-store rollback.
 - Rate limiting uses transients (read-modify-write, not atomic): a burst can slip a few extra attempts through. With a persistent object cache the counters live there.

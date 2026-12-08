@@ -106,7 +106,7 @@ Unknown routes / wrong methods are answered by WordPress itself (`rest_no_route`
 ## 3. Read endpoints
 
 Amounts are decimal **strings**. `total`/`remaining` keep the stored precision (8 decimals); `display` is rounded half-up to 2.
-Datetimes are ISO 8601 UTC (`...Z`). Currencies are `USD` and `EGP` (always both present).
+Datetimes are ISO 8601 UTC (`...Z`). Currencies are the site's wallet currencies (`USD` and `EGP` by default, or the list set with `custom_currencies`); every wallet currency is always present.
 
 ### `GET /me/balance?user_id=5` - scope `balance:read`
 

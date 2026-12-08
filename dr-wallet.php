@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Dr Wallet
- * Description:       Batch-based multi-currency (USD/EGP) wallet for WooCommerce. Replaces the legacy wallet plugin and keeps its data.
+ * Description:       Batch-based multi-currency wallet for WooCommerce. Replaces the legacy wallet plugin and keeps its data.
  * Version:           0.1.0
  * Requires at least: 6.4
  * Requires PHP:      7.4

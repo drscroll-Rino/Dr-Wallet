@@ -2,6 +2,12 @@
 
 ## Unreleased - Feature switches
 
+- **Final pre-staging review fixes** (three reviewers over the whole plugin):
+  - Settings: saving or importing settings crashed (missing class import); the features panel now shows the real state of "Coupons on top-up" / "Gateway charge" on older sites; a rejected balance adjustment no longer pre-fills the Settings form; replacing a currency in one save works.
+  - Money: the wallet partial-payment fee no longer lowers the order tax; legacy balances use the shop's own currency (not a currency switcher's) and wait when it is unknown; a site without the old wallet gets a history table instead of failing every wallet movement; the withdrawal form works (it crashed after holding the amount) and takes cents only; a cross-currency wallet payment covers the full order instead of falling a few cents short; an order paid again after its wallet part was returned debits that part again; refunded top-up / cashback credit is flagged on the order.
+  - Codes and gifts: redeeming a gift-card code can no longer move an unrelated pending order to Processing (legacy order storage); payment-method discount rules keep their method on the pay-for-order page and update live in the Checkout block; a gift stuck in "issuing" can be retried; first-order conditions count paid orders, not only completed ones; trashed unpaid orders give their code use back.
+  - Translations: two Arabic strings broke the .po file (unescaped quotes); fixed, 79 unused entries removed, Arabic `.mo` shipped.
+
 - **Checkout block (WooCommerce Blocks) support**, checked against the WooCommerce 9.4.0 source. Every hook the classic checkout used now has its Store API counterpart:
   - **Money fix:** the wallet partial payment and discount codes were applied to a Checkout block cart but never written on the order (`woocommerce_checkout_create_order` / `woocommerce_checkout_order_processed` do not run there), so the wallet was not debited and a code use was not consumed. They now attach on `woocommerce_store_api_checkout_update_order_meta`, and the code is consumed on `woocommerce_store_api_checkout_order_processed` (a refused code stops the checkout with its message). The discount rules record attaches the same way.
   - A reused order (resumed order, Checkout block draft) no longer keeps a wallet allocation or a code the cart no longer has.
