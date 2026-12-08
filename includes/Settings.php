@@ -168,6 +168,10 @@ final class Settings {
 	 *
 	 * @return array<string,bool>
 	 */
+	public static function feature_map(): array {
+		return self::featureMap();
+	}
+
 	private static function featureMap(): array {
 		$stored = get_option( Features::OPTION, array() );
 		$map    = Features::all();
@@ -230,8 +234,21 @@ final class Settings {
 		if ( Currency::isSupported( $stored ) ) {
 			return $stored;
 		}
-		$store = function_exists( 'get_woocommerce_currency' ) ? strtoupper( (string) get_woocommerce_currency() ) : '';
+		$store = self::store_currency();
 		return Currency::isSupported( $store ) ? $store : Currency::base();
+	}
+
+	/**
+	 * The shop's own currency, read from the option and NOT through the `woocommerce_currency` filter (a currency
+	 * switcher returns the visitor's currency there).
+	 */
+	public static function store_currency(): string {
+		return strtoupper( (string) get_option( 'woocommerce_currency', '' ) );
+	}
+
+	/** The legacy balances' currency is known: saved by the admin, or the shop's own currency is a wallet currency. */
+	public static function legacy_currency_known(): bool {
+		return Currency::isSupported( strtoupper( (string) get_option( 'dr_wallet_legacy_currency', '' ) ) ) || Currency::isSupported( self::store_currency() );
 	}
 
 	public static function expiry_notice_hours(): int {

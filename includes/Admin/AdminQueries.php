@@ -64,9 +64,13 @@ class AdminQueries {
 	public function userTransactions( int $userId, int $limit = 20 ): array {
 		$db   = $this->db();
 		$cols = $db->get_col( 'SHOW COLUMNS FROM ' . Tables::legacy_transactions(), 0 );
-		$blog = Tables::legacyBlogClause( is_array( $cols ) ? array_map( 'strval', $cols ) : array() );
+		$cols = is_array( $cols ) ? array_map( 'strval', $cols ) : array();
+		if ( empty( $cols ) ) {
+			return array(); // No history table.
+		}
+		$blog = Tables::legacyBlogClause( $cols ) . ( in_array( 'deleted', $cols, true ) ? ' AND deleted = 0' : '' );
 		return (array) $db->get_results(
-			$db->prepare( 'SELECT * FROM ' . Tables::legacy_transactions() . ' WHERE user_id = %d AND deleted = 0' . $blog . ' ORDER BY transaction_id DESC LIMIT %d', $userId, $limit ),
+			$db->prepare( 'SELECT * FROM ' . Tables::legacy_transactions() . ' WHERE user_id = %d' . $blog . ' ORDER BY transaction_id DESC LIMIT %d', $userId, $limit ),
 			ARRAY_A
 		);
 	}

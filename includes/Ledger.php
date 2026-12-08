@@ -312,6 +312,9 @@ class Ledger {
 		$days = isset( $opts['expiry_days'] ) ? (int) $opts['expiry_days'] : (int) $this->option( 'dr_wallet_refund_expiry_days', 0 );
 		$now  = $this->now();
 		$key  = sprintf( 'order:%d:refund:%s:%s', $orderId, $amount->toPlainString(), $currency );
+		if ( ! empty( $opts['attempt'] ) ) {
+			$key .= ':a' . (int) $opts['attempt']; // A later pay -> return cycle of the same order (see Checkout).
+		}
 		$p    = $this->creditParams(
 			$userId,
 			$currency,
@@ -802,6 +805,9 @@ class Ledger {
 	 * migrate the mirror value that this plugin itself wrote.
 	 */
 	private function migrateLegacyInTx( int $userId, string $now ): bool {
+		if ( method_exists( $this->store, 'legacyPaused' ) && $this->store->legacyPaused() ) {
+			return false; // No marker either: the balance is moved once its currency is known.
+		}
 		$key = Migration::key( $userId );
 		if ( null !== $this->store->findOperation( $key ) ) {
 			return false;

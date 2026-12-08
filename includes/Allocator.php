@@ -95,7 +95,19 @@ final class Allocator {
 				$orderAmount = $debit;
 			} else {
 				// Coverage is truncated (never rounded up): it can never be worth more than the debit.
+				$debit       = $debit->floor2();
 				$orderAmount = $this->converter->convert( $debit, $currency, $orderCurrency, true );
+				// Rounding can leave the coverage a few cents short of the need although the batch could pay it: take one
+				// more cent from the batch (when it has it) and cover exactly the need. The customer never gets more
+				// than the cent's worth, and the shop never gets less than the order amount.
+				$oneCent = Money::fromDecimalString( '0.01' );
+				if ( $orderAmount->compare( $cap ) < 0 && $debit->add( $oneCent )->compare( $remaining ) <= 0 ) {
+					$more = $this->converter->convert( $debit->add( $oneCent ), $currency, $orderCurrency, true );
+					if ( $more->compare( $orderAmount ) > 0 ) {
+						$debit       = $debit->add( $oneCent );
+						$orderAmount = Money::min( $more, $cap );
+					}
+				}
 			}
 			if ( ! $debit->isPositive() ) {
 				continue;

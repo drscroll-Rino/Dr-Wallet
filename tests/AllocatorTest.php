@@ -173,6 +173,21 @@ class AllocatorTest extends TestCase {
 		$this->assertSame( '50.00', $b->total()->toDecimalString( 2 ) );
 	}
 
+	public function test_cross_currency_batch_covers_the_whole_order_when_it_can() {
+		// 89.74 EGP at 50 = 1.7948 USD: 1.79 USD would cover only 89.50, so one more cent is taken and the need is met.
+		$a = $this->alloc( array( $this->batch( 1, 'USD', '10' ) ), 'EGP', '89.74' );
+		$this->assertSame( '1.80', $a->lines()[0]['batch_amount']->toDecimalString( 2 ) );
+		$this->assertSame( '89.74', $a->total()->toDecimalString( 2 ) );
+		// Brute force: every total up to 20.00 at four rates is covered in full by a large enough batch, never more.
+		foreach ( array( '50', '48.37', '0.27', '3.75' ) as $rate ) {
+			for ( $c = 1; $c <= 2000; $c += 7 ) {
+				$total = number_format( $c / 100, 2, '.', '' );
+				$b     = $this->alloc( array( $this->batch( 1, 'USD', '100000' ) ), 'EGP', $total, null, new Converter( $this->m( $rate ) ) );
+				$this->assertSame( $total, $b->total()->toDecimalString( 2 ), "rate $rate total $total" );
+			}
+		}
+	}
+
 	public function test_cross_currency_rounding_never_over_covers_order() {
 		// Rate 3: order 1.00 USD needs 3.00 EGP; batch 2.00 EGP is worth 0.6666 USD -> coverage truncated to 0.66
 		// (rounding up to 0.67 would cover more than the batch is worth).

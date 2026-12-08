@@ -43,6 +43,7 @@ final class Plugin {
 		}
 
 		Installer::maybe_upgrade();
+		add_action( 'admin_notices', array( __CLASS__, 'notice_legacy_currency' ) );
 
 		add_filter( 'woocommerce_payment_gateways', array( __CLASS__, 'register_gateway' ) );
 		add_action( Expiry::HOOK, array( __CLASS__, 'run_expiry' ) );
@@ -170,7 +171,7 @@ final class Plugin {
 	}
 
 	public static function schedule_migration(): void {
-		if ( ! self::is_legacy_site() ) {
+		if ( ! self::is_legacy_site() || ! Settings::legacy_currency_known() ) {
 			return;
 		}
 		if ( '1' === (string) get_option( self::MIGRATION_DONE, '' ) || wp_next_scheduled( self::MIGRATION_HOOK ) ) {
@@ -185,7 +186,7 @@ final class Plugin {
 	 * most Migration::MAX_ATTEMPTS times, then skipped (and logged), so the job always finishes and marks itself done.
 	 */
 	public static function run_migration_batch(): void {
-		if ( ! self::is_legacy_site() ) {
+		if ( ! self::is_legacy_site() || ! Settings::legacy_currency_known() ) {
 			return;
 		}
 		$failures = get_option( self::MIGRATION_FAILURES, array() );
@@ -261,6 +262,14 @@ final class Plugin {
 			return;
 		}
 		echo '<div class="notice notice-error"><p>' . esc_html__( 'Dr Wallet is disabled because the legacy wallet plugin is still active. Deactivate it (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances.', 'dr-wallet' ) . '</p></div>';
+	}
+
+	/** The old balances wait until their currency is known (the shop currency is not a wallet currency). */
+	public static function notice_legacy_currency(): void {
+		if ( ! current_user_can( 'manage_woocommerce' ) || ! self::is_legacy_site() || Settings::legacy_currency_known() || '1' === (string) get_option( self::MIGRATION_DONE, '' ) ) {
+			return;
+		}
+		echo '<div class="notice notice-warning"><p>' . esc_html__( 'Dr Wallet: old wallet balances are not moved yet because their currency is unknown (the shop currency is not a wallet currency). Choose "Legacy balance currency" in Dr Wallet > Settings.', 'dr-wallet' ) . '</p></div>';
 	}
 
 	public static function notice_woocommerce(): void {

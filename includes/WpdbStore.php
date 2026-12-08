@@ -155,8 +155,8 @@ class WpdbStore implements BatchStore {
 
 	public function insertTransaction( array $data ): int {
 		$cols = $this->legacy_columns();
-		if ( ! in_array( 'category', $cols, true ) && in_array( 'type', $cols, true ) ) {
-			$data['type'] = $data['category']; // Older legacy schema names it `type`.
+		if ( in_array( 'type', $cols, true ) && isset( $data['category'] ) ) {
+			$data['type'] = $data['category']; // Older legacy schema names it `type` (the table created here has both).
 		}
 		$data['blog_id'] = get_current_blog_id();
 		$data['deleted'] = 0;
@@ -216,8 +216,13 @@ class WpdbStore implements BatchStore {
 		}
 	}
 
+	/** Legacy balances must not be touched yet (not the legacy site, or their currency is unknown). */
+	public function legacyPaused(): bool {
+		return ! Plugin::is_legacy_site() || ! Settings::legacy_currency_known();
+	}
+
 	public function setMirror( int $userId, string $value ): void {
-		if ( ! Plugin::is_legacy_site() ) {
+		if ( $this->legacyPaused() ) {
 			return; // Multisite: the legacy balance meta is network-wide; only the legacy site writes it.
 		}
 		update_user_meta( $userId, self::MIRROR_META, $value );
@@ -225,7 +230,7 @@ class WpdbStore implements BatchStore {
 	}
 
 	public function getMirror( int $userId ): ?string {
-		if ( ! Plugin::is_legacy_site() ) {
+		if ( $this->legacyPaused() ) {
 			return null; // Multisite: the network-wide legacy balance belongs to the legacy site only (never migrated twice).
 		}
 		$v = get_user_meta( $userId, self::MIRROR_META, true );
@@ -241,7 +246,7 @@ class WpdbStore implements BatchStore {
 	}
 
 	public function usersWithLegacyBalance(): array {
-		if ( ! Plugin::is_legacy_site() ) {
+		if ( $this->legacyPaused() ) {
 			return array(); // See getMirror().
 		}
 		$db   = $this->db();

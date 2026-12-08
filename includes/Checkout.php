@@ -18,7 +18,9 @@ class Checkout {
 	const META_ALLOC    = '_dr_wallet_allocation';
 	const META_SPENT    = '_dr_wallet_spent';
 	const META_REVERSED = '_dr_wallet_reversed';
+	const META_ATTEMPT  = '_dr_wallet_spend_attempt'; // Bumped after the wallet part was returned: the next payment debits again.
 	const FIELD         = 'dr_wallet_use';
+	const FEE_ID        = 'dr-wallet-balance';
 
 	/** @var Ledger */
 	private $ledger;
@@ -35,6 +37,7 @@ class Checkout {
 		add_action( 'wp_footer', array( $this, 'print_js' ) );
 		add_action( 'woocommerce_checkout_update_order_review', array( $this, 'capture_choice' ) );
 		add_action( 'woocommerce_cart_calculate_fees', array( $this, 'apply_fee' ), 20 );
+		add_filter( 'woocommerce_cart_totals_get_fees_from_cart_taxes', array( $this, 'untax_wallet_fee' ), 10, 2 );
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'attach_allocation' ), 10, 1 );
 		// Checkout block (Store API): same allocation on the order, the toggle as a cart extension.
 		add_action( 'woocommerce_store_api_checkout_update_order_meta', array( $this, 'attach_allocation' ), 10, 1 );
@@ -48,6 +51,9 @@ class Checkout {
 			add_action( 'woocommerce_order_status_' . $status, array( $this, 'reverse_for_order' ), 10, 1 );
 		}
 		add_action( 'woocommerce_order_status_completed', array( $this, 'award_cashback' ), 20, 1 );
+		foreach ( array( 'refunded', 'cancelled' ) as $status ) {
+			add_action( 'woocommerce_order_status_' . $status, array( $this, 'note_kept_credit' ), 30, 1 );
+		}
 	}
 
 	/* ---------------- cart / checkout ---------------- */
@@ -154,8 +160,27 @@ class Checkout {
 		if ( $alloc->isEmpty() || ! $alloc->total()->isPositive() ) {
 			return;
 		}
-		$cart->add_fee( __( 'Wallet balance', 'dr-wallet' ), -1 * (float) $alloc->total()->toDecimalString( 2 ), false );
+		// Own fee id, so its tax can be removed below: WooCommerce splits a tax onto every negative fee (a discount), but
+		// paying with the wallet is a payment, not a discount, and must not lower the tax due.
+		$cart->fees_api()->add_fee(
+			array(
+				'id'      => self::FEE_ID,
+				'name'    => __( 'Wallet balance', 'dr-wallet' ),
+				'amount'  => -1 * (float) $alloc->total()->toDecimalString( 2 ),
+				'taxable' => false,
+			)
+		);
 		WC()->session->set( self::SESSION_ALLOC, $alloc->toArray() );
+	}
+
+	/**
+	 * `woocommerce_cart_totals_get_fees_from_cart_taxes` (WC_Cart_Totals::get_fees_from_cart): no tax on the wallet fee.
+	 *
+	 * @param array  $taxes Taxes WooCommerce computed for the fee.
+	 * @param object $fee   Fee wrapper (->object is the fee as added).
+	 */
+	public function untax_wallet_fee( $taxes, $fee = null ) {
+		return ( is_object( $fee ) && isset( $fee->object->id ) && self::FEE_ID === $fee->object->id ) ? array() : $taxes;
 	}
 
 	/**
@@ -305,11 +330,7 @@ class Checkout {
 			return;
 		}
 		if ( 'yes' === $order->get_meta( self::META_SPENT ) ) {
-			if ( 'yes' === $order->get_meta( self::META_REVERSED ) ) {
-				// Re-opened after the wallet part was returned: the key order:{id}:spend is used, so it cannot be re-debited automatically.
-				$order->add_order_note( __( 'Wallet amount of this order was already returned to the customer. Deduct it manually before shipping.', 'dr-wallet' ) );
-			}
-			return;
+			return; // Already debited for this payment attempt.
 		}
 		try {
 			$this->spend_now( $order );
@@ -335,7 +356,8 @@ class Checkout {
 		if ( ! is_array( $alloc ) ) {
 			throw new InvalidOperation( 'Order has no wallet allocation.' );
 		}
-		$this->ledger->spendForOrder( $order, $alloc );
+		$attempt = (int) $order->get_meta( self::META_ATTEMPT );
+		$this->ledger->spendForOrder( $order, $alloc, $attempt > 0 ? array( 'idempotency_key' => 'order:' . (int) $order->get_id() . ':spend:a' . $attempt ) : array() );
 		$order->update_meta_data( self::META_SPENT, 'yes' );
 		$order->save();
 	}
@@ -356,16 +378,49 @@ class Checkout {
 				$c                 = $line['currency'];
 				$perCurrency[ $c ] = isset( $perCurrency[ $c ] ) ? $perCurrency[ $c ]->add( $line['batch_amount'] ) : $line['batch_amount'];
 			}
+			$attempt = (int) $order->get_meta( self::META_ATTEMPT );
 			foreach ( $perCurrency as $currency => $amount ) {
-				$this->ledger->refundToWallet( $order, $amount, $currency );
+				$this->ledger->refundToWallet( $order, $amount, $currency, $attempt > 0 ? array( 'attempt' => $attempt ) : array() );
 			}
-			$order->update_meta_data( self::META_REVERSED, 'yes' );
+			// Returned: if the order is paid again later (failed -> processing), the next payment debits the wallet part
+			// again under a new key, instead of the order going out with that part unpaid.
+			$order->update_meta_data( self::META_ATTEMPT, $attempt + 1 );
+			$order->delete_meta_data( self::META_SPENT );
+			$order->delete_meta_data( self::META_REVERSED );
 			$order->save();
 			$order->add_order_note( __( 'Wallet balance returned to the customer.', 'dr-wallet' ) );
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: reversal failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 			$order->add_order_note( __( 'Wallet refund could NOT be issued automatically (refunds disabled or error). Credit it manually.', 'dr-wallet' ) );
 		}
+	}
+
+	/**
+	 * A refunded / cancelled order whose top-up credit or cashback was already given: the credit is NOT taken back
+	 * automatically (it may be spent already). The admin is told, once, so it can be deducted by hand if needed.
+	 */
+	public function note_kept_credit( $orderId ): void {
+		$order = wc_get_order( (int) $orderId );
+		if ( ! $order || 'yes' === $order->get_meta( '_dr_wallet_kept_credit_noted' ) ) {
+			return;
+		}
+		$notes = array();
+		if ( 'yes' === $order->get_meta( '_dr_wallet_topup_credited' ) ) {
+			$notes[] = __( 'This top-up order was refunded or cancelled after the wallet was credited. The credit stays in the customer wallet: deduct it in Dr Wallet > Customers if needed.', 'dr-wallet' );
+		}
+		$cb = (string) $order->get_meta( '_dr_wallet_cashback_amount' );
+		if ( '' !== $cb ) {
+			/* translators: %s: cashback amount and currency. */
+			$notes[] = sprintf( __( 'Cashback of %s was given for this order and stays in the customer wallet: deduct it in Dr Wallet > Customers if needed.', 'dr-wallet' ), $cb );
+		}
+		if ( empty( $notes ) ) {
+			return;
+		}
+		foreach ( $notes as $n ) {
+			$order->add_order_note( $n );
+		}
+		$order->update_meta_data( '_dr_wallet_kept_credit_noted', 'yes' );
+		$order->save();
 	}
 
 	/**
@@ -410,6 +465,8 @@ class Checkout {
 		}
 		try {
 			$this->ledger->cashback( $order, $amount, $currency, $cfg['expiry_days'] );
+			$order->update_meta_data( '_dr_wallet_cashback_amount', $amount->toDecimalString( 2 ) . ' ' . $currency );
+			$order->save();
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: cashback failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 		}

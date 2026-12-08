@@ -156,8 +156,10 @@ final class SettingsValidator {
 		}
 		$legacy = strtoupper( self::str( $in, 'legacy_currency', 'USD' ) );
 		if ( ! in_array( $legacy, $codes, true ) ) {
-			$err['legacy_currency'] = 'Legacy currency must be USD or EGP.';
-			$legacy                 = (string) reset( $codes );
+			if ( ! in_array( $legacy, Currency::all(), true ) ) { // A currency removed in this same save just follows the new base.
+				$err['legacy_currency'] = 'Legacy currency must be USD or EGP.';
+			}
+			$legacy = (string) reset( $codes );
 		}
 		$v['dr_wallet_legacy_currency'] = $legacy;
 
@@ -361,7 +363,9 @@ final class SettingsValidator {
 		}
 		$cur = strtoupper( self::str( $in, $p . '_currency', 'USD' ) );
 		if ( ! in_array( $cur, $codes, true ) ) {
-			$err[ $p . '_currency' ] = 'Currency must be USD or EGP.';
+			if ( ! in_array( $cur, Currency::all(), true ) ) { // A currency removed in this same save just follows the new base.
+				$err[ $p . '_currency' ] = 'Currency must be USD or EGP.';
+			}
 			$cur                     = (string) reset( $codes );
 		}
 		$v[ 'dr_wallet_' . $p . '_currency' ] = $cur;

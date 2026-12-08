@@ -20,6 +20,7 @@ use DrWallet\Plugin;
 use DrWallet\Rules\RuleTypes;
 use DrWallet\Scope;
 use DrWallet\Settings;
+use DrWallet\Tables;
 use DrWallet\ActionSettings;
 use DrWallet\GatewayKinds;
 use DrWallet\Gateways;
@@ -222,6 +223,7 @@ class Admin {
 			'The fixed gateway charge must be 0 or more.'            => __( 'The fixed gateway charge must be 0 or more.', 'dr-wallet' ),
 			'A feature switch must be 0 or 1.'                       => __( 'A feature switch must be 0 or 1.', 'dr-wallet' ),
 			'Phone digits must be a whole number from 6 to 15.'      => __( 'Phone digits must be a whole number from 6 to 15.', 'dr-wallet' ),
+			'Invalid withdrawal mode.'                               => __( 'Invalid withdrawal mode.', 'dr-wallet' ),
 			'The amount must be 0 or more.'                          => __( 'The amount must be 0 or more.', 'dr-wallet' ),
 			'An enabled action needs an amount greater than 0.'      => __( 'An enabled action needs an amount greater than 0.', 'dr-wallet' ),
 			'Enter valid product or category IDs, or leave the scope empty.' => __( 'Choose valid categories or products, or set the scope to any product.', 'dr-wallet' ),
@@ -629,7 +631,7 @@ class Admin {
 	}
 
 	private function adjust_form( int $uid ): void {
-		$f   = $this->take( 'form' );
+		$f   = $this->take( 'adjform' ); // Its own key: a rejected adjust must never pre-fill the Settings form.
 		$old = isset( $f['input'] ) && is_array( $f['input'] ) ? $f['input'] : array();
 		$err = isset( $f['errors'] ) && is_array( $f['errors'] ) ? $f['errors'] : array();
 		$v   = function ( $k, $d = '' ) use ( $old ) {
@@ -764,7 +766,7 @@ class Admin {
 	public function settings_form_state(): array {
 		$form = $this->settings_form_fields();
 		$form['features'] = array();
-		foreach ( Features::all() as $k => $on ) {
+		foreach ( Settings::feature_map() as $k => $on ) {
 			$form['features'][ $k ] = $on ? '1' : '0';
 		}
 		foreach ( array( 'signup', 'review', 'visit', 'referral' ) as $a ) {
@@ -786,7 +788,7 @@ class Admin {
 	}
 
 	private function tab_settings(): void {
-		$f   = $this->take( 'form' );
+		$f   = $this->take( 'setform' );
 		$old = isset( $f['input'] ) && is_array( $f['input'] ) ? $f['input'] : null;
 		$err = isset( $f['errors'] ) && is_array( $f['errors'] ) ? $f['errors'] : array();
 		$e   = function ( $k ) use ( $err ) {
@@ -803,7 +805,7 @@ class Admin {
 		$v = function ( $k ) use ( $old, $cur ) {
 			return null !== $old && isset( $old[ $k ] ) && is_scalar( $old[ $k ] ) ? (string) $old[ $k ] : $cur[ $k ];
 		};
-		$feat = Features::all();
+		$feat = Settings::feature_map(); // With the legacy fallback of the two top-up switches (what runs today).
 		if ( null !== $old ) {
 			foreach ( array_keys( $feat ) as $k ) {
 				$feat[ $k ] = isset( $old['features'][ $k ] ) && '1' === (string) $old['features'][ $k ];
@@ -1140,7 +1142,7 @@ class Admin {
 		$parsed = AdjustForm::parse( is_array( $in ) ? $in : array(), $ledger->now(), wp_timezone_string(), array( $this, 'resolveUser' ) );
 		$uidArg = isset( $in['user'] ) ? array( 'user_q' => (string) $in['user'] ) : array();
 		if ( null === $parsed['data'] ) {
-			set_transient( 'dr_wallet_form_' . get_current_user_id(), array( 'input' => $in, 'errors' => $parsed['errors'] ), 300 );
+			set_transient( 'dr_wallet_adjform_' . get_current_user_id(), array( 'input' => $in, 'errors' => $parsed['errors'] ), 300 );
 			$this->flash( 'error', __( 'Please fix the highlighted fields.', 'dr-wallet' ) );
 			$this->redirect( 'customers', $uidArg );
 		}
@@ -1181,7 +1183,7 @@ class Admin {
 				);
 			}
 		} catch ( InsufficientBalance $ex ) {
-			set_transient( 'dr_wallet_form_' . $actor, array( 'input' => $in, 'errors' => array() ), 300 );
+			set_transient( 'dr_wallet_adjform_' . $actor, array( 'input' => $in, 'errors' => array() ), 300 );
 			$this->flash( 'error', __( 'Insufficient balance (matching the chosen scope). Nothing was changed.', 'dr-wallet' ) );
 			$this->redirect( 'customers', $uidArg );
 		} catch ( NotAuthorized $ex ) {
@@ -1254,7 +1256,7 @@ class Admin {
 	private function save_settings( array $in, string $okMessage ): void {
 		$res = SettingsValidator::validate( $in, array( $this, 'resolveUser' ), array_keys( $this->gateway_list() ), $this->currencies_in_use() );
 		if ( ! empty( $res['errors'] ) ) {
-			set_transient( 'dr_wallet_form_' . get_current_user_id(), array( 'input' => $in, 'errors' => $res['errors'] ), 300 );
+			set_transient( 'dr_wallet_setform_' . get_current_user_id(), array( 'input' => $in, 'errors' => $res['errors'] ), 300 );
 			$this->flash( 'error', __( 'Settings were NOT saved. Please fix the highlighted fields.', 'dr-wallet' ) );
 			foreach ( $res['errors'] as $k => $msg ) {
 				if ( 0 === strpos( (string) $k, 'features_' ) ) { // The switches panel has no place for a message: say it here.

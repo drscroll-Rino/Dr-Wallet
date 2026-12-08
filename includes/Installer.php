@@ -10,7 +10,7 @@ namespace DrWallet;
 
 final class Installer {
 
-	const DB_VERSION        = '6';
+	const DB_VERSION        = '7';
 	const DB_VERSION_OPTION = 'dr_wallet_db_version';
 
 	/** Sites handled at once on network activation; the rest install themselves on their first page load. */
@@ -123,6 +123,41 @@ final class Installer {
 		if ( ! wp_next_scheduled( Expiry::HOOK ) ) {
 			wp_schedule_event( time() + 300, 'hourly', Expiry::HOOK );
 		}
+	}
+
+	/**
+	 * Wallet history table (`{base_prefix}woo_wallet_transactions`). A site that never had the old wallet plugin has none,
+	 * and every wallet movement writes a row there: create a compatible one. An existing table is never altered.
+	 */
+	public static function ensure_legacy_table( string $charset ): void {
+		global $wpdb;
+		$t = Tables::legacy_transactions();
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $t ) ) ) === $t ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			return;
+		}
+		dbDelta(
+			"CREATE TABLE {$t} (
+  transaction_id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  blog_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 1,
+  user_id BIGINT(20) UNSIGNED NOT NULL,
+  type VARCHAR(200) NOT NULL DEFAULT '',
+  category VARCHAR(200) NOT NULL DEFAULT '',
+  mode VARCHAR(100) NULL,
+  amount DECIMAL(16,8) NOT NULL DEFAULT 0,
+  balance DECIMAL(16,8) NOT NULL DEFAULT 0,
+  currency CHAR(3) NOT NULL DEFAULT '',
+  original_amount DECIMAL(16,8) NULL,
+  original_currency CHAR(3) NULL,
+  original_rate DECIMAL(20,8) NULL,
+  details LONGTEXT NULL,
+  created_by BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
+  deleted TINYINT(1) NOT NULL DEFAULT 0,
+  date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY  (transaction_id),
+  KEY user_id (user_id),
+  KEY blog_id (blog_id)
+) {$charset};"
+		);
 	}
 
 	public static function create_tables(): void {
@@ -297,6 +332,7 @@ final class Installer {
 		foreach ( $sql as $statement ) {
 			dbDelta( $statement );
 		}
+		self::ensure_legacy_table( $charset );
 		update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
 	}
 }

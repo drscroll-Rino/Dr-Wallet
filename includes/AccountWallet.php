@@ -42,7 +42,8 @@ final class AccountWallet {
 		add_filter( 'query_vars', array( $this, 'query_vars' ), 0 );
 		add_filter( 'woocommerce_account_menu_items', array( $this, 'menu_item' ) );
 		add_action( 'woocommerce_account_' . self::ENDPOINT . '_endpoint', array( $this, 'render' ) );
-		add_action( 'admin_post_' . self::ACTION, array( $this, 'handle_withdraw' ) );
+		// Handled on the front end (template_redirect): wc_add_notice() is not loaded on admin-post.php.
+		add_action( 'template_redirect', array( $this, 'maybe_handle_withdraw' ) );
 	}
 
 	public function add_endpoint(): void {
@@ -137,7 +138,7 @@ final class AccountWallet {
 			return;
 		}
 		$min = Settings::withdraw_min();
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="dr-wallet-withdraw">';
+		echo '<form method="post" action="' . esc_url( wc_get_account_endpoint_url( self::ENDPOINT ) ) . '" class="dr-wallet-withdraw">';
 		wp_nonce_field( self::ACTION, self::NONCE );
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '" />';
 		echo '<input type="hidden" name="token" value="' . esc_attr( wp_generate_uuid4() ) . '" />';
@@ -188,6 +189,12 @@ final class AccountWallet {
 		echo '</tbody></table>';
 	}
 
+	public function maybe_handle_withdraw(): void {
+		if ( 'POST' === ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) && isset( $_POST['action'] ) && self::ACTION === $_POST['action'] ) { // phpcs:ignore WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput -- nonce checked in handle_withdraw().
+			$this->handle_withdraw();
+		}
+	}
+
 	/** Form handler: logged-in customers only, nonce, gate, then one held withdrawal per token. */
 	public function handle_withdraw(): void {
 		$back = wc_get_account_endpoint_url( self::ENDPOINT );
@@ -212,6 +219,9 @@ final class AccountWallet {
 			exit;
 		}
 		try {
+			if ( ! preg_match( '/^\d{1,10}(\.\d{1,2})?$/D', $amountRaw ) ) { // Cents only.
+				throw new \InvalidArgumentException( 'amount' );
+			}
 			$amount = Money::fromDecimalString( $amountRaw );
 		} catch ( \InvalidArgumentException $e ) {
 			wc_add_notice( __( 'Enter a valid amount.', 'dr-wallet' ), 'error' );

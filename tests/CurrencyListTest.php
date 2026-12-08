@@ -209,6 +209,15 @@ class CurrencyListTest extends TestCase {
 		$this->assertSame( 'SAR', $r['values']['dr_wallet_act_signup_currency'] );
 	}
 
+	public function test_replacing_a_currency_in_one_save_moves_the_selects_to_the_new_base() {
+		$r = $this->validate( array( 'currencies' => 'SAR', 'legacy_currency' => 'USD', 'act_signup_currency' => 'USD' ) );
+		$this->assertArrayNotHasKey( 'legacy_currency', $r['errors'] );
+		$this->assertArrayNotHasKey( 'act_signup_currency', $r['errors'] );
+		$this->assertSame( 'SAR', $r['values']['dr_wallet_legacy_currency'] );
+		$this->assertSame( 'SAR', $r['values']['dr_wallet_act_signup_currency'] );
+		$this->assertArrayHasKey( 'legacy_currency', $this->validate( array( 'currencies' => 'SAR', 'legacy_currency' => 'XYZ' ) )['errors'] );
+	}
+
 	public function test_switch_off_never_writes_the_list() {
 		$in = array( 'topup_max' => '5000', 'topup_min' => '2', 'rate_source' => 'manual', 'usd_egp_rate' => '48', 'currencies' => 'SAR' );
 		$r  = SettingsValidator::validate( $in, function () {
