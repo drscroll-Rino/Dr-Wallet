@@ -153,6 +153,16 @@ final class GiftPolicy {
 		return $confirmed ? null : 'not_confirmed';
 	}
 
+	/**
+	 * Email-only sending, re-checked at checkout: a "send" gift line added before the switch was turned on has no
+	 * confirmation (it may even point to a phone-resolved account). Such lines must be added again.
+	 *
+	 * @param mixed $gift A cart line's gift choice.
+	 */
+	public static function lacksEmailConfirmation( $gift ): bool {
+		return self::isGift( $gift ) && BuyAsGift::MODE_SEND === $gift['mode'] && empty( $gift['confirmed_at'] );
+	}
+
 	public static function validEmail( string $email ): bool {
 		return '' !== $email && strlen( $email ) <= 254 && false !== filter_var( $email, FILTER_VALIDATE_EMAIL );
 	}

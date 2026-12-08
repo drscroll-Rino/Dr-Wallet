@@ -351,7 +351,11 @@ final class BuyAsGift {
 					$throttle->recordFailure( $bucket, 0 );
 				}
 				// One answer for every refusal: unknown, ambiguous, yourself, badly typed or too many tries.
-				$fail( __( 'We could not use that email or phone number for the gift. Check it, or choose to see the code yourself.', 'dr-wallet' ) );
+				$fail(
+					self::emailOnly()
+						? __( 'We could not use that email address for the gift. Check it, or choose to see the code yourself.', 'dr-wallet' )
+						: __( 'We could not use that email or phone number for the gift. Check it, or choose to see the code yourself.', 'dr-wallet' )
+				);
 			}
 			$choice = array( 'mode' => $mode ) + $found + array( 'to_label' => GiftPolicy::recipientLabel( $to ) );
 			if ( self::emailOnly() ) {
@@ -455,6 +459,23 @@ final class BuyAsGift {
 		return $items;
 	}
 
+	/** Email-only is on and a "send" gift line in the cart was added without the confirmation (before the switch). */
+	private static function cartLacksEmailConfirmation(): bool {
+		if ( ! self::emailOnly() || ! function_exists( 'WC' ) || ! WC()->cart ) {
+			return false;
+		}
+		foreach ( WC()->cart->get_cart() as $item ) {
+			if ( isset( $item[ self::CART_KEY ] ) && GiftPolicy::lacksEmailConfirmation( $item[ self::CART_KEY ] ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static function reconfirmMessage(): string {
+		return __( 'A gift in your cart must be added again: remove it, then send it to an email address and confirm the warning.', 'dr-wallet' );
+	}
+
 	private static function cartHasGift(): bool {
 		foreach ( self::cartItems() as $item ) {
 			if ( $item['gift'] ) {
@@ -502,6 +523,9 @@ final class BuyAsGift {
 		if ( ! empty( GiftPolicy::overLimit( self::cartItems() ) ) ) {
 			$errors->add( 'dr_wallet_gift_qty', self::capMessage() );
 		}
+		if ( self::cartLacksEmailConfirmation() ) {
+			$errors->add( 'dr_wallet_gift_confirm', self::reconfirmMessage() );
+		}
 		$method = is_array( $data ) && isset( $data['payment_method'] ) ? (string) $data['payment_method'] : '';
 		if ( '' !== $method && ! self::payLater() && self::cartHasGift() && in_array( $method, self::unpaidGateways(), true ) ) {
 			$errors->add( 'dr_wallet_gift_gateway', __( 'A gift must be paid online. Choose another payment method.', 'dr-wallet' ) );
@@ -524,6 +548,9 @@ final class BuyAsGift {
 			return;
 		}
 		foreach ( $lines as $line ) {
+			if ( self::emailOnly() && GiftPolicy::lacksEmailConfirmation( $line['gift'] ) ) {
+				throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'dr_wallet_gift_confirm', esc_html( self::reconfirmMessage() ), 400 );
+			}
 			if ( ! GiftPolicy::qtyAllowed( (int) $line['qty'] ) ) {
 				throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'dr_wallet_gift_qty', esc_html( self::capMessage() ), 400 );
 			}
@@ -758,10 +785,13 @@ final class BuyAsGift {
 
 	/** Admin order screen, under each gift line: who it goes to (the account, when there is one). */
 	public function admin_item_details( $itemId, $item ): void {
-		if ( ! ( self::payLater() || self::emailOnly() ) || ! is_object( $item ) || ! method_exists( $item, 'get_meta' ) ) {
+		if ( ! is_object( $item ) || ! method_exists( $item, 'get_meta' ) ) {
 			return;
 		}
 		$gift = $item->get_meta( self::ITEM_META, true );
+		if ( ! ( self::payLater() || self::emailOnly() || ( is_array( $gift ) && ! empty( $gift['confirmed_at'] ) ) ) ) {
+			return; // The buyer's confirmation stays visible even after the switches are turned off.
+		}
 		if ( ! GiftPolicy::isGift( $gift ) || self::MODE_SEND !== $gift['mode'] ) {
 			return;
 		}

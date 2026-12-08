@@ -2793,3 +2793,9 @@ msgstr ""
 #, php-format
 msgid "buyer confirmed the email address and the no-refund warning on %s UTC"
 msgstr ""
+
+msgid "We could not use that email address for the gift. Check it, or choose to see the code yourself."
+msgstr ""
+
+msgid "A gift in your cart must be added again: remove it, then send it to an email address and confirm the warning."
+msgstr ""

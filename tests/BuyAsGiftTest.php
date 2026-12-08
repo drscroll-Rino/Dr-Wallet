@@ -160,6 +160,13 @@ class BuyAsGiftTest extends TestCase {
 		$this->assertNull( GiftPolicy::emailOnlyRefusal( ' friend@example.com ', true ) );
 	}
 
+	public function test_send_lines_without_confirmation_must_be_added_again() {
+		$this->assertTrue( GiftPolicy::lacksEmailConfirmation( array( 'mode' => 'send', 'to_user' => 5 ) ) );
+		$this->assertFalse( GiftPolicy::lacksEmailConfirmation( array( 'mode' => 'send', 'to_email' => 'a@b.co', 'confirmed_at' => '2026-12-08 10:00:00' ) ) );
+		$this->assertFalse( GiftPolicy::lacksEmailConfirmation( array( 'mode' => 'show' ) ) ); // Nothing is sent: no warning needed.
+		$this->assertFalse( GiftPolicy::lacksEmailConfirmation( null ) );
+	}
+
 	public function test_recipient_label_is_one_short_line() {
 		$this->assertSame( 'a@b.co', GiftPolicy::recipientLabel( "  a@b.co \n" ) );
 		$this->assertSame( '010 1234 5678', GiftPolicy::recipientLabel( "010\t1234   5678" ) );
