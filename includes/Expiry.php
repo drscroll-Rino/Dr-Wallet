@@ -105,7 +105,7 @@ class Expiry {
 			return 0;
 		}
 		$sent = 0;
-		foreach ( $this->store->batchesToNotify( $now, $until, 500 ) as $b ) {
+		foreach ( $this->store->batchesToNotify( $now, $until, 500, $source ) as $b ) {
 			if ( ( null !== $source && $source !== $b['source'] ) || ! empty( $b['expiry_notified_at'] ) || ! self::inNoticeWindow( $b['expires_at'], $now, $hours ) ) {
 				continue;
 			}

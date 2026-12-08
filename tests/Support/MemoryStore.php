@@ -162,9 +162,12 @@ class MemoryStore implements BatchStore {
 		return array_slice( $out, 0, $limit );
 	}
 
-	public function batchesToNotify( string $now, string $until, int $limit ): array {
+	public function batchesToNotify( string $now, string $until, int $limit, ?string $source = null ): array {
 		$out = array();
 		foreach ( $this->batches as $b ) {
+			if ( null !== $source && $b['source'] !== $source ) {
+				continue;
+			}
 			if ( 'active' === $b['status'] && null === $b['expiry_notified_at'] && null !== $b['expires_at']
 				&& strcmp( $b['expires_at'], $now ) > 0 && strcmp( $b['expires_at'], $until ) <= 0
 				&& Money::fromDecimalString( $b['remaining'] )->isPositive() ) {

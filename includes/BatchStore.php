@@ -52,7 +52,7 @@ interface BatchStore {
 	public function dueBatches( string $now, int $limit, ?string $source = null ): array;
 
 	/** Active, remaining > 0, now < expires_at <= $until, not yet notified. */
-	public function batchesToNotify( string $now, string $until, int $limit ): array;
+	public function batchesToNotify( string $now, string $until, int $limit, ?string $source = null ): array;
 
 	public function markNotified( int $batchId, string $now ): void;
 

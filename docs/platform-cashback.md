@@ -21,7 +21,7 @@ Amounts are decimal strings with 2 decimals ("12.50"); dates are ISO 8601 UTC ("
 | `"buyer@example.com"` or `{"email": "..."}` | Account email, then a unique billing email |
 | `"+2010..."`, `"010..."`, `"5551234"` or `{"phone": "..."}` | Billing / account phone, matched on its trailing digits (Settings: phone digits), like the gift recipient lookup |
 
-A digits-only string is a user id only when it has at most 6 digits (and no leading 0); 7 digits or more is a phone.
+A digits-only string is a user id only when it has at most 6 digits, no leading 0, and fewer digits than the phone digits setting; anything longer is a phone.
 For a larger id send an integer or `{"id": ...}`. No account (a guest who never registered), more than one matching
 account, or (multisite) an account that is not a member of this site: `user_not_found`.
 The wallet trusts the caller: the connector decides who the customer is (from the platform session, never from the app).

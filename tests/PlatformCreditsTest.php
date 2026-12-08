@@ -133,6 +133,9 @@ class PlatformCreditsTest extends TestCase {
 		$this->assertSame( array( 'phone', '+201001234567' ), PlatformCredits::userRef( '+201001234567' ) );
 		$this->assertSame( array( 'id', '42' ), PlatformCredits::userRef( '42' ) );
 		$this->assertSame( array( 'phone', '5551234' ), PlatformCredits::userRef( '5551234' ) ); // 7+ digits: a phone.
+		$this->assertSame( array( 'id', '123456' ), PlatformCredits::userRef( '123456' ) );
+		$this->assertSame( array( 'phone', '555123' ), PlatformCredits::userRef( '555123', 6 ) ); // As long as a phone on this site.
+		$this->assertSame( array( 'id', '55512' ), PlatformCredits::userRef( '55512', 6 ) );
 		$this->assertSame( array( 'id', '1234567' ), PlatformCredits::userRef( 1234567 ) );
 		$this->assertSame( array( 'id', '1234567' ), PlatformCredits::userRef( array( 'id' => '1234567' ) ) );
 		$amb = $this->make( array( 'resolve_user' => static function (): int {

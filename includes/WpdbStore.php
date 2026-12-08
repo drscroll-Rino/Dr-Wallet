@@ -198,15 +198,14 @@ class WpdbStore implements BatchStore {
 		return array_map( array( $this, 'batch' ), (array) $db->get_results( $sql, ARRAY_A ) );
 	}
 
-	public function batchesToNotify( string $now, string $until, int $limit ): array {
-		$db  = $this->db();
-		$sql = $db->prepare(
-			'SELECT * FROM ' . Tables::batches() . ' WHERE status = %s AND remaining > 0 AND expiry_notified_at IS NULL AND expires_at > %s AND expires_at <= %s ORDER BY expires_at ASC, id ASC LIMIT %d',
-			'active',
-			$now,
-			$until,
-			$limit
-		);
+	public function batchesToNotify( string $now, string $until, int $limit, ?string $source = null ): array {
+		$db   = $this->db();
+		$base = 'SELECT * FROM ' . Tables::batches() . ' WHERE status = %s AND remaining > 0 AND expiry_notified_at IS NULL AND expires_at > %s AND expires_at <= %s';
+		if ( null === $source ) {
+			$sql = $db->prepare( $base . ' ORDER BY expires_at ASC, id ASC LIMIT %d', 'active', $now, $until, $limit );
+		} else {
+			$sql = $db->prepare( $base . ' AND source = %s ORDER BY expires_at ASC, id ASC LIMIT %d', 'active', $now, $until, $source, $limit );
+		}
 		return array_map( array( $this, 'batch' ), (array) $db->get_results( $sql, ARRAY_A ) );
 	}
 

@@ -19,6 +19,7 @@ class Checkout {
 	const META_SPENT    = '_dr_wallet_spent';
 	const META_REVERSED = '_dr_wallet_reversed';
 	const META_ATTEMPT  = '_dr_wallet_spend_attempt'; // Bumped after the wallet part was returned: the next payment debits again.
+	const META_REVERSE_PLAN = '_dr_wallet_reverse_plan'; // The split of a reversal in progress (restore to batch / refund), reused on a retry.
 	const FIELD         = 'dr_wallet_use';
 	const FEE_ID        = 'dr-wallet-balance';
 
@@ -386,6 +387,11 @@ class Checkout {
 		$order->save();
 	}
 
+	/** @param Money $m Amount. */
+	public static function decimal( Money $m ): string {
+		return $m->toDecimalString();
+	}
+
 	/** Give back what the order took from the wallet (idempotent per order and amount). */
 	public function reverse_for_order( $orderId ): void {
 		$order = wc_get_order( $orderId );
@@ -397,22 +403,42 @@ class Checkout {
 			return;
 		}
 		try {
-			$perCurrency = array();
-			$restore     = array(); // batch id => Money: cashback that goes back to its own batch (source, reference, expiry kept).
-			$keep        = $this->ledger->restoredSources(); // Empty with both cashback switches off: the old behaviour.
-			foreach ( Allocation::fromArray( $alloc )->lines() as $line ) {
-				if ( array() !== $keep ) {
-					$batch = $this->ledger->batch( (int) $line['batch_id'] );
-					if ( null !== $batch && in_array( (string) $batch['source'], $keep, true ) ) {
-						$id             = (int) $line['batch_id'];
-						$restore[ $id ] = isset( $restore[ $id ] ) ? $restore[ $id ]->add( $line['batch_amount'] ) : $line['batch_amount'];
-						continue;
-					}
-				}
-				$c                 = $line['currency'];
-				$perCurrency[ $c ] = isset( $perCurrency[ $c ] ) ? $perCurrency[ $c ]->add( $line['batch_amount'] ) : $line['batch_amount'];
-			}
 			$attempt = (int) $order->get_meta( self::META_ATTEMPT );
+			$plan    = json_decode( (string) $order->get_meta( self::META_REVERSE_PLAN ), true );
+			if ( is_array( $plan ) && isset( $plan['attempt'], $plan['restore'], $plan['refund'] ) && (int) $plan['attempt'] === $attempt ) {
+				// A retry of a reversal that failed half way: the same split as the first try (its keys are already used).
+				$restore     = array_map( array( Money::class, 'fromDecimalString' ), (array) $plan['restore'] );
+				$perCurrency = array_map( array( Money::class, 'fromDecimalString' ), (array) $plan['refund'] );
+			} else {
+				$perCurrency = array();
+				$restore     = array(); // batch id => Money: cashback that goes back to its own batch (source, reference, expiry kept).
+				$keep        = $this->ledger->restoredSources(); // Empty with both cashback switches off: the old behaviour.
+				foreach ( Allocation::fromArray( $alloc )->lines() as $line ) {
+					if ( array() !== $keep ) {
+						$batch = $this->ledger->batch( (int) $line['batch_id'] );
+						if ( null !== $batch && in_array( (string) $batch['source'], $keep, true ) ) {
+							$id             = (int) $line['batch_id'];
+							$restore[ $id ] = isset( $restore[ $id ] ) ? $restore[ $id ]->add( $line['batch_amount'] ) : $line['batch_amount'];
+							continue;
+						}
+					}
+					$c                 = $line['currency'];
+					$perCurrency[ $c ] = isset( $perCurrency[ $c ] ) ? $perCurrency[ $c ]->add( $line['batch_amount'] ) : $line['batch_amount'];
+				}
+				// Saved BEFORE the first ledger call, so a switch changed before a retry cannot pay a share twice
+				// (removed again once the reversal is done).
+				$order->update_meta_data(
+					self::META_REVERSE_PLAN,
+					wp_json_encode(
+						array(
+							'attempt' => $attempt,
+							'restore' => array_map( array( __CLASS__, 'decimal' ), $restore ),
+							'refund'  => array_map( array( __CLASS__, 'decimal' ), $perCurrency ),
+						)
+					)
+				);
+				$order->save();
+			}
 			foreach ( $restore as $batchId => $amount ) {
 				$this->ledger->restoreToBatch( $order, $batchId, $amount, $attempt > 0 ? array( 'attempt' => $attempt ) : array() );
 			}
@@ -422,6 +448,7 @@ class Checkout {
 			// Returned: if the order is paid again later (failed -> processing), the next payment debits the wallet part
 			// again under a new key, instead of the order going out with that part unpaid.
 			$order->update_meta_data( self::META_ATTEMPT, $attempt + 1 );
+			$order->delete_meta_data( self::META_REVERSE_PLAN );
 			$order->delete_meta_data( self::META_SPENT );
 			$order->delete_meta_data( self::META_REVERSED );
 			$order->save();

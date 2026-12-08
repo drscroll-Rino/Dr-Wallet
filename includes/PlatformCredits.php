@@ -38,6 +38,8 @@ final class PlatformCredits {
 	private $ready;
 	/** @var callable():string Currency shown at the top of balance(). */
 	private $primary;
+	/** @var callable():int Settings: phone digits. */
+	private $phoneDigits;
 
 	public function __construct( Ledger $ledger, array $deps = array() ) {
 		$this->ledger   = $ledger;
@@ -53,6 +55,9 @@ final class PlatformCredits {
 		};
 		$this->ready    = isset( $deps['ready'] ) ? $deps['ready'] : static function (): bool {
 			return true;
+		};
+		$this->phoneDigits = isset( $deps['phone_digits'] ) ? $deps['phone_digits'] : static function (): int {
+			return function_exists( 'get_option' ) ? Settings::phone_digits() : 10;
 		};
 		$this->primary  = isset( $deps['primary_currency'] ) ? $deps['primary_currency'] : static function (): string {
 			return Currency::base();
@@ -296,13 +301,13 @@ final class PlatformCredits {
 
 	/**
 	 * Who the call is about. Explicit form: {id: 5} | {email: "..."} | {phone: "..."}. Short form: an integer is a user
-	 * id; a string with "@" is an email; a digits-only string of at most 6 digits (no leading 0) is a user id; anything
-	 * else is a phone. Send {"id": ...} or an integer for a larger id.
+	 * id; a string with "@" is an email; a digits-only string of at most 6 digits (no leading 0, and shorter than the
+	 * phone digits setting) is a user id; anything else is a phone. Send {"id": ...} or an integer for a larger id.
 	 *
 	 * @param mixed $raw Raw value.
 	 */
 	private function user( $raw ): int {
-		list( $kind, $value ) = self::userRef( $raw );
+		list( $kind, $value ) = self::userRef( $raw, (int) call_user_func( $this->phoneDigits ) );
 		$id = (int) call_user_func( $this->resolver, $kind, $value );
 		if ( -1 === $id ) {
 			throw new PlatformError( 'user_not_found', 'More than one account matches this email or phone; send the user id.' );
@@ -317,7 +322,7 @@ final class PlatformCredits {
 	 * @param mixed $raw Raw value.
 	 * @return array{0:string,1:string} [id|email|phone, value]
 	 */
-	public static function userRef( $raw ): array {
+	public static function userRef( $raw, int $phoneDigits = 10 ): array {
 		$bad = new PlatformError( 'invalid_user', 'user must be a user id, an email or a phone: 5, {"id":5}, {"email":"..."} or {"phone":"..."}.' );
 		if ( is_array( $raw ) ) {
 			if ( 1 !== count( $raw ) ) {
@@ -347,8 +352,11 @@ final class PlatformCredits {
 		if ( false !== strpos( $raw, '@' ) ) {
 			return array( 'email', $raw );
 		}
-		if ( preg_match( '/^[1-9][0-9]{0,5}$/D', $raw ) ) {
-			return array( 'id', $raw ); // Up to 6 digits; 7 or more digits read as a phone number. Larger ids: send {"id": ...} or an integer.
+		// A short digit string is an id: at most 6 digits and fewer than a phone number has (Settings: phone digits).
+		// Anything longer is read as a phone. Larger ids: send {"id": ...} or an integer.
+		$maxId = min( 6, max( 1, $phoneDigits - 1 ) );
+		if ( preg_match( '/^[1-9][0-9]{0,' . ( $maxId - 1 ) . '}$/D', $raw ) ) {
+			return array( 'id', $raw );
 		}
 		return array( 'phone', $raw );
 	}
