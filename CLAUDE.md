@@ -10,7 +10,7 @@ The plugin must work on any WooCommerce site. Every change considers all of thes
 - **Payment gateways:** never hard-code gateway ids; use the gateway kinds / filters (`includes/Gateways.php`, `includes/GatewayKinds.php`).
 - **Currencies:** never assume USD/EGP; use `Currency::all()` / `Currency::base()` and the Converter. Two decimals only.
 - **Multisite:** per-site tables and options; user meta is network-wide (use `Tables::siteKey()` for per-site markers); the legacy balance belongs to the legacy site only.
-- **Languages:** every user-facing string is translatable (`dr-wallet` text domain), with a msgid in `languages/dr-wallet.pot` and an Arabic msgstr in `languages/dr-wallet-ar.po`. No msgfmt here: validate with a script (duplicates, missing, placeholders).
+- **Languages:** every user-facing string is translatable (`dr-wallet` text domain), with a msgid in `languages/dr-wallet.pot` and an Arabic msgstr in `languages/dr-wallet-ar.po`. No msgfmt here: validate with a script (duplicates, missing, placeholders, and that every quoted string parses - an unescaped `"` breaks the file). `python3 bin/build.py <dir>` compiles `languages/*.mo` and builds the installable zip; rebuild the .mo after any .po change.
 - **Phone numbers:** any country (`phone_digits` setting); **storage:** HPOS and legacy posts.
 
 ## Other rules

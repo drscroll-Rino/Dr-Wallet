@@ -1788,7 +1788,7 @@ msgid "The key was not found or is already revoked."
 msgstr "المفتاح غير موجود أو تم إلغاؤه بالفعل."
 
 msgid "The Application API is turned off: every endpoint answers 503. Turn on \"Application API\" under Settings > Features when you are ready."
-msgstr "واجهة التطبيق متوقفة: كل المسارات ترد بالخطأ 503. فعّل "واجهة التطبيق" من الإعدادات > الميزات عندما تكون جاهزًا."
+msgstr "واجهة التطبيق متوقفة: كل المسارات ترد بالخطأ 503. فعّل \"واجهة التطبيق\" من الإعدادات > الميزات عندما تكون جاهزًا."
 
 msgid "Copy the secret now. It is shown only this once and cannot be recovered. If it is lost, revoke the key and create a new one."
 msgstr "انسخ السر الآن. يظهر هذه المرة فقط ولا يمكن استرجاعه. إذا فُقد، ألغِ المفتاح وأنشئ مفتاحًا جديدًا."
@@ -1806,7 +1806,7 @@ msgid "Label"
 msgstr "الاسم التعريفي"
 
 msgid "For example \"DrSocial production\"."
-msgstr "مثال: "DrSocial production"."
+msgstr "مثال: \"DrSocial production\"."
 
 msgid "Scopes"
 msgstr "الصلاحيات"
