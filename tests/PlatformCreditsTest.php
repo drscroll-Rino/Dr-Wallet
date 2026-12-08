@@ -132,6 +132,9 @@ class PlatformCreditsTest extends TestCase {
 		$this->assertSame( array( 'phone', '201001234567' ), PlatformCredits::userRef( array( 'phone' => '201001234567' ) ) );
 		$this->assertSame( array( 'phone', '+201001234567' ), PlatformCredits::userRef( '+201001234567' ) );
 		$this->assertSame( array( 'id', '42' ), PlatformCredits::userRef( '42' ) );
+		$this->assertSame( array( 'phone', '5551234' ), PlatformCredits::userRef( '5551234' ) ); // 7+ digits: a phone.
+		$this->assertSame( array( 'id', '1234567' ), PlatformCredits::userRef( 1234567 ) );
+		$this->assertSame( array( 'id', '1234567' ), PlatformCredits::userRef( array( 'id' => '1234567' ) ) );
 		$amb = $this->make( array( 'resolve_user' => static function (): int {
 			return -1;
 		} ) );
@@ -235,7 +238,7 @@ class PlatformCreditsTest extends TestCase {
 		$this->assertSame( '0.00', $r['removed'] );
 		$this->assertSame( '3.00', $r['spent'] );
 		$this->assertNull( $r['transaction_id'] );
-		$this->assertSame( 'exhausted', $this->f->store->batches[ $c['credit_id'] ]['status'] );
+		$this->assertSame( 'cancelled', $this->f->store->batches[ $c['credit_id'] ]['status'] );
 	}
 
 	public function test_expiry_is_a_visible_transaction_and_cancel_after_expiry_reports_it() {
@@ -343,5 +346,136 @@ class PlatformCreditsTest extends TestCase {
 		$this->credit( array( 'amount' => '10' ) );
 		$this->f->ledger->requestWithdrawal( 5, 'USD', '10', array( 'idempotency_key' => 'w1' ) );
 		$this->assertSame( '0.00', $this->f->ledger->balance( 5, 'USD' )->toDecimalString( 2 ) );
+	}
+
+	private function spend( array $c, int $orderId, string $amount ): void {
+		$this->f->ledger->spendForOrder( new FakeOrder( $orderId, 5 ), Allocation::fromArray( array(
+			'order_currency' => 'USD',
+			'lines'          => array( array( 'batch_id' => $c['credit_id'], 'currency' => 'USD', 'batch_amount' => $amount, 'order_amount' => $amount ) ),
+		) ) );
+	}
+
+	public function test_late_replay_is_a_duplicate_not_an_error() {
+		$a = $this->credit( array( 'expires_at' => '2026-01-05T00:00:00Z' ) );
+		$this->f->now = '2026-01-10 00:00:00';
+		$b = $this->credit( array( 'expires_at' => '2026-01-05T00:00:00Z' ) );
+		$this->assertTrue( $b['ok'] );
+		$this->assertTrue( $b['duplicate'] );
+		$this->assertSame( $a['transaction_id'], $b['transaction_id'] );
+		$this->assertSame( 'expired', $b['status'] );
+		$gone = $this->make( array( 'resolve_user' => static function (): int {
+			return 0;
+		} ) );
+		$this->assertTrue( $gone->credit( array( 'user' => 5, 'amount' => '12.50', 'currency' => 'USD', 'ref' => '1001' ) )['duplicate'] );
+		$this->assertSame( 'ref_conflict', $gone->credit( array( 'user' => 5, 'amount' => '12.50', 'currency' => 'EGP', 'ref' => '1001' ) )['error'] );
+		$this->assertSame( 'ref_conflict', $gone->credit( array( 'user' => 5, 'amount' => '12.50', 'ref' => '1001' ) )['error'] );
+	}
+
+	public function test_refs_are_not_case_sensitive() {
+		$a = $this->credit( array( 'ref' => 'ord-1a' ) );
+		$b = $this->credit( array( 'ref' => 'ORD-1A' ) );
+		$this->assertTrue( $b['duplicate'] );
+		$this->assertSame( 'ord-1a', $b['ref'] );
+		$this->assertSame( $a['credit_id'], $b['credit_id'] );
+		$this->assertTrue( $this->p->cancel( 'Ord-1A' )['ok'] );
+	}
+
+	public function test_cancel_after_the_date_but_before_the_job_reports_expired() {
+		$c = $this->credit( array( 'amount' => '10' ) );
+		$this->spend( $c, 52, '4' );
+		$this->f->now = '2026-02-01 00:00:10';
+		$r = $this->p->cancel( '1001' );
+		$this->assertSame( '0.00', $r['removed'] );
+		$this->assertSame( '6.00', $r['expired'] );
+		$this->assertSame( '4.00', $r['spent'] );
+		$this->assertNull( $r['transaction_id'] );
+		$this->assertSame( 'expired', $this->f->store->batches[ $c['credit_id'] ]['status'] );
+		$modes = array_column( $this->f->store->transactions, 'mode' );
+		$this->assertContains( 'wallet_expired', $modes );
+		$this->assertNotContains( 'wallet_cashback_cancel', $modes );
+	}
+
+	public function test_notify_true_is_emailed_even_when_general_expiry_is_off() {
+		$this->credit( array( 'ref' => 'quiet' ) );
+		$this->credit( array( 'ref' => 'loud', 'notify' => true ) );
+		$this->f->credit( 5, 'USD', '4', array( 'expires_at' => '2026-02-01 00:00:00' ) );
+		$this->f->now = '2026-01-31 00:00:00';
+		$sent = array();
+		$e    = new Expiry( $this->f->ledger, $this->f->store, array(
+			'features'     => function ( $k ) {
+				return in_array( $k, array( 'platform_cashback', 'expiry_notice' ), true );
+			},
+			'notice_hours' => static function () {
+				return 48;
+			},
+			'notifier'     => function ( array $b ) use ( &$sent ) {
+				$sent[] = $b['reason'];
+				return true;
+			},
+		) );
+		$this->assertSame( 1, $e->run( $this->f->now )['notified'] );
+		$this->assertSame( array( 'loud' ), $sent );
+	}
+
+	public function test_restored_sources_follow_the_switches() {
+		$this->f->features['platform_cashback'] = false;
+		$this->assertSame( array(), $this->f->ledger->restoredSources() );
+		$this->f->features['platform_cashback'] = true;
+		$this->assertSame( array( 'platform_cashback' ), $this->f->ledger->restoredSources() );
+		$this->f->features['cashback_purchase_only'] = true;
+		$this->assertSame( array( 'platform_cashback', 'cashback' ), $this->f->ledger->restoredSources() );
+	}
+
+	public function test_cancelled_order_gives_cashback_back_to_its_batch() {
+		$this->f->features['cashback_purchase_only'] = true;
+		$c = $this->credit( array( 'amount' => '10' ) );
+		$this->spend( $c, 53, '10' );
+		$this->assertSame( 'exhausted', $this->f->store->batches[ $c['credit_id'] ]['status'] );
+		$r = $this->f->ledger->restoreToBatch( new FakeOrder( 53, 5 ), $c['credit_id'], '10' );
+		$this->assertSame( 'restored', $r['state'] );
+		$again = $this->f->ledger->restoreToBatch( new FakeOrder( 53, 5 ), $c['credit_id'], '10' );
+		$this->assertSame( $r['transaction_id'], $again['transaction_id'] ); // Idempotent.
+		$b = $this->f->store->batches[ $c['credit_id'] ];
+		$this->assertSame( 'active', $b['status'] );
+		$this->assertSame( '2026-02-01 00:00:00', $b['expires_at'] );
+		$this->assertSame( '10.00', $this->f->ledger->cashbackBalance( 5, 'USD' )->toDecimalString( 2 ) );
+		$this->assertSame( '0.00', $this->f->ledger->withdrawableBalance( 5, 'USD' )->toDecimalString( 2 ) );
+		$this->assertSame( 'wallet_refund', $this->f->store->transactions[ $r['transaction_id'] ]['mode'] );
+		$x = $this->p->cancel( '1001' );
+		$this->assertSame( '10.00', $x['removed'] );
+		$this->assertSame( '0.00', $x['spent'] );
+		$this->assertSame( '0.00', $this->f->ledger->balance( 5, 'USD' )->toDecimalString( 2 ) );
+	}
+
+	public function test_given_back_after_its_date_expires_at_once() {
+		$c = $this->credit( array( 'amount' => '10' ) );
+		$this->spend( $c, 54, '6' );
+		$this->f->now = '2026-02-02 00:00:00';
+		( new Expiry( $this->f->ledger, $this->f->store, array( 'features' => function ( $k ) {
+			return 'expiry' === $k;
+		} ) ) )->run( $this->f->now );
+		$r = $this->f->ledger->restoreToBatch( new FakeOrder( 54, 5 ), $c['credit_id'], '6' );
+		$this->assertSame( 'expired', $r['state'] );
+		$this->assertSame( '0.00', $this->f->ledger->balance( 5, 'USD' )->toDecimalString( 2 ) );
+		$x = $this->p->cancel( '1001' );
+		$this->assertSame( '10.00', $x['expired'] );
+		$this->assertSame( '0.00', $x['spent'] );
+		$this->assertSame( '0.00', $x['removed'] );
+	}
+
+	public function test_given_back_after_a_cancel_is_removed_again() {
+		$c = $this->credit( array( 'amount' => '10' ) );
+		$this->spend( $c, 55, '10' );
+		$this->assertSame( '10.00', $this->p->cancel( '1001' )['spent'] );
+		$r = $this->f->ledger->restoreToBatch( new FakeOrder( 55, 5 ), $c['credit_id'], '10' );
+		$this->assertSame( 'cancelled', $r['state'] );
+		$this->assertSame( 'cancelled', $this->f->store->batches[ $c['credit_id'] ]['status'] );
+		$this->assertSame( '0.00', $this->f->ledger->balance( 5, 'USD' )->toDecimalString( 2 ) );
+	}
+
+	public function test_restore_refuses_another_customers_batch() {
+		$c = $this->credit( array( 'amount' => '10' ) );
+		$this->expectException( \DrWallet\InvalidOperation::class );
+		$this->f->ledger->restoreToBatch( new FakeOrder( 56, 6 ), $c['credit_id'], '1' );
 	}
 }

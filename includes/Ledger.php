@@ -485,50 +485,7 @@ class Ledger {
 								'skipped'  => true,
 							);
 						}
-						$remaining = Money::fromDecimalString( (string) $b['remaining'] );
-						$txId      = null;
-						if ( $remaining->isPositive() ) {
-							$txId = $this->store->insertTransaction(
-								array(
-									'user_id'           => $userId,
-									'category'          => 'debit',
-									'amount'            => $remaining->toDecimalString(),
-									'currency'          => $b['currency'],
-									'mode'              => 'wallet_expired',
-									'details'           => $this->expiryDetails( $b ),
-									'created_by'        => 0,
-									'original_amount'   => $remaining->toDecimalString(),
-									'original_currency' => $b['currency'],
-									'original_rate'     => '1',
-								)
-							);
-							$this->store->insertUsage(
-								array(
-									'batch_id'       => $id,
-									'user_id'        => $userId,
-									'amount'         => $remaining->toDecimalString(),
-									'order_id'       => null,
-									'transaction_id' => $txId,
-									'kind'           => 'expiry',
-									'created_at'     => $now,
-								)
-							);
-						}
-						$this->store->updateBatch( $id, Money::zero()->toDecimalString(), 'expired' );
-						$this->audit( 0, 'batch_expired', $userId, array(
-							'batch_id'       => $id,
-							'currency'       => $b['currency'],
-							'expired_amount' => $remaining->toDecimalString(),
-							'expires_at'     => $b['expires_at'],
-						), $now );
-						$this->syncMirror( $userId, $now );
-						return array(
-							'batch_id'       => $id,
-							'user_id'        => $userId,
-							'currency'       => $b['currency'],
-							'expired_amount' => $remaining->toDecimalString(),
-							'transaction_id' => $txId,
-						);
+						return $this->expireBatchInTx( $b, $now );
 					}
 				);
 				if ( empty( $r['skipped'] ) ) {
@@ -876,12 +833,12 @@ class Ledger {
 
 	/** Idempotency key of the credit for a reference. */
 	public static function platformCreditKey( string $ref ): string {
-		return 'platform_credit:' . $ref;
+		return 'platform_credit:' . strtolower( $ref ); // References are not case-sensitive, whatever the DB collation.
 	}
 
 	/** Idempotency key of the cancellation for a reference. */
 	public static function platformCancelKey( string $ref ): string {
-		return 'platform_cancel:' . $ref;
+		return 'platform_cancel:' . strtolower( $ref );
 	}
 
 	/**
@@ -981,20 +938,14 @@ class Ledger {
 				if ( null === $b ) {
 					throw new InvalidOperation( 'not_found' );
 				}
-				$amount  = Money::fromDecimalString( (string) $b['amount'] );
-				$expired = Money::zero();
-				if ( 'expired' === $b['status'] ) {
-					$exp = $this->store->findOperation( 'expiry:batch:' . $batchId );
-					if ( null !== $exp && isset( $exp['expired_amount'] ) ) {
-						$expired = Money::fromDecimalString( (string) $exp['expired_amount'] );
-					}
+				$amount = Money::fromDecimalString( (string) $b['amount'] );
+				// Its date passed before the hourly job ran: it expired (history says so), it is not "removed".
+				if ( 'active' === $b['status'] && null !== $b['expires_at'] && strcmp( (string) $b['expires_at'], $now ) <= 0 ) {
+					$this->expireBatchInTx( $b, $now );
+					$b = $this->store->getBatch( $batchId );
 				}
 				$removed = 'active' === $b['status'] ? Money::fromDecimalString( (string) $b['remaining'] ) : Money::zero();
-				$spent   = $amount->sub( $removed )->sub( $expired );
-				if ( $spent->isNegative() ) {
-					$spent = Money::zero();
-				}
-				$txId = null;
+				$txId    = null;
 				if ( $removed->isPositive() ) {
 					$txId = $this->store->insertTransaction(
 						array(
@@ -1022,8 +973,16 @@ class Ledger {
 						)
 					);
 				}
-				if ( 'active' === $b['status'] ) {
+				// Also a fully spent credit: an order cancelled later gives its share back, and it must not come back to life.
+				if ( in_array( (string) $b['status'], array( 'active', 'exhausted' ), true ) ) {
 					$this->store->updateBatch( $batchId, Money::zero()->toDecimalString(), 'cancelled' );
+				}
+				// amount = still there + spent (net of what cancelled orders gave back) + expired.
+				$used    = $this->store->usageTotals( $batchId );
+				$expired = isset( $used['expiry'] ) ? Money::fromDecimalString( (string) $used['expiry'] ) : Money::zero();
+				$spent   = $amount->sub( $removed )->sub( $expired );
+				if ( $spent->isNegative() ) {
+					$spent = Money::zero();
 				}
 				$this->audit( 0, 'platform_cancel', $userId, array(
 					'batch_id' => $batchId,
@@ -1052,6 +1011,158 @@ class Ledger {
 	}
 
 	/**
+	 * Stored result of the credit of a reference (null when none, or still being written). Read-only.
+	 */
+	public function platformCreditFor( string $ref ): ?array {
+		$ref = $this->requireRef( $ref );
+		$r   = $this->store->findOperation( self::platformCreditKey( $ref ) );
+		if ( null === $r || empty( $r['batch_id'] ) ) {
+			return null;
+		}
+		unset( $r['_operation'] );
+		return $r;
+	}
+
+	/**
+	 * Batch sources that a cancelled order gives back to the same batch (same source, reference and expiry) instead of
+	 * as an ordinary open `refund` batch: platform cashback while `platform_cashback` is on, and all cashback while
+	 * `cashback_purchase_only` is on. Empty with both switches off (the old behaviour).
+	 *
+	 * @return string[]
+	 */
+	public function restoredSources(): array {
+		$out = array();
+		if ( call_user_func( $this->featuresFn, 'platform_cashback' ) ) {
+			$out[] = self::PLATFORM_SOURCE;
+		}
+		if ( call_user_func( $this->featuresFn, 'cashback_purchase_only' ) ) {
+			$out = array_merge( $out, self::PURCHASE_ONLY_SOURCES );
+		}
+		return array_values( array_unique( $out ) );
+	}
+
+	/**
+	 * Give back to the batch it came from what a cancelled order took from it: a refund line in the history, and the
+	 * batch keeps its source, reference and expiry. Already past its expiry: it is given back and expires at once (two
+	 * history lines). A cancelled platform credit: given back and removed again (the platform cancelled it).
+	 * Idempotent per order, batch and payment attempt.
+	 *
+	 * @param object           $order  Needs get_id(), get_user_id().
+	 * @param Money|string|int $amount What the order took from this batch.
+	 * @param array            $opts   attempt (int), details.
+	 */
+	public function restoreToBatch( $order, int $batchId, $amount, array $opts = array() ): array {
+		$this->requireFeature( 'refunds' );
+		$amount  = $this->positive( $amount );
+		$orderId = (int) $order->get_id();
+		$userId  = (int) $order->get_user_id();
+		$this->assertUser( $userId );
+		$key = sprintf( 'order:%d:restore:%d', $orderId, $batchId );
+		if ( ! empty( $opts['attempt'] ) ) {
+			$key .= ':a' . (int) $opts['attempt'];
+		}
+		$details = isset( $opts['details'] ) ? (string) $opts['details'] : 'Refund to wallet for order #' . $orderId;
+		$now     = $this->now();
+		return $this->atomic(
+			$key,
+			'refund_restore',
+			array( $userId ),
+			$now,
+			function () use ( $batchId, $userId, $orderId, $amount, $details, $now ) {
+				$b = $this->store->getBatch( $batchId );
+				if ( null === $b || (int) $b['user_id'] !== $userId ) {
+					throw new InvalidOperation( 'The batch does not belong to the order customer.' );
+				}
+				$credit = $this->store->insertTransaction(
+					array(
+						'user_id'           => $userId,
+						'category'          => 'credit',
+						'amount'            => $amount->toDecimalString(),
+						'currency'          => $b['currency'],
+						'mode'              => 'wallet_refund',
+						'details'           => $details,
+						'created_by'        => 0,
+						'original_amount'   => $amount->toDecimalString(),
+						'original_currency' => $b['currency'],
+						'original_rate'     => '1',
+					)
+				);
+				$this->store->insertUsage(
+					array(
+						'batch_id'       => $batchId,
+						'user_id'        => $userId,
+						'amount'         => $amount->toDecimalString(),
+						'order_id'       => $orderId,
+						'transaction_id' => $credit,
+						'kind'           => 'restore',
+						'created_at'     => $now,
+					)
+				);
+				$remaining = Money::fromDecimalString( (string) $b['remaining'] )->add( $amount );
+				$state     = 'restored';
+				if ( 'cancelled' === $b['status'] ) {
+					$state = 'cancelled';
+					$tx    = $this->store->insertTransaction(
+						array(
+							'user_id'           => $userId,
+							'category'          => 'debit',
+							'amount'            => $amount->toDecimalString(),
+							'currency'          => $b['currency'],
+							'mode'              => 'wallet_cashback_cancel',
+							'details'           => $this->cancelDetails( $b ),
+							'created_by'        => 0,
+							'original_amount'   => $amount->toDecimalString(),
+							'original_currency' => $b['currency'],
+							'original_rate'     => '1',
+						)
+					);
+					$this->store->insertUsage(
+						array(
+							'batch_id'       => $batchId,
+							'user_id'        => $userId,
+							'amount'         => $amount->toDecimalString(),
+							'order_id'       => null,
+							'transaction_id' => $tx,
+							'kind'           => 'cancel',
+							'created_at'     => $now,
+						)
+					);
+					$this->syncMirror( $userId, $now );
+				} elseif ( null !== $b['expires_at'] && strcmp( (string) $b['expires_at'], $now ) <= 0 ) {
+					$state = 'expired';
+					$this->store->updateBatch( $batchId, $remaining->toDecimalString(), (string) $b['status'] );
+					$this->expireBatchInTx( array( 'remaining' => $remaining->toDecimalString() ) + $b, $now );
+				} else {
+					$this->store->updateBatch( $batchId, $remaining->toDecimalString(), 'active' );
+					$this->syncMirror( $userId, $now );
+				}
+				$this->audit( 0, 'refund_restore', $userId, array(
+					'batch_id' => $batchId,
+					'order_id' => $orderId,
+					'currency' => $b['currency'],
+					'amount'   => $amount->toDecimalString(),
+					'state'    => $state,
+				), $now );
+				return array(
+					'batch_id'       => $batchId,
+					'transaction_id' => $credit,
+					'user_id'        => $userId,
+					'currency'       => (string) $b['currency'],
+					'amount'         => $amount->toDecimalString(),
+					'state'          => $state,
+				);
+			}
+		);
+	}
+
+	/** History text of a cancelled platform credit. */
+	private function cancelDetails( array $b ): string {
+		$ref = (string) $b['reason'];
+		$t   = (string) call_user_func( $this->textFn, 'cancel', array( 'ref' => $ref ) );
+		return '' !== $t ? $t : 'Cashback cancelled (ref ' . $ref . ')';
+	}
+
+	/**
 	 * Open platform credits of a user (active, unexpired, something left), soonest expiry first: the order they are spent in.
 	 *
 	 * @return array<int,array{batch_id:int,ref:string,currency:string,amount:string,remaining:string,expires_at:?string,created_at:string}>
@@ -1074,6 +1185,59 @@ class Ledger {
 			);
 		}
 		return $out;
+	}
+
+	/**
+	 * Expire one batch inside the open transaction: a `wallet_expired` debit line for what is left, an expiry usage row,
+	 * status `expired`. The caller has checked that it is due.
+	 */
+	private function expireBatchInTx( array $b, string $now ): array {
+		$id        = (int) $b['id'];
+		$userId    = (int) $b['user_id'];
+		$remaining = Money::fromDecimalString( (string) $b['remaining'] );
+		$txId      = null;
+		if ( $remaining->isPositive() ) {
+			$txId = $this->store->insertTransaction(
+				array(
+					'user_id'           => $userId,
+					'category'          => 'debit',
+					'amount'            => $remaining->toDecimalString(),
+					'currency'          => $b['currency'],
+					'mode'              => 'wallet_expired',
+					'details'           => $this->expiryDetails( $b ),
+					'created_by'        => 0,
+					'original_amount'   => $remaining->toDecimalString(),
+					'original_currency' => $b['currency'],
+					'original_rate'     => '1',
+				)
+			);
+			$this->store->insertUsage(
+				array(
+					'batch_id'       => $id,
+					'user_id'        => $userId,
+					'amount'         => $remaining->toDecimalString(),
+					'order_id'       => null,
+					'transaction_id' => $txId,
+					'kind'           => 'expiry',
+					'created_at'     => $now,
+				)
+			);
+		}
+		$this->store->updateBatch( $id, Money::zero()->toDecimalString(), 'expired' );
+		$this->audit( 0, 'batch_expired', $userId, array(
+			'batch_id'       => $id,
+			'currency'       => $b['currency'],
+			'expired_amount' => $remaining->toDecimalString(),
+			'expires_at'     => $b['expires_at'],
+		), $now );
+		$this->syncMirror( $userId, $now );
+		return array(
+			'batch_id'       => $id,
+			'user_id'        => $userId,
+			'currency'       => $b['currency'],
+			'expired_amount' => $remaining->toDecimalString(),
+			'transaction_id' => $txId,
+		);
 	}
 
 	/** History text of an expiry: platform cashback names its reference. */

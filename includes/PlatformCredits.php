@@ -71,10 +71,17 @@ final class PlatformCredits {
 	public function credit( array $args ): array {
 		return $this->guard(
 			function () use ( $args ) {
+				$ref    = self::ref( isset( $args['ref'] ) ? $args['ref'] : null );
+				$amount = self::amount( isset( $args['amount'] ) ? $args['amount'] : null );
+				// A repeat is answered from the first credit before anything else is checked: a late retry (expiry date now
+				// past, customer deleted, currency removed) still learns that the credit was made.
+				$first = $this->ledger->platformCreditFor( $ref );
+				if ( null !== $first ) {
+					$this->assertSameCredit( $first, $args, $amount );
+					return $this->creditAnswer( $first, true );
+				}
 				$userId   = $this->user( isset( $args['user'] ) ? $args['user'] : null );
-				$amount   = self::amount( isset( $args['amount'] ) ? $args['amount'] : null );
 				$currency = self::currency( isset( $args['currency'] ) ? $args['currency'] : null );
-				$ref      = self::ref( isset( $args['ref'] ) ? $args['ref'] : null );
 				$now      = $this->ledger->now();
 				$expires  = self::expiresAt( isset( $args['expires_at'] ) ? $args['expires_at'] : null, $now );
 				$source   = self::source( isset( $args['source'] ) ? $args['source'] : null );
@@ -92,23 +99,50 @@ final class PlatformCredits {
 						'mute_expiry_notice' => empty( $args['notify'] ),
 					)
 				);
-				$c        = (string) $r['currency'];
-				return array(
-					'ok'             => true,
-					'duplicate'      => (bool) $r['duplicate'],
-					'transaction_id' => null === $r['transaction_id'] ? null : (int) $r['transaction_id'],
-					'credit_id'      => (int) $r['batch_id'],
-					'ref'            => (string) $r['ref'],
-					'source'         => (string) $r['source_label'],
-					'user_id'        => (int) $r['user_id'],
-					'amount'         => Money::fromDecimalString( (string) $r['amount'] )->toDecimalString( 2 ),
-					'currency'       => $c,
-					'expires_at'     => self::iso( (string) $r['expires_at'] ),
-					'status'         => $this->status( (int) $r['batch_id'] ),
-					'balance'        => $this->ledger->balance( (int) $r['user_id'], $c )->toDecimalString( 2 ),
-					'cashback'       => $this->ledger->cashbackBalance( (int) $r['user_id'], $c )->toDecimalString( 2 ),
-				);
+				return $this->creditAnswer( $r, (bool) $r['duplicate'] );
 			}
+		);
+	}
+
+	/**
+	 * A repeat must describe the same credit: same amount and currency, and the same customer when they can still be
+	 * found. Anything else is `ref_conflict`.
+	 */
+	private function assertSameCredit( array $first, array $args, string $amount ): void {
+		$conflict = new PlatformError( 'ref_conflict', 'This reference was already credited with another user, currency or amount.' );
+		$currency = isset( $args['currency'] ) && is_string( $args['currency'] ) ? strtoupper( trim( $args['currency'] ) ) : '';
+		if ( $currency !== (string) $first['currency'] || Money::fromDecimalString( $amount )->compare( Money::fromDecimalString( (string) $first['amount'] ) ) !== 0 ) {
+			throw $conflict;
+		}
+		try {
+			$userId = $this->user( isset( $args['user'] ) ? $args['user'] : null );
+		} catch ( PlatformError $e ) {
+			if ( 'invalid_user' === $e->errorCode ) {
+				throw $e;
+			}
+			return; // The account is gone: the reference, amount and currency already match.
+		}
+		if ( $userId !== (int) $first['user_id'] ) {
+			throw $conflict;
+		}
+	}
+
+	private function creditAnswer( array $r, bool $duplicate ): array {
+		$c = (string) $r['currency'];
+		return array(
+			'ok'             => true,
+			'duplicate'      => $duplicate,
+			'transaction_id' => null === $r['transaction_id'] ? null : (int) $r['transaction_id'],
+			'credit_id'      => (int) $r['batch_id'],
+			'ref'            => (string) $r['ref'],
+			'source'         => (string) $r['source_label'],
+			'user_id'        => (int) $r['user_id'],
+			'amount'         => Money::fromDecimalString( (string) $r['amount'] )->toDecimalString( 2 ),
+			'currency'       => $c,
+			'expires_at'     => self::iso( (string) $r['expires_at'] ),
+			'status'         => $this->status( (int) $r['batch_id'] ),
+			'balance'        => $this->ledger->balance( (int) $r['user_id'], $c )->toDecimalString( 2 ),
+			'cashback'       => $this->ledger->cashbackBalance( (int) $r['user_id'], $c )->toDecimalString( 2 ),
 		);
 	}
 
@@ -262,8 +296,8 @@ final class PlatformCredits {
 
 	/**
 	 * Who the call is about. Explicit form: {id: 5} | {email: "..."} | {phone: "..."}. Short form: an integer is a user
-	 * id; a string with "@" is an email; a string starting with "+" or "0" is a phone; any other digits are a user id
-	 * (send {phone: ...} for a phone number without "+" or a leading 0).
+	 * id; a string with "@" is an email; a digits-only string of at most 6 digits (no leading 0) is a user id; anything
+	 * else is a phone. Send {"id": ...} or an integer for a larger id.
 	 *
 	 * @param mixed $raw Raw value.
 	 */
@@ -313,8 +347,8 @@ final class PlatformCredits {
 		if ( false !== strpos( $raw, '@' ) ) {
 			return array( 'email', $raw );
 		}
-		if ( preg_match( '/^[1-9][0-9]{0,19}$/D', $raw ) ) {
-			return array( 'id', $raw );
+		if ( preg_match( '/^[1-9][0-9]{0,5}$/D', $raw ) ) {
+			return array( 'id', $raw ); // Up to 6 digits; 7 or more digits read as a phone number. Larger ids: send {"id": ...} or an integer.
 		}
 		return array( 'phone', $raw );
 	}
@@ -330,7 +364,7 @@ final class PlatformCredits {
 	public static function resolveUser( string $kind, string $value ): int {
 		if ( 'id' === $kind ) {
 			$id = (int) $value;
-			return $id > 0 && get_userdata( $id ) ? $id : 0;
+			return $id > 0 && get_userdata( $id ) && self::member( $id ) ? $id : 0;
 		}
 		$raw = $value;
 		if ( 'email' === $kind ) {
@@ -338,7 +372,7 @@ final class PlatformCredits {
 				return 0;
 			}
 			$u = get_user_by( 'email', $raw );
-			if ( $u ) {
+			if ( $u && self::member( (int) $u->ID ) ) {
 				return (int) $u->ID;
 			}
 			$ids = get_users(
@@ -355,7 +389,13 @@ final class PlatformCredits {
 			return empty( $ids ) ? 0 : (int) $ids[0];
 		}
 		$key = Codes\BuyAsGift::phoneKey( $raw, Settings::phone_digits() );
-		return '' === $key ? 0 : Codes\BuyAsGift::userByPhone( $key );
+		$id  = '' === $key ? 0 : Codes\BuyAsGift::userByPhone( $key );
+		return $id > 0 && self::member( $id ) ? $id : 0;
+	}
+
+	/** Multisite: only a member of this site (user accounts are network-wide, the wallet is per site). */
+	private static function member( int $id ): bool {
+		return ! function_exists( 'is_multisite' ) || ! is_multisite() || is_user_member_of_blog( $id, get_current_blog_id() );
 	}
 
 	/** @param mixed $raw */

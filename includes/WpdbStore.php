@@ -153,6 +153,16 @@ class WpdbStore implements BatchStore {
 		return (int) $this->db()->insert_id;
 	}
 
+	public function usageTotals( int $batchId ): array {
+		$db   = $this->db();
+		$rows = $db->get_results( $db->prepare( 'SELECT kind, SUM(amount) AS total FROM ' . Tables::usages() . ' WHERE batch_id = %d GROUP BY kind', $batchId ), ARRAY_A );
+		$out  = array();
+		foreach ( (array) $rows as $r ) {
+			$out[ (string) $r['kind'] ] = (string) $r['total'];
+		}
+		return $out;
+	}
+
 	public function insertTransaction( array $data ): int {
 		$cols = $this->legacy_columns();
 		if ( in_array( 'type', $cols, true ) && isset( $data['category'] ) ) {

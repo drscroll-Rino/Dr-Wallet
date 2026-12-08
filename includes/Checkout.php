@@ -398,11 +398,24 @@ class Checkout {
 		}
 		try {
 			$perCurrency = array();
+			$restore     = array(); // batch id => Money: cashback that goes back to its own batch (source, reference, expiry kept).
+			$keep        = $this->ledger->restoredSources(); // Empty with both cashback switches off: the old behaviour.
 			foreach ( Allocation::fromArray( $alloc )->lines() as $line ) {
+				if ( array() !== $keep ) {
+					$batch = $this->ledger->batch( (int) $line['batch_id'] );
+					if ( null !== $batch && in_array( (string) $batch['source'], $keep, true ) ) {
+						$id             = (int) $line['batch_id'];
+						$restore[ $id ] = isset( $restore[ $id ] ) ? $restore[ $id ]->add( $line['batch_amount'] ) : $line['batch_amount'];
+						continue;
+					}
+				}
 				$c                 = $line['currency'];
 				$perCurrency[ $c ] = isset( $perCurrency[ $c ] ) ? $perCurrency[ $c ]->add( $line['batch_amount'] ) : $line['batch_amount'];
 			}
 			$attempt = (int) $order->get_meta( self::META_ATTEMPT );
+			foreach ( $restore as $batchId => $amount ) {
+				$this->ledger->restoreToBatch( $order, $batchId, $amount, $attempt > 0 ? array( 'attempt' => $attempt ) : array() );
+			}
 			foreach ( $perCurrency as $currency => $amount ) {
 				$this->ledger->refundToWallet( $order, $amount, $currency, $attempt > 0 ? array( 'attempt' => $attempt ) : array() );
 			}

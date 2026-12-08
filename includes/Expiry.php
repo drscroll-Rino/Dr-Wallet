@@ -80,6 +80,9 @@ class Expiry {
 				$res            = $this->ledger->expireDueBatches( $now, Ledger::PLATFORM_SOURCE );
 				$out['expired'] = $res['expired'];
 				$out['errors']  = $res['errors'];
+				if ( call_user_func( $this->featuresFn, 'expiry_notice' ) && null !== $this->notifier ) {
+					$out['notified'] = $this->notify( $now, Ledger::PLATFORM_SOURCE );
+				}
 			}
 			return $out;
 		}
@@ -93,9 +96,9 @@ class Expiry {
 	}
 
 	/**
-	 * One notice per batch: sets expiry_notified_at only when the notifier reports success.
+	 * One notice per batch: sets expiry_notified_at only when the notifier reports success. $source: only that batch source.
 	 */
-	public function notify( string $now ): int {
+	public function notify( string $now, ?string $source = null ): int {
 		$hours = (int) call_user_func( $this->hoursFn );
 		$until = self::expiresAt( $now, 0, $hours );
 		if ( null === $until || null === $this->notifier ) {
@@ -103,7 +106,7 @@ class Expiry {
 		}
 		$sent = 0;
 		foreach ( $this->store->batchesToNotify( $now, $until, 500 ) as $b ) {
-			if ( ! empty( $b['expiry_notified_at'] ) || ! self::inNoticeWindow( $b['expires_at'], $now, $hours ) ) {
+			if ( ( null !== $source && $source !== $b['source'] ) || ! empty( $b['expiry_notified_at'] ) || ! self::inNoticeWindow( $b['expires_at'], $now, $hours ) ) {
 				continue;
 			}
 			if ( call_user_func( $this->notifier, $b ) ) {

@@ -42,6 +42,9 @@ interface BatchStore {
 
 	public function insertUsage( array $data ): int;
 
+	/** Sum of a batch's usage rows by kind (spend, expiry, cancel, restore...), as decimal strings. @return array<string,string> */
+	public function usageTotals( int $batchId ): array;
+
 	/** Row for woo_wallet_transactions. Keys: user_id, category, amount, currency, mode, details, created_by, original_*. */
 	public function insertTransaction( array $data ): int;
 

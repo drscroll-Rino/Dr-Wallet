@@ -19,10 +19,11 @@ Amounts are decimal strings with 2 decimals ("12.50"); dates are ISO 8601 UTC ("
 |---|---|
 | `5` or `{"id": 5}` | WordPress user id |
 | `"buyer@example.com"` or `{"email": "..."}` | Account email, then a unique billing email |
-| `"+2010..."`, `"010..."` or `{"phone": "..."}` | Billing / account phone, matched on its trailing digits (Settings: phone digits), like the gift recipient lookup |
+| `"+2010..."`, `"010..."`, `"5551234"` or `{"phone": "..."}` | Billing / account phone, matched on its trailing digits (Settings: phone digits), like the gift recipient lookup |
 
-A digits-only string without `+` or a leading `0` is read as a user id: send `{"phone": "..."}` for such a phone.
-No account (a guest who never registered) or more than one matching account: `user_not_found`.
+A digits-only string is a user id only when it has at most 6 digits (and no leading 0); 7 digits or more is a phone.
+For a larger id send an integer or `{"id": ...}`. No account (a guest who never registered), more than one matching
+account, or (multisite) an account that is not a member of this site: `user_not_found`.
 The wallet trusts the caller: the connector decides who the customer is (from the platform session, never from the app).
 
 ## `drwallet_credit( array $args ): array`
@@ -32,21 +33,24 @@ The wallet trusts the caller: the connector decides who the customer is (from th
 | `user` | yes | See above |
 | `amount` | yes | Positive, at most 2 decimals. The wallet computes no percentage |
 | `currency` | yes | One of the wallet currencies (the order currency) |
-| `ref` | yes | Once per ref (e.g. the order number): 1-100 characters, letters, digits and `. _ : # / -` |
+| `ref` | yes | Once per ref (e.g. the order number): 1-100 characters, letters, digits and `. _ : # / -`. Not case-sensitive (`ord-1a` = `ORD-1A`) |
 | `expires_at` | no | ISO 8601 with a zone, `"Y-m-d H:i:s"` (UTC) or `"Y-m-d"` (end of that day, UTC). Default: 30 days. In the future, at most 10 years |
 | `source` | no | Default `safe_review_cashback` (a-z, 0-9, `_`), kept in the audit log |
 | `note` | no | Text of the line in the customer's wallet history (default: "Cashback (reference …)", translated) |
-| `notify` | no | Default `false`: the platform sends its own messages, so the plugin's expiry email is skipped for this credit. `true` lets the plugin email the customer before it expires (`expiry_notice` switch) |
+| `notify` | no | Default `false`: the platform sends its own messages, so the plugin's expiry email is skipped for this credit. `true` lets the plugin email the customer before it expires (`expiry_notice` switch; window: Settings "Expiry notice window") |
 
 Answer: `duplicate`, `transaction_id`, `credit_id`, `ref`, `source`, `user_id`, `amount`, `currency`, `expires_at`,
 `status` (`active` / `exhausted` / `expired` / `cancelled`), `balance` (that currency, after), `cashback` (its cashback part).
 
-Same `ref` again: nothing is added; the first credit is returned with `duplicate: true` and its current `status`.
-Same `ref` with another user, currency or amount: `ref_conflict` (nothing written).
+Same `ref` again: nothing is added; the first credit is returned with `duplicate: true` and its current `status`, even
+when the retry comes after its expiry date or the account was deleted since. Same `ref` with another user, currency or
+amount: `ref_conflict` (nothing written).
 
 ## `drwallet_credit_cancel( $ref ): array`
 
-Removes only the unspent part (one debit line in the history; the credit becomes `cancelled`).
+Removes only the unspent part (one debit line in the history; the credit becomes `cancelled`). A credit whose date has
+passed but that the hourly job has not removed yet is reported as `expired` (with its "expired" history line), not
+`removed`.
 Answer: `duplicate`, `ref`, `user_id`, `currency`, `amount` (original), `removed`, `spent`, `expired`, `transaction_id`
 (null when nothing was left), `balance`. Unknown ref: `not_found`. A repeat returns the first answer with `duplicate: true`.
 A cancelled ref cannot be credited again (a later `drwallet_credit` with it is a duplicate).
@@ -69,8 +73,11 @@ currency), `balances: [{currency, balance, cashback, display}]` for every wallet
   the history. Platform cashback expires even when the general "Balance expiry" switch is off.
 - **Purchases only** (`cashback_purchase_only`): cashback cannot be withdrawn or transferred; it pays orders (and sell
   content unlocks) only. The withdrawal form says so. Off: the old behaviour.
-- **Refunds:** an order paid with cashback and later refunded to the wallet gets a normal refund credit, as for any
-  wallet payment: that refund is ordinary balance, not cashback (so "purchases only" no longer applies to it).
+- **Cancelled orders:** when an order paid with platform cashback is cancelled, refunded or fails, its share goes back
+  to the same credit (same reference and expiry, still purchase-only), with a "Refund to wallet" history line. Past its
+  date it is given back and expires at once; a credit the platform already cancelled is given back and removed again.
+  With `cashback_purchase_only` on the same applies to the plugin's own order cashback. Other balance comes back as
+  before (an open refund credit).
 
 ## Error codes
 

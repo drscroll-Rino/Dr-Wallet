@@ -129,6 +129,18 @@ class MemoryStore implements BatchStore {
 		return $id;
 	}
 
+	public function usageTotals( int $batchId ): array {
+		$out = array();
+		foreach ( $this->usages as $u ) {
+			if ( (int) $u['batch_id'] !== $batchId ) {
+				continue;
+			}
+			$k         = (string) $u['kind'];
+			$out[ $k ] = ( isset( $out[ $k ] ) ? Money::fromDecimalString( $out[ $k ] ) : Money::zero() )->add( Money::fromDecimalString( (string) $u['amount'] ) )->toDecimalString();
+		}
+		return $out;
+	}
+
 	public function insertTransaction( array $data ): int {
 		$this->maybeFail( 'insertTransaction' );
 		$id                       = $this->next( 'tx' );
