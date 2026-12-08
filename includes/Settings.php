@@ -38,6 +38,7 @@ final class Settings {
 			'dr_wallet_topup_expiry_days'       => 0,
 			'dr_wallet_code_attempts_max'       => 10,
 			'dr_wallet_phone_digits'            => 10,
+			'dr_wallet_platform_cashback_days'  => 30,
 			'dr_wallet_rule_types'              => array(),
 			'dr_wallet_api_rate_limit'          => 120,
 		) + ActionSettings::defaults();
@@ -214,6 +215,11 @@ final class Settings {
 	}
 
 	/** Trailing digits that identify a phone number (gift recipient lookup). Default 10 (Egypt). */
+	/** Life of platform cashback sent without its own expiry date (days, 1-3650, default 30). */
+	public static function platform_cashback_days(): int {
+		return max( 1, min( 3650, (int) get_option( 'dr_wallet_platform_cashback_days', 30 ) ) );
+	}
+
 	public static function phone_digits(): int {
 		return max( 6, min( 15, (int) get_option( 'dr_wallet_phone_digits', 10 ) ) );
 	}

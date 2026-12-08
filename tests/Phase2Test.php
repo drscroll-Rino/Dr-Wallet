@@ -143,6 +143,7 @@ class Phase2Test extends TestCase {
 		$this->assertFalse( $v['dr_wallet_features']['refunds'] ); // Absent checkbox = off.
 		$this->assertCount( 30, $v['dr_wallet_features'] );
 		$this->assertSame( 120, $v['dr_wallet_api_rate_limit'] );
+		$this->assertSame( 30, $v['dr_wallet_platform_cashback_days'] ); // Not submitted (older form / import): one month.
 	}
 
 	public function test_settings_topup_off_when_not_submitted() {
@@ -171,6 +172,8 @@ class Phase2Test extends TestCase {
 			'cashback neg'    => array( 'cashback_value', '-1', 'cashback_value' ),
 			'max neg'         => array( 'cashback_max', '-5', 'cashback_max' ),
 			'days neg'        => array( 'refund_expiry_days', '-1', 'refund_expiry_days' ),
+			'pc days zero'    => array( 'platform_cashback_days', '0', 'platform_cashback_days' ),
+			'pc days big'     => array( 'platform_cashback_days', '3651', 'platform_cashback_days' ),
 			'min neg'         => array( 'withdraw_min', '-1', 'withdraw_min' ),
 			'topup max zero'  => array( 'topup_max', '0', 'topup_max' ),
 			'mode bad'        => array( 'topup_mode', 'everyone', 'topup_mode' ),

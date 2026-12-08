@@ -17,7 +17,7 @@ namespace DrWallet;
 
 final class PlatformCredits {
 
-	/** Default life of a credit sent without expires_at. */
+	/** Default life of a credit sent without expires_at (Settings: platform cashback life). */
 	const DEFAULT_DAYS = 30;
 	/** Longest life accepted. */
 	const MAX_DAYS = 3650;
@@ -40,6 +40,8 @@ final class PlatformCredits {
 	private $primary;
 	/** @var callable():int Settings: phone digits. */
 	private $phoneDigits;
+	/** @var callable():int Settings: life of a credit sent without expires_at (days). */
+	private $defaultDays;
 
 	public function __construct( Ledger $ledger, array $deps = array() ) {
 		$this->ledger   = $ledger;
@@ -55,6 +57,9 @@ final class PlatformCredits {
 		};
 		$this->ready    = isset( $deps['ready'] ) ? $deps['ready'] : static function (): bool {
 			return true;
+		};
+		$this->defaultDays = isset( $deps['default_days'] ) ? $deps['default_days'] : static function (): int {
+			return function_exists( 'get_option' ) ? Settings::platform_cashback_days() : self::DEFAULT_DAYS;
 		};
 		$this->phoneDigits = isset( $deps['phone_digits'] ) ? $deps['phone_digits'] : static function (): int {
 			return function_exists( 'get_option' ) ? Settings::phone_digits() : 10;
@@ -88,7 +93,7 @@ final class PlatformCredits {
 				$userId   = $this->user( isset( $args['user'] ) ? $args['user'] : null );
 				$currency = self::currency( isset( $args['currency'] ) ? $args['currency'] : null );
 				$now      = $this->ledger->now();
-				$expires  = self::expiresAt( isset( $args['expires_at'] ) ? $args['expires_at'] : null, $now );
+				$expires  = self::expiresAt( isset( $args['expires_at'] ) ? $args['expires_at'] : null, $now, (int) call_user_func( $this->defaultDays ) );
 				$source   = self::source( isset( $args['source'] ) ? $args['source'] : null );
 				$note     = self::note( isset( $args['note'] ) ? $args['note'] : null );
 				$details  = '' !== $note ? $note : (string) call_user_func( $this->text, 'credit', array( 'ref' => $ref ) );
@@ -470,15 +475,15 @@ final class PlatformCredits {
 
 	/**
 	 * Expiry as UTC "Y-m-d H:i:s". Accepts ISO 8601 with a zone (2026-02-01T10:00:00Z, ...+02:00), "Y-m-d H:i:s" (UTC),
-	 * "Y-m-d" (end of that day, UTC) or a Unix timestamp. Missing: 30 days from now. Must be in the future, at most 10 years.
+	 * "Y-m-d" (end of that day, UTC) or a Unix timestamp. Missing: $defaultDays from now (Settings, default 30). Must be in the future, at most 10 years.
 	 *
 	 * @param mixed $raw Raw value.
 	 */
-	public static function expiresAt( $raw, string $now ): string {
+	public static function expiresAt( $raw, string $now, int $defaultDays = self::DEFAULT_DAYS ): string {
 		$utc = new \DateTimeZone( 'UTC' );
 		$at  = null;
 		if ( null === $raw || '' === $raw ) {
-			return (string) Expiry::expiresAt( $now, self::DEFAULT_DAYS );
+			return (string) Expiry::expiresAt( $now, max( 1, min( self::MAX_DAYS, $defaultDays ) ) );
 		}
 		if ( is_int( $raw ) || ( is_string( $raw ) && preg_match( '/^\d{9,11}$/D', $raw ) ) ) {
 			$at = ( new \DateTimeImmutable( '@' . (int) $raw ) )->setTimezone( $utc );

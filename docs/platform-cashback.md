@@ -5,7 +5,11 @@ holds the money. A connector plugin on the **same site** calls these PHP functio
 
 Turn on **Dr Wallet > Settings > Features > Integrations > Platform cashback** (`platform_cashback`, off by default).
 While it is off every function answers `{ok:false, error:"feature_disabled"}` and nothing is written.
-Optional: **Wallet > Cashback for purchases only** (`cashback_purchase_only`, off by default).
+Platform cashback is always purchase-only: it is never withdrawn or transferred. An exception is made by hand by the shop
+(Wallets screen: deduct from this customer, credit the other one).
+Optional: **Wallet > Order cashback for purchases only** (`cashback_purchase_only`, off by default) does the same for the
+plugin's own order cashback.
+Default life: **Settings > Cashback, refunds and withdrawals > Platform cashback life (days)**, default 30 (one month).
 
 Check that the wallet is there first: `defined( 'DRWALLET_VERSION' )` or `function_exists( 'drwallet_credit' )`.
 
@@ -34,7 +38,7 @@ The wallet trusts the caller: the connector decides who the customer is (from th
 | `amount` | yes | Positive, at most 2 decimals. The wallet computes no percentage |
 | `currency` | yes | One of the wallet currencies (the order currency) |
 | `ref` | yes | Once per ref (e.g. the order number): 1-100 characters, letters, digits and `. _ : # / -`. Not case-sensitive (`ord-1a` = `ORD-1A`) |
-| `expires_at` | no | ISO 8601 with a zone, `"Y-m-d H:i:s"` (UTC) or `"Y-m-d"` (end of that day, UTC). Default: 30 days. In the future, at most 10 years |
+| `expires_at` | no | ISO 8601 with a zone, `"Y-m-d H:i:s"` (UTC) or `"Y-m-d"` (end of that day, UTC). Default: the "Platform cashback life" setting (30 days unless changed); a date sent here wins. In the future, at most 10 years |
 | `source` | no | Default `safe_review_cashback` (a-z, 0-9, `_`), kept in the audit log |
 | `note` | no | Text of the line in the customer's wallet history (default: "Cashback (reference …)", translated) |
 | `notify` | no | Default `false`: the platform sends its own messages, so the plugin's expiry email is skipped for this credit. `true` lets the plugin email the customer before it expires (`expiry_notice` switch; window: Settings "Expiry notice window") |
@@ -71,8 +75,9 @@ currency), `balances: [{currency, balance, cashback, display}]` for every wallet
 - **Spending order:** expiring balance first, soonest expiry first; then balance without an expiry; ties by the older one.
 - **Expiry:** on its date the unspent part is removed by the hourly job, with a "Cashback expired (reference …)" line in
   the history. Platform cashback expires even when the general "Balance expiry" switch is off.
-- **Purchases only** (`cashback_purchase_only`): cashback cannot be withdrawn or transferred; it pays orders (and sell
-  content unlocks) only. The withdrawal form says so. Off: the old behaviour.
+- **Purchases only:** platform cashback cannot be withdrawn or transferred, whatever the switches; it pays orders (and
+  sell content unlocks) only, and the withdrawal form says so. `cashback_purchase_only` extends this to the plugin's
+  own order cashback. With `platform_cashback` and `cashback_purchase_only` both off: the old behaviour.
 - **Cancelled orders:** when an order paid with platform cashback is cancelled, refunded or fails, its share goes back
   to the same credit (same reference and expiry, still purchase-only), with a "Refund to wallet" history line. Past its
   date it is given back and expires at once; a credit the platform already cancelled is given back and removed again.

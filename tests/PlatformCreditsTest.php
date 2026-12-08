@@ -323,8 +323,12 @@ class PlatformCreditsTest extends TestCase {
 		$this->f->ledger->cashback( new FakeOrder( 60, 5 ), '2', 'USD', 0 );
 		$this->f->credit( 5, 'USD', '3' );
 
-		// Off: the old behaviour, every unscoped batch may be withdrawn.
+		// Switch off: platform cashback still stays (always purchase-only), order cashback may leave as before.
+		$this->assertSame( '5.00', $this->f->ledger->withdrawableBalance( 5, 'USD' )->toDecimalString( 2 ) );
+		// Both switches off: the old behaviour, every unscoped batch may be withdrawn.
+		$this->f->features['platform_cashback'] = false;
 		$this->assertSame( '15.00', $this->f->ledger->withdrawableBalance( 5, 'USD' )->toDecimalString( 2 ) );
+		$this->f->features['platform_cashback'] = true;
 
 		$this->f->features['cashback_purchase_only'] = true;
 		$this->assertSame( '3.00', $this->f->ledger->withdrawableBalance( 5, 'USD' )->toDecimalString( 2 ) );
@@ -345,10 +349,45 @@ class PlatformCreditsTest extends TestCase {
 		$this->assertSame( '12.00', $this->f->ledger->cashbackBalance( 5, 'USD' )->toDecimalString( 2 ) );
 	}
 
-	public function test_purchase_only_off_keeps_old_withdrawal() {
+	public function test_platform_cashback_is_never_withdrawn_or_transferred() {
 		$this->credit( array( 'amount' => '10' ) );
+		$this->assertSame( array( 'platform_cashback' ), $this->f->ledger->purchaseOnlySources() );
+		foreach ( array(
+			function () {
+				$this->f->ledger->requestWithdrawal( 5, 'USD', '1', array( 'idempotency_key' => 'w1' ) );
+			},
+			function () {
+				$this->f->ledger->transfer( 5, 6, 'USD', '1', array( 'idempotency_key' => 't1' ) );
+			},
+		) as $try ) {
+			try {
+				$try();
+				$this->fail( 'platform cashback left the wallet' );
+			} catch ( InsufficientBalance $e ) {
+				$this->addToAssertionCount( 1 );
+			}
+		}
+		// The exception is manual: an administrator debit (spends it like any balance) then a credit to someone else.
+		$this->f->ledger->debit( 5, 'USD', '10', array( 'idempotency_key' => 'manual', 'actor_id' => 1 ) );
+		$this->assertSame( '0.00', $this->f->ledger->balance( 5, 'USD' )->toDecimalString( 2 ) );
+	}
+
+	public function test_both_switches_off_keep_old_withdrawal_of_order_cashback() {
+		$this->f->features['platform_cashback'] = false;
+		$this->f->ledger->cashback( new FakeOrder( 61, 5 ), '10', 'USD', 0 );
+		$this->assertSame( array(), $this->f->ledger->purchaseOnlySources() );
 		$this->f->ledger->requestWithdrawal( 5, 'USD', '10', array( 'idempotency_key' => 'w1' ) );
 		$this->assertSame( '0.00', $this->f->ledger->balance( 5, 'USD' )->toDecimalString( 2 ) );
+	}
+
+	public function test_default_life_comes_from_the_setting() {
+		$p = $this->make( array( 'default_days' => static function (): int {
+			return 45;
+		} ) );
+		$r = $p->credit( array( 'user' => 5, 'amount' => '1', 'currency' => 'USD', 'ref' => 'd45' ) );
+		$this->assertSame( '2026-02-15T00:00:00Z', $r['expires_at'] );
+		$this->assertSame( '2026-02-01 00:00:00', PlatformCredits::expiresAt( '', '2026-01-01 00:00:00', 31 ) );
+		$this->assertSame( '2026-02-01T00:00:00Z', $this->credit( array( 'ref' => 'given', 'expires_at' => '2026-02-01T00:00:00Z' ) )['expires_at'] ); // The platform's own date wins.
 	}
 
 	private function spend( array $c, int $orderId, string $amount ): void {

@@ -48,7 +48,7 @@ final class Features {
 			'settings_transfer'    => false, // Settings export / import (Settings tab card).
 			'custom_currencies'    => false, // The site chooses its wallet currencies and their rates (off: USD and EGP, as before).
 			'platform_cashback'    => false, // Connector functions drwallet_credit() / _credit_cancel() / _credits() / _get_balance(): cashback sent by an outside platform.
-			'cashback_purchase_only' => false, // Cashback (order cashback and platform cashback) can only pay for purchases: never withdrawn or transferred.
+			'cashback_purchase_only' => false, // The plugin's own order cashback can only pay for purchases (platform cashback always can only).
 			'sell_content'         => true,  // [dr-wallet-sell-content] shortcode and unlock endpoint (also needs `actions` and the sell action switch).
 		);
 	}

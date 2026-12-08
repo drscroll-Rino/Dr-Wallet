@@ -223,6 +223,7 @@ class Admin {
 			'The fixed gateway charge must be 0 or more.'            => __( 'The fixed gateway charge must be 0 or more.', 'dr-wallet' ),
 			'A feature switch must be 0 or 1.'                       => __( 'A feature switch must be 0 or 1.', 'dr-wallet' ),
 			'Phone digits must be a whole number from 6 to 15.'      => __( 'Phone digits must be a whole number from 6 to 15.', 'dr-wallet' ),
+			'Days must be a whole number from 1 to 3650.'            => __( 'Days must be a whole number from 1 to 3650.', 'dr-wallet' ),
 			'Invalid withdrawal mode.'                               => __( 'Invalid withdrawal mode.', 'dr-wallet' ),
 			'The amount must be 0 or more.'                          => __( 'The amount must be 0 or more.', 'dr-wallet' ),
 			'An enabled action needs an amount greater than 0.'      => __( 'An enabled action needs an amount greater than 0.', 'dr-wallet' ),
@@ -722,6 +723,7 @@ class Admin {
 			'code_attempts_max'   => (string) Settings::code_attempts_max(),
 			'currencies'          => implode( ', ', Currency::all() ),
 			'phone_digits'        => (string) Settings::phone_digits(),
+			'platform_cashback_days' => (string) Settings::platform_cashback_days(),
 			'api_rate_limit'      => (string) Settings::api_rate_limit(),
 		);
 		foreach ( array( 'signup', 'review', 'visit' ) as $a ) {
@@ -897,6 +899,7 @@ class Admin {
 		$row( __( 'Cashback cap (0 = none)', 'dr-wallet' ), 'cashback_max', $text( 'cashback_max' ) );
 		$row( __( 'Cashback expiry (days, 0 = open)', 'dr-wallet' ), 'cashback_expiry_days', $text( 'cashback_expiry_days' ) );
 		$row( __( 'Refund expiry (days, 0 = open)', 'dr-wallet' ), 'refund_expiry_days', $text( 'refund_expiry_days' ) );
+		$row( __( 'Platform cashback life (days)', 'dr-wallet' ), 'platform_cashback_days', $text( 'platform_cashback_days' ), __( 'Used when the platform sends cashback without its own expiry date. Default 30 (one month). Platform cashback can only pay for purchases: it is never withdrawn or transferred; for an exception, adjust the balances by hand in Wallets.', 'dr-wallet' ) );
 		$row( __( 'Minimum withdrawal', 'dr-wallet' ), 'withdraw_min', $text( 'withdraw_min' ) );
 		$wsel = '<select name="withdraw_mode">';
 		foreach ( array( 'closed' => __( 'Closed (nobody)', 'dr-wallet' ), 'all' => __( 'All logged-in customers', 'dr-wallet' ), 'selected' => __( 'Selected customers only', 'dr-wallet' ) ) as $k => $label ) {
@@ -975,7 +978,7 @@ class Admin {
 				$f( 'withdrawals', __( 'Withdrawals', 'dr-wallet' ), __( 'Let customers request a withdrawal (only the customers chosen in the withdrawal gate below).', 'dr-wallet' ) ),
 				$f( 'expiry', __( 'Balance expiry', 'dr-wallet' ), __( 'Expire balances that have an expiry date.', 'dr-wallet' ) ),
 				$f( 'expiry_notice', __( 'Expiry notice emails', 'dr-wallet' ), __( 'Email customers before a balance expires.', 'dr-wallet' ) ),
-				$f( 'cashback_purchase_only', __( 'Cashback for purchases only', 'dr-wallet' ), __( 'Cashback balance (order cashback and platform cashback) can only pay for orders on this site: it cannot be withdrawn or transferred to another customer.', 'dr-wallet' ) ),
+				$f( 'cashback_purchase_only', __( 'Order cashback for purchases only', 'dr-wallet' ), __( 'The cashback this plugin gives on completed orders can only pay for orders on this site: it cannot be withdrawn or transferred to another customer. Platform cashback is always like this.', 'dr-wallet' ) ),
 			),
 			__( 'Top-up', 'dr-wallet' )         => array(
 				$f( 'topup', __( 'Customer top-up', 'dr-wallet' ), __( 'The My Account top-up page (also needs the top-up gate below).', 'dr-wallet' ) ),
@@ -1009,7 +1012,7 @@ class Admin {
 			),
 			__( 'Integrations', 'dr-wallet' )   => array(
 				$f( 'api', __( 'Application API', 'dr-wallet' ), __( 'The signed REST API for the app connector (off by default; routes answer 503 while off).', 'dr-wallet' ) ),
-				$f( 'platform_cashback', __( 'Platform cashback', 'dr-wallet' ), __( 'Lets a connector plugin on this site add cashback sent by an outside platform (for example a reward for an approved review): once per reference, with an expiry date, cancellable for the unspent part, and readable with its remaining amount. Expired cashback is removed on its date with a line in the customer history.', 'dr-wallet' ) ),
+				$f( 'platform_cashback', __( 'Platform cashback', 'dr-wallet' ), __( 'Lets a connector plugin on this site add cashback sent by an outside platform (for example a reward for an approved review): once per reference, with an expiry date (default: "Platform cashback life" below), cancellable for the unspent part, and readable with its remaining amount. It can only pay for purchases: never withdrawn or transferred. Expired cashback is removed on its date with a line in the customer history.', 'dr-wallet' ) ),
 				$f( 'custom_currencies', __( 'Choose the wallet currencies', 'dr-wallet' ), __( 'Off: USD and EGP with one exchange rate, as before. On: set the currencies of this site and a rate for each one under "Exchange rate and expiry".', 'dr-wallet' ) ),
 				$f( 'settings_transfer', __( 'Export / import settings', 'dr-wallet' ), __( 'Download these settings as a file and import them on another site running this plugin.', 'dr-wallet' ) ),
 			),

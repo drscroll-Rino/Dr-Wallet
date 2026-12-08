@@ -2816,17 +2816,26 @@ msgstr "إلغاء كاش باك (المرجع %s)"
 msgid "Cashback expired (reference %s)"
 msgstr "انتهاء كاش باك (المرجع %s)"
 
-msgid "Cashback for purchases only"
-msgstr "الكاش باك للشراء فقط"
+msgid "Order cashback for purchases only"
+msgstr "كاش باك الطلبات للشراء فقط"
 
-msgid "Cashback balance (order cashback and platform cashback) can only pay for orders on this site: it cannot be withdrawn or transferred to another customer."
-msgstr "رصيد الكاش باك (كاش باك الطلبات وكاش باك المنصة) يُستخدم فقط في الدفع للطلبات على هذا الموقع: لا يمكن سحبه ولا تحويله لعميل آخر."
+msgid "The cashback this plugin gives on completed orders can only pay for orders on this site: it cannot be withdrawn or transferred to another customer. Platform cashback is always like this."
+msgstr "الكاش باك الذي يعطيه هذا البلجن على الطلبات المكتملة يُستخدم فقط في الدفع للطلبات على هذا الموقع: لا يمكن سحبه ولا تحويله لعميل آخر. كاش باك المنصة دائمًا بهذا الشكل."
 
 msgid "Platform cashback"
 msgstr "كاش باك المنصة"
 
-msgid "Lets a connector plugin on this site add cashback sent by an outside platform (for example a reward for an approved review): once per reference, with an expiry date, cancellable for the unspent part, and readable with its remaining amount. Expired cashback is removed on its date with a line in the customer history."
-msgstr "يسمح لبلجن ربط على هذا الموقع بإضافة كاش باك مرسل من منصة خارجية (مثل مكافأة على مراجعة تمت الموافقة عليها): مرة واحدة لكل مرجع، بتاريخ انتهاء، ويمكن إلغاء الجزء غير المصروف منه، وقراءته بالمبلغ المتبقي. الكاش باك المنتهي يُزال في موعده مع سطر في سجل العميل."
+msgid "Lets a connector plugin on this site add cashback sent by an outside platform (for example a reward for an approved review): once per reference, with an expiry date (default: \"Platform cashback life\" below), cancellable for the unspent part, and readable with its remaining amount. It can only pay for purchases: never withdrawn or transferred. Expired cashback is removed on its date with a line in the customer history."
+msgstr "يسمح لبلجن ربط على هذا الموقع بإضافة كاش باك مرسل من منصة خارجية (مثل مكافأة على مراجعة تمت الموافقة عليها): مرة واحدة لكل مرجع، بتاريخ انتهاء (الافتراضي: \"مدة كاش باك المنصة\" بالأسفل)، ويمكن إلغاء الجزء غير المصروف منه، وقراءته بالمبلغ المتبقي. يُستخدم في الشراء فقط: لا يُسحب ولا يُحوَّل أبدًا. الكاش باك المنتهي يُزال في موعده مع سطر في سجل العميل."
 
 msgid "Cashback can only be spent on purchases: it cannot be withdrawn or transferred."
 msgstr "الكاش باك يُصرف في الشراء فقط: لا يمكن سحبه ولا تحويله."
+
+msgid "Platform cashback life (days)"
+msgstr "مدة كاش باك المنصة (بالأيام)"
+
+msgid "Used when the platform sends cashback without its own expiry date. Default 30 (one month). Platform cashback can only pay for purchases: it is never withdrawn or transferred; for an exception, adjust the balances by hand in Wallets."
+msgstr "تُستخدم عندما ترسل المنصة كاش باك بدون تاريخ انتهاء خاص به. الافتراضي 30 (شهر). كاش باك المنصة يُستخدم في الشراء فقط: لا يُسحب ولا يُحوَّل أبدًا؛ وللاستثناء، عدِّل الأرصدة يدويًا من شاشة المحافظ."
+
+msgid "Days must be a whole number from 1 to 3650."
+msgstr "عدد الأيام يجب أن يكون رقمًا صحيحًا من 1 إلى 3650."

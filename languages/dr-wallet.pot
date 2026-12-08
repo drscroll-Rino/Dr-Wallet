@@ -2841,17 +2841,26 @@ msgstr ""
 msgid "Cashback expired (reference %s)"
 msgstr ""
 
-msgid "Cashback for purchases only"
+msgid "Order cashback for purchases only"
 msgstr ""
 
-msgid "Cashback balance (order cashback and platform cashback) can only pay for orders on this site: it cannot be withdrawn or transferred to another customer."
+msgid "The cashback this plugin gives on completed orders can only pay for orders on this site: it cannot be withdrawn or transferred to another customer. Platform cashback is always like this."
 msgstr ""
 
 msgid "Platform cashback"
 msgstr ""
 
-msgid "Lets a connector plugin on this site add cashback sent by an outside platform (for example a reward for an approved review): once per reference, with an expiry date, cancellable for the unspent part, and readable with its remaining amount. Expired cashback is removed on its date with a line in the customer history."
+msgid "Lets a connector plugin on this site add cashback sent by an outside platform (for example a reward for an approved review): once per reference, with an expiry date (default: \"Platform cashback life\" below), cancellable for the unspent part, and readable with its remaining amount. It can only pay for purchases: never withdrawn or transferred. Expired cashback is removed on its date with a line in the customer history."
 msgstr ""
 
 msgid "Cashback can only be spent on purchases: it cannot be withdrawn or transferred."
+msgstr ""
+
+msgid "Platform cashback life (days)"
+msgstr ""
+
+msgid "Used when the platform sends cashback without its own expiry date. Default 30 (one month). Platform cashback can only pay for purchases: it is never withdrawn or transferred; for an exception, adjust the balances by hand in Wallets."
+msgstr ""
+
+msgid "Days must be a whole number from 1 to 3650."
 msgstr ""

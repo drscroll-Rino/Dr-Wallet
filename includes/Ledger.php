@@ -23,7 +23,7 @@ class Ledger {
 	/** Credit added by an outside platform through the connector functions (one per reference). */
 	const PLATFORM_SOURCE = 'platform_cashback';
 
-	/** Sources that stay purchase-only (no withdrawal, no transfer) while `cashback_purchase_only` is on. */
+	/** Cashback sources: platform cashback is always purchase-only; order cashback too while `cashback_purchase_only` is on. */
 	const PURCHASE_ONLY_SOURCES = array( 'cashback', 'platform_cashback' );
 
 	/** @var BatchStore */
@@ -1266,12 +1266,18 @@ class Ledger {
 		return $sum;
 	}
 
-	/** Sources a withdrawal or a transfer may not take from (empty while `cashback_purchase_only` is off). */
+	/**
+	 * Sources a withdrawal or a transfer may not take from. Platform cashback never leaves as money and never moves to
+	 * another customer (an exception is a manual adjustment by the shop); the plugin's own order cashback follows it
+	 * only while `cashback_purchase_only` is on. Empty with both switches off (the old behaviour).
+	 *
+	 * @return string[]
+	 */
 	public function purchaseOnlySources(): array {
-		return call_user_func( $this->featuresFn, 'cashback_purchase_only' ) ? self::PURCHASE_ONLY_SOURCES : array();
+		return $this->restoredSources();
 	}
 
-	/** Balance a withdrawal or a transfer may take: unscoped batches, minus purchase-only cashback when that switch is on. */
+	/** Balance a withdrawal or a transfer may take: unscoped batches, minus purchase-only cashback. */
 	public function withdrawableBalance( int $userId, string $currency, ?string $now = null ): Money {
 		$currency = Currency::normalize( $currency );
 		$skip     = $this->purchaseOnlySources();
