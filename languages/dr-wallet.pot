@@ -2825,3 +2825,33 @@ msgstr ""
 
 msgid "A cart with a gift, or with a product marked \"Code product: no refund once paid\", can only be paid after the customer accepts that the code or gift cannot be refunded once paid. Works in the classic checkout and the Checkout block; the time of the consent is kept on the order."
 msgstr ""
+
+#. translators: %s: reference sent by the platform (usually the order number).
+#, php-format
+msgid "Cashback (reference %s)"
+msgstr ""
+
+#. translators: %s: reference sent by the platform (usually the order number).
+#, php-format
+msgid "Cashback cancelled (reference %s)"
+msgstr ""
+
+#. translators: %s: reference sent by the platform (usually the order number).
+#, php-format
+msgid "Cashback expired (reference %s)"
+msgstr ""
+
+msgid "Cashback for purchases only"
+msgstr ""
+
+msgid "Cashback balance (order cashback and platform cashback) can only pay for orders on this site: it cannot be withdrawn or transferred to another customer."
+msgstr ""
+
+msgid "Platform cashback"
+msgstr ""
+
+msgid "Lets a connector plugin on this site add cashback sent by an outside platform (for example a reward for an approved review): once per reference, with an expiry date, cancellable for the unspent part, and readable with its remaining amount. Expired cashback is removed on its date with a line in the customer history."
+msgstr ""
+
+msgid "Cashback can only be spent on purchases: it cannot be withdrawn or transferred."
+msgstr ""

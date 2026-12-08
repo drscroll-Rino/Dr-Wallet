@@ -975,6 +975,7 @@ class Admin {
 				$f( 'withdrawals', __( 'Withdrawals', 'dr-wallet' ), __( 'Let customers request a withdrawal (only the customers chosen in the withdrawal gate below).', 'dr-wallet' ) ),
 				$f( 'expiry', __( 'Balance expiry', 'dr-wallet' ), __( 'Expire balances that have an expiry date.', 'dr-wallet' ) ),
 				$f( 'expiry_notice', __( 'Expiry notice emails', 'dr-wallet' ), __( 'Email customers before a balance expires.', 'dr-wallet' ) ),
+				$f( 'cashback_purchase_only', __( 'Cashback for purchases only', 'dr-wallet' ), __( 'Cashback balance (order cashback and platform cashback) can only pay for orders on this site: it cannot be withdrawn or transferred to another customer.', 'dr-wallet' ) ),
 			),
 			__( 'Top-up', 'dr-wallet' )         => array(
 				$f( 'topup', __( 'Customer top-up', 'dr-wallet' ), __( 'The My Account top-up page (also needs the top-up gate below).', 'dr-wallet' ) ),
@@ -1008,6 +1009,7 @@ class Admin {
 			),
 			__( 'Integrations', 'dr-wallet' )   => array(
 				$f( 'api', __( 'Application API', 'dr-wallet' ), __( 'The signed REST API for the app connector (off by default; routes answer 503 while off).', 'dr-wallet' ) ),
+				$f( 'platform_cashback', __( 'Platform cashback', 'dr-wallet' ), __( 'Lets a connector plugin on this site add cashback sent by an outside platform (for example a reward for an approved review): once per reference, with an expiry date, cancellable for the unspent part, and readable with its remaining amount. Expired cashback is removed on its date with a line in the customer history.', 'dr-wallet' ) ),
 				$f( 'custom_currencies', __( 'Choose the wallet currencies', 'dr-wallet' ), __( 'Off: USD and EGP with one exchange rate, as before. On: set the currencies of this site and a rate for each one under "Exchange rate and expiry".', 'dr-wallet' ) ),
 				$f( 'settings_transfer', __( 'Export / import settings', 'dr-wallet' ), __( 'Download these settings as a file and import them on another site running this plugin.', 'dr-wallet' ) ),
 			),

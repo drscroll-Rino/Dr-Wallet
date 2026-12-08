@@ -45,8 +45,8 @@ interface BatchStore {
 	/** Row for woo_wallet_transactions. Keys: user_id, category, amount, currency, mode, details, created_by, original_*. */
 	public function insertTransaction( array $data ): int;
 
-	/** Active batches with expires_at <= $now. */
-	public function dueBatches( string $now, int $limit ): array;
+	/** Active batches with expires_at <= $now (only batches of $source when given). */
+	public function dueBatches( string $now, int $limit, ?string $source = null ): array;
 
 	/** Active, remaining > 0, now < expires_at <= $until, not yet notified. */
 	public function batchesToNotify( string $now, string $until, int $limit ): array;

@@ -75,6 +75,12 @@ class Expiry {
 			'notified' => 0,
 		);
 		if ( ! call_user_func( $this->featuresFn, 'expiry' ) ) {
+			// Platform cashback always ends on its date with a history line, even where general expiry is off.
+			if ( call_user_func( $this->featuresFn, 'platform_cashback' ) ) {
+				$res            = $this->ledger->expireDueBatches( $now, Ledger::PLATFORM_SOURCE );
+				$out['expired'] = $res['expired'];
+				$out['errors']  = $res['errors'];
+			}
 			return $out;
 		}
 		$res            = $this->ledger->expireDueBatches( $now );

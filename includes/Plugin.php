@@ -23,6 +23,10 @@ final class Plugin {
 	private static $apiKeys = null;
 	/** @var Api\Handler|null */
 	private static $apiHandler = null;
+	/** @var PlatformCredits|null */
+	private static $platform = null;
+	/** @var bool The wallet booted on this request (WooCommerce present, no legacy wallet plugin). */
+	private static $ready = false;
 
 	const MIGRATION_HOOK = 'dr_wallet_migrate_batch';
 	const MIGRATION_DONE = 'dr_wallet_migration_done';
@@ -43,6 +47,7 @@ final class Plugin {
 		}
 
 		Installer::maybe_upgrade();
+		self::$ready = true;
 		add_action( 'admin_notices', array( __CLASS__, 'notice_legacy_currency' ) );
 
 		add_filter( 'woocommerce_payment_gateways', array( __CLASS__, 'register_gateway' ) );
@@ -88,9 +93,59 @@ final class Plugin {
 
 	public static function ledger(): Ledger {
 		if ( null === self::$ledger ) {
-			self::$ledger = new Ledger( self::store() );
+			self::$ledger = new Ledger( self::store(), array( 'text' => array( __CLASS__, 'history_text' ) ) );
 		}
 		return self::$ledger;
+	}
+
+	/** True once boot() has wired the wallet on this request. */
+	public static function ready(): bool {
+		return self::$ready;
+	}
+
+	/** Connector functions for platform cashback (drwallet_credit() and friends). */
+	public static function platform(): PlatformCredits {
+		if ( null === self::$platform ) {
+			self::$platform = new PlatformCredits(
+				self::ledger(),
+				array(
+					'text'    => array( __CLASS__, 'history_text' ),
+					'ready'   => array( __CLASS__, 'ready' ),
+					'primary_currency' => static function (): string {
+						$shop = Settings::store_currency();
+						return Currency::isSupported( $shop ) ? $shop : Currency::base();
+					},
+					'display' => static function ( Money $m, string $currency ): string {
+						if ( function_exists( 'wc_price' ) ) {
+							return trim( html_entity_decode( wp_strip_all_tags( wc_price( (float) $m->toDecimalString( 2 ), array( 'currency' => $currency ) ) ), ENT_QUOTES, 'UTF-8' ) );
+						}
+						return $m->toDecimalString( 2 ) . ' ' . $currency;
+					},
+				)
+			);
+		}
+		return self::$platform;
+	}
+
+	/**
+	 * Translated history text written with a platform credit, its cancellation or its expiry ('' = English default).
+	 *
+	 * @param array $args ref.
+	 */
+	public static function history_text( string $kind, array $args ): string {
+		$ref = isset( $args['ref'] ) ? (string) $args['ref'] : '';
+		switch ( $kind ) {
+			case 'credit':
+				/* translators: %s: reference sent by the platform (usually the order number). */
+				return sprintf( __( 'Cashback (reference %s)', 'dr-wallet' ), $ref );
+			case 'cancel':
+				/* translators: %s: reference sent by the platform (usually the order number). */
+				return sprintf( __( 'Cashback cancelled (reference %s)', 'dr-wallet' ), $ref );
+			case 'platform_expired':
+				/* translators: %s: reference sent by the platform (usually the order number). */
+				return sprintf( __( 'Cashback expired (reference %s)', 'dr-wallet' ), $ref );
+		}
+		return '';
 	}
 
 	public static function checkout(): Checkout {

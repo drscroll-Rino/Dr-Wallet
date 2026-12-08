@@ -126,13 +126,18 @@ final class AccountWallet {
 		if ( ! WithdrawGate::currentUserCan( $uid ) ) {
 			return;
 		}
-		$codes = array();
+		$codes        = array();
+		$purchaseOnly = array() !== $this->ledger->purchaseOnlySources();
 		foreach ( $cur as $code => $b ) {
-			if ( Money::fromDecimalString( (string) $b['total'] )->isPositive() ) {
+			$available = $purchaseOnly ? $this->ledger->withdrawableBalance( $uid, $code ) : Money::fromDecimalString( (string) $b['total'] );
+			if ( $available->isPositive() ) {
 				$codes[] = $code;
 			}
 		}
 		echo '<h3>' . esc_html__( 'Request a withdrawal', 'dr-wallet' ) . '</h3>';
+		if ( $purchaseOnly ) {
+			echo '<p class="description">' . esc_html__( 'Cashback can only be spent on purchases: it cannot be withdrawn or transferred.', 'dr-wallet' ) . '</p>';
+		}
 		if ( empty( $codes ) ) {
 			echo '<p>' . esc_html__( 'You have no balance to withdraw.', 'dr-wallet' ) . '</p>';
 			return;

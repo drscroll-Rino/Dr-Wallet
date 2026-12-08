@@ -82,6 +82,8 @@ Settings > Features is one grouped panel with every on/off switch (stored in opt
 | `sell_content` | on | `[dr-wallet-sell-content]` renders nothing for everyone, nothing can be unlocked. Needs `actions` and the sell action switch as well. Past unlocks are kept. |
 | `discount_rules` and each rule type | on | No rule (or no rule of that type) is applied to carts; rules are kept. |
 | `api` | off | Every `dr-wallet/v1` route answers 503. |
+| `platform_cashback` | off | `drwallet_credit()` / `drwallet_credit_cancel()` / `drwallet_credits()` / `drwallet_get_balance()` answer `feature_disabled` (see `docs/platform-cashback.md`). |
+| `cashback_purchase_only` | off | Cashback can be withdrawn and transferred like any balance (on: purchases only). |
 
 The Wallets tab (admin view) and the migration reports are not features and are always available to shop managers. An order that already consumed a code before the switch was turned off still finishes normally (use is consumed or released).
 
@@ -89,6 +91,10 @@ The Wallets tab (admin view) and the migration reports are not features and are 
 `dr_wallet_cashback_type` (`percent`|`fixed`), `dr_wallet_cashback_value`, `dr_wallet_cashback_max` (0 = no cap),
 `dr_wallet_cashback_expiry_days` (0 = open). Credited once per order on `woocommerce_order_status_completed`
 (key `cashback:order:{id}`), never more than the order total, based on the order total (so amounts paid from the wallet earn nothing).
+
+### Platform cashback
+Functions for a connector plugin on the same site: credit once per reference with an expiry, cancel the unspent part,
+list open credits, balance with its cashback part. Details: `docs/platform-cashback.md`.
 
 ## Codes (coupons and gift cards)
 

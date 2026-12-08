@@ -35,6 +35,9 @@ spl_autoload_register(
 	}
 );
 
+// Public functions for a connector plugin on the same site (drwallet_credit() and friends).
+require_once DR_WALLET_DIR . 'includes/functions.php';
+
 register_activation_hook( __FILE__, array( 'DrWallet\\Installer', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'DrWallet\\Installer', 'deactivate' ) );
 

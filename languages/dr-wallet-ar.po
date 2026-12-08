@@ -2800,3 +2800,33 @@ msgstr "الموافقة على عدم الاسترجاع قبل الدفع"
 
 msgid "A cart with a gift, or with a product marked \"Code product: no refund once paid\", can only be paid after the customer accepts that the code or gift cannot be refunded once paid. Works in the classic checkout and the Checkout block; the time of the consent is kept on the order."
 msgstr "السلة التي فيها هدية، أو منتج معلَّم بـ \"منتج كود: لا استرجاع بعد الدفع\"، لا يمكن دفعها إلا بعد أن يوافق العميل على أن الكود أو الهدية لا يمكن استرجاعهما بعد الدفع. يعمل في صفحة الدفع العادية وفي بلوك الدفع؛ ويُحفظ وقت الموافقة على الطلب."
+
+#. translators: %s: reference sent by the platform (usually the order number).
+#, php-format
+msgid "Cashback (reference %s)"
+msgstr "كاش باك (المرجع %s)"
+
+#. translators: %s: reference sent by the platform (usually the order number).
+#, php-format
+msgid "Cashback cancelled (reference %s)"
+msgstr "إلغاء كاش باك (المرجع %s)"
+
+#. translators: %s: reference sent by the platform (usually the order number).
+#, php-format
+msgid "Cashback expired (reference %s)"
+msgstr "انتهاء كاش باك (المرجع %s)"
+
+msgid "Cashback for purchases only"
+msgstr "الكاش باك للشراء فقط"
+
+msgid "Cashback balance (order cashback and platform cashback) can only pay for orders on this site: it cannot be withdrawn or transferred to another customer."
+msgstr "رصيد الكاش باك (كاش باك الطلبات وكاش باك المنصة) يُستخدم فقط في الدفع للطلبات على هذا الموقع: لا يمكن سحبه ولا تحويله لعميل آخر."
+
+msgid "Platform cashback"
+msgstr "كاش باك المنصة"
+
+msgid "Lets a connector plugin on this site add cashback sent by an outside platform (for example a reward for an approved review): once per reference, with an expiry date, cancellable for the unspent part, and readable with its remaining amount. Expired cashback is removed on its date with a line in the customer history."
+msgstr "يسمح لبلجن ربط على هذا الموقع بإضافة كاش باك مرسل من منصة خارجية (مثل مكافأة على مراجعة تمت الموافقة عليها): مرة واحدة لكل مرجع، بتاريخ انتهاء، ويمكن إلغاء الجزء غير المصروف منه، وقراءته بالمبلغ المتبقي. الكاش باك المنتهي يُزال في موعده مع سطر في سجل العميل."
+
+msgid "Cashback can only be spent on purchases: it cannot be withdrawn or transferred."
+msgstr "الكاش باك يُصرف في الشراء فقط: لا يمكن سحبه ولا تحويله."

@@ -8,7 +8,7 @@
  *
  * Dependencies can be injected through $deps for tests:
  *   now(): string UTC datetime, features(string): bool, can(int,string): bool,
- *   option(string,mixed): mixed, legacy_currency(): string.
+ *   option(string,mixed): mixed, legacy_currency(): string, text(string kind, array args): string (translated history text).
  *
  * @package DrWallet
  */
@@ -18,7 +18,13 @@ namespace DrWallet;
 class Ledger {
 
 	/** Allowed batch sources. */
-	const SOURCES = array( 'legacy_migration', 'topup', 'admin', 'refund', 'cashback', 'transfer_in', 'gift_card', 'coupon', 'withdrawal_refund', 'signup', 'review', 'visit', 'referral' );
+	const SOURCES = array( 'legacy_migration', 'topup', 'admin', 'refund', 'cashback', 'transfer_in', 'gift_card', 'coupon', 'withdrawal_refund', 'signup', 'review', 'visit', 'referral', 'platform_cashback' );
+
+	/** Credit added by an outside platform through the connector functions (one per reference). */
+	const PLATFORM_SOURCE = 'platform_cashback';
+
+	/** Sources that stay purchase-only (no withdrawal, no transfer) while `cashback_purchase_only` is on. */
+	const PURCHASE_ONLY_SOURCES = array( 'cashback', 'platform_cashback' );
 
 	/** @var BatchStore */
 	private $store;
@@ -32,6 +38,8 @@ class Ledger {
 	private $optionFn;
 	/** @var callable */
 	private $legacyFn;
+	/** @var callable(string,array):string Translated history text, '' = keep the English default. */
+	private $textFn;
 	/** @var bool */
 	private $inTx = false;
 	/** @var int[] Users locked (and legacy-migrated) by the open transaction. */
@@ -53,6 +61,9 @@ class Ledger {
 		};
 		$this->legacyFn   = isset( $deps['legacy_currency'] ) ? $deps['legacy_currency'] : static function () {
 			return Settings::legacy_currency();
+		};
+		$this->textFn     = isset( $deps['text'] ) ? $deps['text'] : static function ( string $kind, array $args ): string {
+			return '';
 		};
 	}
 
@@ -414,6 +425,7 @@ class Ledger {
 						'reason'   => null,
 						'order_id' => null,
 						'unscoped' => true,
+						'exclude_sources' => $this->purchaseOnlySources(),
 						'now'      => $now,
 						'audit'    => 'transfer_out',
 					)
@@ -446,17 +458,17 @@ class Ledger {
 
 	/**
 	 * Expire every active batch whose expires_at <= $now. Idempotent per batch
-	 * (key expiry:batch:{id}). One failing batch does not stop the others.
+	 * (key expiry:batch:{id}). One failing batch does not stop the others. $source limits it to one batch source.
 	 *
 	 * @return array{expired:array[],errors:array<int,string>}
 	 */
-	public function expireDueBatches( ?string $now = null ): array {
+	public function expireDueBatches( ?string $now = null, ?string $source = null ): array {
 		$now    = null === $now ? $this->now() : $now;
 		$result = array(
 			'expired' => array(),
 			'errors'  => array(),
 		);
-		foreach ( $this->store->dueBatches( $now, 500 ) as $due ) {
+		foreach ( $this->store->dueBatches( $now, 500, $source ) as $due ) {
 			$id     = (int) $due['id'];
 			$userId = (int) $due['user_id'];
 			try {
@@ -483,7 +495,7 @@ class Ledger {
 									'amount'            => $remaining->toDecimalString(),
 									'currency'          => $b['currency'],
 									'mode'              => 'wallet_expired',
-									'details'           => 'Wallet balance expired (batch #' . $id . ')',
+									'details'           => $this->expiryDetails( $b ),
 									'created_by'        => 0,
 									'original_amount'   => $remaining->toDecimalString(),
 									'original_currency' => $b['currency'],
@@ -565,6 +577,7 @@ class Ledger {
 						'reason'   => null,
 						'order_id' => null,
 						'unscoped' => true,
+						'exclude_sources' => $this->purchaseOnlySources(),
 						'now'      => $now,
 						'audit'    => null,
 					)
@@ -857,6 +870,269 @@ class Ledger {
 	/* Internals (always called inside atomic())                          */
 	/* ------------------------------------------------------------------ */
 
+	/* ------------------------------------------------------------------ */
+	/* Platform credits (cashback sent by an outside platform)            */
+	/* ------------------------------------------------------------------ */
+
+	/** Idempotency key of the credit for a reference. */
+	public static function platformCreditKey( string $ref ): string {
+		return 'platform_credit:' . $ref;
+	}
+
+	/** Idempotency key of the cancellation for a reference. */
+	public static function platformCancelKey( string $ref ): string {
+		return 'platform_cancel:' . $ref;
+	}
+
+	/**
+	 * Credit a `platform_cashback` batch once per reference. A repeat with the same reference returns the first result
+	 * with `duplicate` = true and nothing new is written; a repeat that names another user, currency or amount is
+	 * refused (InvalidOperation "ref_conflict") instead of silently answering for a different credit.
+	 *
+	 * @param string      $ref       Caller reference (validated by the caller: 1-100 safe characters).
+	 * @param string      $expiresAt UTC "Y-m-d H:i:s", in the future.
+	 * @param array       $opts      details (history text), source_label (caller's source name), mute_expiry_notice (bool).
+	 * @return array batch_id, transaction_id, user_id, currency, amount, expires_at, ref, source_label, duplicate.
+	 */
+	public function platformCredit( int $userId, string $currency, $amount, string $ref, string $expiresAt, array $opts = array() ): array {
+		$this->requireFeature( 'platform_cashback' );
+		$currency = Currency::normalize( $currency );
+		$amount   = $this->positive( $amount );
+		$this->assertUser( $userId );
+		$ref = $this->requireRef( $ref );
+		$now = $this->now();
+		$p   = $this->creditParams(
+			$userId,
+			$currency,
+			$amount,
+			self::PLATFORM_SOURCE,
+			array(
+				'expires_at'         => $expiresAt,
+				'reason'             => $ref,
+				'details'            => isset( $opts['details'] ) && '' !== (string) $opts['details'] ? (string) $opts['details'] : 'Cashback (ref ' . $ref . ')',
+				'mute_expiry_notice' => ! empty( $opts['mute_expiry_notice'] ),
+			),
+			$now
+		);
+		$label = isset( $opts['source_label'] ) ? (string) $opts['source_label'] : '';
+		$fresh = false;
+		$out   = $this->atomic(
+			self::platformCreditKey( $ref ),
+			'platform_credit',
+			array( $userId ),
+			$now,
+			function () use ( $p, $ref, $label, &$fresh ) {
+				$fresh = true;
+				$r     = $this->doCredit( $p );
+				$this->audit( 0, 'platform_credit', $p['user_id'], array(
+					'batch_id'   => $r['batch_id'],
+					'ref'        => $ref,
+					'source'     => $label,
+					'currency'   => $p['currency'],
+					'amount'     => $r['amount'],
+					'expires_at' => $p['expires_at'],
+				), $p['now'] );
+				return $r + array(
+					'expires_at'   => $p['expires_at'],
+					'ref'          => $ref,
+					'source_label' => $label,
+				);
+			}
+		);
+		if ( ! $fresh ) {
+			$same = (int) $out['user_id'] === $userId && (string) $out['currency'] === $currency
+				&& Money::fromDecimalString( (string) $out['amount'] )->compare( $amount ) === 0;
+			if ( ! $same ) {
+				throw new InvalidOperation( 'ref_conflict' );
+			}
+		}
+		$out['duplicate'] = ! $fresh;
+		return $out;
+	}
+
+	/**
+	 * Cancel the credit of a reference: only what is still unspent is removed (one debit transaction, batch status
+	 * `cancelled`). Spent money stays spent; an expired part is reported, not removed twice. Idempotent per reference.
+	 *
+	 * @param array $opts details (history text).
+	 * @return array ref, user_id, currency, amount, removed, spent, expired, transaction_id|null, duplicate.
+	 * @throws InvalidOperation "not_found" when the reference was never credited.
+	 */
+	public function platformCancel( string $ref, array $opts = array() ): array {
+		$this->requireFeature( 'platform_cashback' );
+		$ref    = $this->requireRef( $ref );
+		$credit = $this->store->findOperation( self::platformCreditKey( $ref ) );
+		if ( null === $credit || empty( $credit['batch_id'] ) ) {
+			throw new InvalidOperation( 'not_found' );
+		}
+		$batchId = (int) $credit['batch_id'];
+		$userId  = (int) $credit['user_id'];
+		$details = isset( $opts['details'] ) && '' !== (string) $opts['details'] ? (string) $opts['details'] : 'Cashback cancelled (ref ' . $ref . ')';
+		$now     = $this->now();
+		$fresh   = false;
+		$out     = $this->atomic(
+			self::platformCancelKey( $ref ),
+			'platform_cancel',
+			array( $userId ),
+			$now,
+			function () use ( $batchId, $userId, $ref, $details, $now, &$fresh ) {
+				$fresh = true;
+				$b     = $this->store->getBatch( $batchId );
+				if ( null === $b ) {
+					throw new InvalidOperation( 'not_found' );
+				}
+				$amount  = Money::fromDecimalString( (string) $b['amount'] );
+				$expired = Money::zero();
+				if ( 'expired' === $b['status'] ) {
+					$exp = $this->store->findOperation( 'expiry:batch:' . $batchId );
+					if ( null !== $exp && isset( $exp['expired_amount'] ) ) {
+						$expired = Money::fromDecimalString( (string) $exp['expired_amount'] );
+					}
+				}
+				$removed = 'active' === $b['status'] ? Money::fromDecimalString( (string) $b['remaining'] ) : Money::zero();
+				$spent   = $amount->sub( $removed )->sub( $expired );
+				if ( $spent->isNegative() ) {
+					$spent = Money::zero();
+				}
+				$txId = null;
+				if ( $removed->isPositive() ) {
+					$txId = $this->store->insertTransaction(
+						array(
+							'user_id'           => $userId,
+							'category'          => 'debit',
+							'amount'            => $removed->toDecimalString(),
+							'currency'          => $b['currency'],
+							'mode'              => 'wallet_cashback_cancel',
+							'details'           => $details,
+							'created_by'        => 0,
+							'original_amount'   => $removed->toDecimalString(),
+							'original_currency' => $b['currency'],
+							'original_rate'     => '1',
+						)
+					);
+					$this->store->insertUsage(
+						array(
+							'batch_id'       => $batchId,
+							'user_id'        => $userId,
+							'amount'         => $removed->toDecimalString(),
+							'order_id'       => null,
+							'transaction_id' => $txId,
+							'kind'           => 'cancel',
+							'created_at'     => $now,
+						)
+					);
+				}
+				if ( 'active' === $b['status'] ) {
+					$this->store->updateBatch( $batchId, Money::zero()->toDecimalString(), 'cancelled' );
+				}
+				$this->audit( 0, 'platform_cancel', $userId, array(
+					'batch_id' => $batchId,
+					'ref'      => $ref,
+					'currency' => $b['currency'],
+					'removed'  => $removed->toDecimalString(),
+					'spent'    => $spent->toDecimalString(),
+					'expired'  => $expired->toDecimalString(),
+				), $now );
+				$this->syncMirror( $userId, $now );
+				return array(
+					'ref'            => $ref,
+					'batch_id'       => $batchId,
+					'user_id'        => $userId,
+					'currency'       => (string) $b['currency'],
+					'amount'         => $amount->toDecimalString(),
+					'removed'        => $removed->toDecimalString(),
+					'spent'          => $spent->toDecimalString(),
+					'expired'        => $expired->toDecimalString(),
+					'transaction_id' => $txId,
+				);
+			}
+		);
+		$out['duplicate'] = ! $fresh;
+		return $out;
+	}
+
+	/**
+	 * Open platform credits of a user (active, unexpired, something left), soonest expiry first: the order they are spent in.
+	 *
+	 * @return array<int,array{batch_id:int,ref:string,currency:string,amount:string,remaining:string,expires_at:?string,created_at:string}>
+	 */
+	public function platformCredits( int $userId, ?string $now = null ): array {
+		$out = array();
+		$now = null === $now ? $this->now() : $now;
+		foreach ( Allocator::sort( $this->store->activeBatches( $userId, null, $now ) ) as $b ) {
+			if ( self::PLATFORM_SOURCE !== $b['source'] ) {
+				continue;
+			}
+			$out[] = array(
+				'batch_id'   => (int) $b['id'],
+				'ref'        => (string) $b['reason'],
+				'currency'   => (string) $b['currency'],
+				'amount'     => Money::fromDecimalString( (string) $b['amount'] )->toDecimalString(),
+				'remaining'  => Money::fromDecimalString( (string) $b['remaining'] )->toDecimalString(),
+				'expires_at' => null === $b['expires_at'] ? null : (string) $b['expires_at'],
+				'created_at' => (string) $b['created_at'],
+			);
+		}
+		return $out;
+	}
+
+	/** History text of an expiry: platform cashback names its reference. */
+	private function expiryDetails( array $b ): string {
+		if ( self::PLATFORM_SOURCE === $b['source'] && null !== $b['reason'] && '' !== (string) $b['reason'] ) {
+			$t = (string) call_user_func( $this->textFn, 'platform_expired', array( 'ref' => (string) $b['reason'] ) );
+			return '' !== $t ? $t : 'Cashback expired (ref ' . $b['reason'] . ')';
+		}
+		return 'Wallet balance expired (batch #' . (int) $b['id'] . ')';
+	}
+
+	/** One batch row, or null. */
+	public function batch( int $id ): ?array {
+		return $this->store->getBatch( $id );
+	}
+
+	/** Spendable cashback (the plugin's order cashback and platform cashback) in one currency. */
+	public function cashbackBalance( int $userId, string $currency, ?string $now = null ): Money {
+		$currency = Currency::normalize( $currency );
+		$sum      = Money::zero();
+		foreach ( $this->store->activeBatches( $userId, $currency, null === $now ? $this->now() : $now ) as $b ) {
+			if ( in_array( (string) $b['source'], self::PURCHASE_ONLY_SOURCES, true ) ) {
+				$sum = $sum->add( Money::fromDecimalString( (string) $b['remaining'] ) );
+			}
+		}
+		return $sum;
+	}
+
+	/** Sources a withdrawal or a transfer may not take from (empty while `cashback_purchase_only` is off). */
+	public function purchaseOnlySources(): array {
+		return call_user_func( $this->featuresFn, 'cashback_purchase_only' ) ? self::PURCHASE_ONLY_SOURCES : array();
+	}
+
+	/** Balance a withdrawal or a transfer may take: unscoped batches, minus purchase-only cashback when that switch is on. */
+	public function withdrawableBalance( int $userId, string $currency, ?string $now = null ): Money {
+		$currency = Currency::normalize( $currency );
+		$skip     = $this->purchaseOnlySources();
+		$sum      = Money::zero();
+		foreach ( $this->store->activeBatches( $userId, $currency, null === $now ? $this->now() : $now ) as $b ) {
+			if ( null === $b['scope'] && ! in_array( (string) $b['source'], $skip, true ) ) {
+				$sum = $sum->add( Money::fromDecimalString( (string) $b['remaining'] ) );
+			}
+		}
+		return $sum;
+	}
+
+	/** A reference: 1-100 characters, letters, digits and . _ : # / - (no spaces), starting with a letter or a digit. */
+	public static function validRef( string $ref ): bool {
+		return 1 === preg_match( '/^[A-Za-z0-9][A-Za-z0-9._:#\/-]{0,99}$/D', $ref );
+	}
+
+	private function requireRef( string $ref ): string {
+		$ref = trim( $ref );
+		if ( ! self::validRef( $ref ) ) {
+			throw new \InvalidArgumentException( 'invalid_ref' );
+		}
+		return $ref;
+	}
+
 	/**
 	 * Run $work inside one transaction with the locking + idempotency protocol.
 	 *
@@ -945,6 +1221,7 @@ class Ledger {
 			'details'          => isset( $opts['details'] ) ? (string) $opts['details'] : 'Wallet credit (' . $source . ')',
 			'order_id'         => isset( $opts['order_id'] ) ? (int) $opts['order_id'] : null,
 			'skip_transaction' => ! empty( $opts['skip_transaction'] ),
+			'mute_expiry'      => ! empty( $opts['mute_expiry_notice'] ),
 			'now'              => $now,
 		);
 	}
@@ -962,7 +1239,8 @@ class Ledger {
 				'scope'              => $p['scope'],
 				'source'             => $p['source'],
 				'status'             => 'active',
-				'expiry_notified_at' => null,
+				// A muted credit is marked as already notified, so the plugin's own expiry email never goes out for it.
+				'expiry_notified_at' => ! empty( $p['mute_expiry'] ) && null !== $p['expires_at'] ? $p['now'] : null,
 				'created_at'         => $p['now'],
 				'created_by'         => $p['actor'],
 				'reason'             => $p['reason'],
@@ -1021,6 +1299,17 @@ class Ledger {
 					$batches,
 					static function ( $b ) {
 						return null === $b['scope'];
+					}
+				)
+			);
+		}
+		if ( ! empty( $p['exclude_sources'] ) ) {
+			$skip    = (array) $p['exclude_sources'];
+			$batches = array_values(
+				array_filter(
+					$batches,
+					static function ( $b ) use ( $skip ) {
+						return ! in_array( (string) $b['source'], $skip, true );
 					}
 				)
 			);
@@ -1132,6 +1421,7 @@ class Ledger {
 			'cashback'          => 'wallet_cashback',
 			'transfer_in'       => 'wallet_transfer',
 			'withdrawal_refund' => 'wallet_withdrawal',
+			'platform_cashback' => 'wallet_cashback',
 		);
 		return isset( $map[ $source ] ) ? $map[ $source ] : 'wallet_' . $source;
 	}

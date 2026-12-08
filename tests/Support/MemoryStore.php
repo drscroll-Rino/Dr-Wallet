@@ -137,9 +137,12 @@ class MemoryStore implements BatchStore {
 		return $id;
 	}
 
-	public function dueBatches( string $now, int $limit ): array {
+	public function dueBatches( string $now, int $limit, ?string $source = null ): array {
 		$out = array();
 		foreach ( $this->batches as $b ) {
+			if ( null !== $source && $b['source'] !== $source ) {
+				continue;
+			}
 			if ( 'active' === $b['status'] && null !== $b['expires_at'] && strcmp( $b['expires_at'], $now ) <= 0 ) {
 				$out[] = $b;
 			}

@@ -167,14 +167,24 @@ class WpdbStore implements BatchStore {
 		return (int) $this->db()->insert_id;
 	}
 
-	public function dueBatches( string $now, int $limit ): array {
+	public function dueBatches( string $now, int $limit, ?string $source = null ): array {
 		$db = $this->db();
-		$sql = $db->prepare(
-			'SELECT * FROM ' . Tables::batches() . ' WHERE status = %s AND expires_at IS NOT NULL AND expires_at <= %s ORDER BY id ASC LIMIT %d',
-			'active',
-			$now,
-			$limit
-		);
+		if ( null === $source ) {
+			$sql = $db->prepare(
+				'SELECT * FROM ' . Tables::batches() . ' WHERE status = %s AND expires_at IS NOT NULL AND expires_at <= %s ORDER BY id ASC LIMIT %d',
+				'active',
+				$now,
+				$limit
+			);
+		} else {
+			$sql = $db->prepare(
+				'SELECT * FROM ' . Tables::batches() . ' WHERE status = %s AND source = %s AND expires_at IS NOT NULL AND expires_at <= %s ORDER BY id ASC LIMIT %d',
+				'active',
+				$source,
+				$now,
+				$limit
+			);
+		}
 		return array_map( array( $this, 'batch' ), (array) $db->get_results( $sql, ARRAY_A ) );
 	}
 

@@ -47,6 +47,8 @@ final class Features {
 			'topup_gateways_auto'  => false, // Offer every enabled online gateway for top-up automatically (needs `gateway_autodetect`).
 			'settings_transfer'    => false, // Settings export / import (Settings tab card).
 			'custom_currencies'    => false, // The site chooses its wallet currencies and their rates (off: USD and EGP, as before).
+			'platform_cashback'    => false, // Connector functions drwallet_credit() / _credit_cancel() / _credits() / _get_balance(): cashback sent by an outside platform.
+			'cashback_purchase_only' => false, // Cashback (order cashback and platform cashback) can only pay for purchases: never withdrawn or transferred.
 			'sell_content'         => true,  // [dr-wallet-sell-content] shortcode and unlock endpoint (also needs `actions` and the sell action switch).
 		);
 	}

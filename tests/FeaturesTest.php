@@ -29,14 +29,14 @@ class FeaturesTest extends TestCase {
 
 	public function test_new_keys_defaults() {
 		$on  = array( 'codes', 'codes_gift_cards', 'codes_wallet_credit', 'codes_cart_discount', 'partial_payment', 'sell_content' );
-		$off = array( 'topup_gateway_charge', 'topup_coupons', 'gateway_autodetect', 'topup_gateways_auto', 'gift_pay_later', 'settings_transfer', 'custom_currencies', 'gift_email_only', 'no_refund_consent' );
+		$off = array( 'topup_gateway_charge', 'topup_coupons', 'gateway_autodetect', 'topup_gateways_auto', 'gift_pay_later', 'settings_transfer', 'custom_currencies', 'gift_email_only', 'no_refund_consent', 'platform_cashback', 'cashback_purchase_only' );
 		foreach ( $on as $k ) {
 			$this->assertTrue( Features::resolve( array(), $k ), $k );
 		}
 		foreach ( $off as $k ) {
 			$this->assertFalse( Features::resolve( array(), $k ), $k );
 		}
-		$this->assertCount( 28, Features::defaults() );
+		$this->assertCount( 30, Features::defaults() );
 		$this->assertArrayNotHasKey( 'wallets_tab', Features::defaults() );
 		$this->assertArrayNotHasKey( 'migration_tools', Features::defaults() );
 	}
