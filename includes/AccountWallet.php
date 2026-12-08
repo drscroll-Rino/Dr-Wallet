@@ -136,7 +136,12 @@ final class AccountWallet {
 		}
 		echo '<h3>' . esc_html__( 'Request a withdrawal', 'dr-wallet' ) . '</h3>';
 		if ( $purchaseOnly ) {
-			echo '<p class="description">' . esc_html__( 'Cashback can only be spent on purchases: it cannot be withdrawn or transferred.', 'dr-wallet' ) . '</p>';
+			$all = in_array( 'cashback', $this->ledger->purchaseOnlySources(), true ); // Order cashback is locked too.
+			echo '<p class="description">' . esc_html(
+				$all
+					? __( 'Cashback can only be spent on purchases: it cannot be withdrawn or transferred.', 'dr-wallet' )
+					: __( 'Platform cashback (for example review cashback) can only be spent on purchases: it cannot be withdrawn or transferred.', 'dr-wallet' )
+			) . '</p>';
 		}
 		if ( empty( $codes ) ) {
 			echo '<p>' . esc_html__( 'You have no balance to withdraw.', 'dr-wallet' ) . '</p>';

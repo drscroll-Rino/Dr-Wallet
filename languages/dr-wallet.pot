@@ -2864,3 +2864,6 @@ msgstr ""
 
 msgid "Days must be a whole number from 1 to 3650."
 msgstr ""
+
+msgid "Platform cashback (for example review cashback) can only be spent on purchases: it cannot be withdrawn or transferred."
+msgstr ""
