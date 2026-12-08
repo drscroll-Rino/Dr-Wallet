@@ -266,7 +266,7 @@ class Checkout {
 
 	/** The toggle script on the checkout page; it only draws something inside the Checkout block. */
 	public function enqueue_block_toggle(): void {
-		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || ! $this->partial_allowed() || ! is_user_logged_in() ) {
+		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || is_wc_endpoint_url( 'order-pay' ) || is_wc_endpoint_url( 'order-received' ) || ! $this->partial_allowed() || ! is_user_logged_in() ) {
 			return;
 		}
 		// Not gated on has_block(): block themes place the Checkout block in a template, not in the page content. On a

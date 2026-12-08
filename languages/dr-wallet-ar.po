@@ -2799,4 +2799,4 @@ msgid "No-refund consent before payment"
 msgstr "الموافقة على عدم الاسترجاع قبل الدفع"
 
 msgid "A cart with a gift, or with a product marked \"Code product: no refund once paid\", can only be paid after the customer accepts that the code or gift cannot be refunded once paid. Works in the classic checkout and the Checkout block; the time of the consent is kept on the order."
-msgstr "السلة التي فيها هدية، أو منتج معلَّم بـ \"منتج كود: لا استرجاع بعد الدفع\"، لا يمكن دفعها إلا بعد أن يوافق العميل على أن الكود أو الهدية لا يمكن استرجاعها بعد الدفع. يعمل في صفحة الدفع العادية وفي بلوك الدفع؛ ويُحفظ وقت الموافقة على الطلب."
+msgstr "السلة التي فيها هدية، أو منتج معلَّم بـ \"منتج كود: لا استرجاع بعد الدفع\"، لا يمكن دفعها إلا بعد أن يوافق العميل على أن الكود أو الهدية لا يمكن استرجاعهما بعد الدفع. يعمل في صفحة الدفع العادية وفي بلوك الدفع؛ ويُحفظ وقت الموافقة على الطلب."
