@@ -221,6 +221,9 @@ class WpdbStore implements BatchStore {
 
 	/** While paused: a user with a legacy balance gets a wallet write; remember that the meta still holds the old balance. */
 	public function noteLegacyUntouched( int $userId ): void {
+		if ( ! Plugin::is_legacy_site() ) {
+			return; // Other sites of a network never touch the legacy balance at all; the flag is network-wide.
+		}
 		$raw = get_user_meta( $userId, self::MIRROR_META, true );
 		if ( '' !== (string) $raw && false !== $raw && '1' !== (string) get_user_meta( $userId, self::UNTOUCHED_META, true ) ) {
 			update_user_meta( $userId, self::UNTOUCHED_META, '1' );

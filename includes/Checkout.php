@@ -361,7 +361,7 @@ class Checkout {
 			throw new InvalidOperation( 'Order has no wallet allocation.' );
 		}
 		$attempt = (int) $order->get_meta( self::META_ATTEMPT );
-		if ( $attempt > 0 ) {
+		if ( $attempt > 0 && (int) $order->get_meta( '_dr_wallet_alloc_attempt' ) !== $attempt ) {
 			// Paid again after the wallet part was returned: the returned money sits in new batches, so the same amount is
 			// allocated again from the wallet as it is now (never more than the order's original wallet part).
 			$orig                  = Allocation::fromArray( $alloc );
@@ -378,6 +378,8 @@ class Checkout {
 			}
 			$alloc = $fresh->toArray();
 			$order->update_meta_data( self::META_ALLOC, wp_json_encode( $alloc ) );
+			$order->update_meta_data( '_dr_wallet_alloc_attempt', $attempt ); // Saved BEFORE the debit: a replay reuses it.
+			$order->save();
 		}
 		$this->ledger->spendForOrder( $order, $alloc, $attempt > 0 ? array( 'idempotency_key' => 'order:' . (int) $order->get_id() . ':spend:a' . $attempt ) : array() );
 		$order->update_meta_data( self::META_SPENT, 'yes' );
