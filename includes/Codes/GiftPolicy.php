@@ -140,6 +140,19 @@ final class GiftPolicy {
 		return '' !== $key && strlen( $d ) >= strlen( $key ) && substr( $d, -strlen( $key ) ) === $key;
 	}
 
+	/**
+	 * Email-only sending: the recipient must be typed as an email address, and the buyer must have ticked the
+	 * confirmation that a wrong address sends the gift to someone else, with no refund or cancellation once it is sent.
+	 *
+	 * @return string|null 'not_email' | 'not_confirmed' | null when the gift may be added.
+	 */
+	public static function emailOnlyRefusal( string $raw, bool $confirmed ): ?string {
+		if ( false === strpos( trim( $raw ), '@' ) ) {
+			return 'not_email';
+		}
+		return $confirmed ? null : 'not_confirmed';
+	}
+
 	public static function validEmail( string $email ): bool {
 		return '' !== $email && strlen( $email ) <= 254 && false !== filter_var( $email, FILTER_VALIDATE_EMAIL );
 	}

@@ -2764,3 +2764,32 @@ msgstr ""
 
 msgid "Wallet amount of this order was already returned to the customer. Deduct it manually before shipping."
 msgstr ""
+
+msgid "Their email address"
+msgstr ""
+
+msgid "Important:"
+msgstr ""
+
+msgid "Check the email address carefully. You are responsible for it: a gift sent to a wrong address goes to someone else, and once the gift is sent it cannot be refunded or cancelled."
+msgstr ""
+
+msgid "I checked the email address and I accept that a sent gift cannot be refunded or cancelled."
+msgstr ""
+
+msgid "Enter the email address of the person who receives the gift."
+msgstr ""
+
+msgid "Please confirm that you checked the email address: a sent gift cannot be refunded or cancelled."
+msgstr ""
+
+msgid "Send gifts by email only"
+msgstr ""
+
+msgid "The buyer can only type an email address (no phone number), sees a warning that a wrong address sends the gift to someone else with no refund or cancellation once it is sent, and must tick a confirmation before adding the gift to the cart."
+msgstr ""
+
+#. translators: %s: date and time (UTC).
+#, php-format
+msgid "buyer confirmed the email address and the no-refund warning on %s UTC"
+msgstr ""

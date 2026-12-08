@@ -153,6 +153,13 @@ class BuyAsGiftTest extends TestCase {
 		$this->assertFalse( GiftPolicy::keepUnpaid( false, false, false ) );
 	}
 
+	public function test_email_only_needs_an_email_and_the_confirmation() {
+		$this->assertSame( 'not_email', GiftPolicy::emailOnlyRefusal( '01012345678', true ) );
+		$this->assertSame( 'not_email', GiftPolicy::emailOnlyRefusal( '  ', true ) );
+		$this->assertSame( 'not_confirmed', GiftPolicy::emailOnlyRefusal( 'friend@example.com', false ) );
+		$this->assertNull( GiftPolicy::emailOnlyRefusal( ' friend@example.com ', true ) );
+	}
+
 	public function test_recipient_label_is_one_short_line() {
 		$this->assertSame( 'a@b.co', GiftPolicy::recipientLabel( "  a@b.co \n" ) );
 		$this->assertSame( '010 1234 5678', GiftPolicy::recipientLabel( "010\t1234   5678" ) );

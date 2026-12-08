@@ -178,6 +178,11 @@ final class BuyAsGift {
 		return \DrWallet\Gateways::unpaid();
 	}
 
+	/** Gifts are sent by email only, with the responsibility warning and confirmation (needs Buy as a gift). */
+	public static function emailOnly(): bool {
+		return Features::enabled( 'buy_as_gift' ) && Features::enabled( 'gift_email_only' );
+	}
+
 	/** Gift orders may wait for payment and are issued once an admin confirms (needs Buy as a gift). */
 	public static function payLater(): bool {
 		return Features::enabled( 'buy_as_gift' ) && Features::enabled( 'gift_pay_later' );
@@ -285,7 +290,13 @@ final class BuyAsGift {
 		}
 		echo '<p><label><input type="radio" name="dr_wallet_gift_mode" value="' . esc_attr( self::MODE_SHOW ) . '" checked /> ' . esc_html__( 'Show me the code', 'dr-wallet' ) . '</label><br />';
 		echo '<label><input type="radio" name="dr_wallet_gift_mode" value="' . esc_attr( self::MODE_SEND ) . '" /> ' . esc_html__( 'Send it to someone else', 'dr-wallet' ) . '</label></p>';
-		echo '<p><label>' . esc_html__( 'Their email, or the phone number on their account', 'dr-wallet' ) . ' <input type="text" name="dr_wallet_gift_to" autocomplete="off" /></label></p>';
+		if ( self::emailOnly() ) {
+			echo '<p><label>' . esc_html__( 'Their email address', 'dr-wallet' ) . ' <input type="email" name="dr_wallet_gift_to" autocomplete="off" /></label></p>';
+			echo '<p class="dr-wallet-gift-warning"><strong>' . esc_html__( 'Important:', 'dr-wallet' ) . '</strong> ' . esc_html__( 'Check the email address carefully. You are responsible for it: a gift sent to a wrong address goes to someone else, and once the gift is sent it cannot be refunded or cancelled.', 'dr-wallet' ) . '</p>';
+			echo '<p><label><input type="checkbox" name="dr_wallet_gift_confirm" value="1" /> ' . esc_html__( 'I checked the email address and I accept that a sent gift cannot be refunded or cancelled.', 'dr-wallet' ) . '</label></p>';
+		} else {
+			echo '<p><label>' . esc_html__( 'Their email, or the phone number on their account', 'dr-wallet' ) . ' <input type="text" name="dr_wallet_gift_to" autocomplete="off" /></label></p>';
+		}
 		echo '<p><button type="submit" class="button">' . esc_html__( 'Add gift to cart', 'dr-wallet' ) . '</button></p></form></div>';
 	}
 
@@ -315,6 +326,15 @@ final class BuyAsGift {
 		}
 		$to     = isset( $_POST['dr_wallet_gift_to'] ) ? sanitize_text_field( wp_unslash( $_POST['dr_wallet_gift_to'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		$choice = array( 'mode' => $mode, 'to_user' => 0, 'to_email' => '' );
+		if ( self::MODE_SEND === $mode && self::emailOnly() ) {
+			$refusal = GiftPolicy::emailOnlyRefusal( $to, ! empty( $_POST['dr_wallet_gift_confirm'] ) ); // phpcs:ignore WordPress.Security.NonceVerification -- nonce verified above.
+			if ( 'not_email' === $refusal ) {
+				$fail( __( 'Enter the email address of the person who receives the gift.', 'dr-wallet' ) );
+			}
+			if ( 'not_confirmed' === $refusal ) {
+				$fail( __( 'Please confirm that you checked the email address: a sent gift cannot be refunded or cancelled.', 'dr-wallet' ) );
+			}
+		}
 		if ( self::MODE_SEND === $mode ) {
 			$uid = get_current_user_id();
 			$me  = wp_get_current_user();
@@ -334,6 +354,9 @@ final class BuyAsGift {
 				$fail( __( 'We could not use that email or phone number for the gift. Check it, or choose to see the code yourself.', 'dr-wallet' ) );
 			}
 			$choice = array( 'mode' => $mode ) + $found + array( 'to_label' => GiftPolicy::recipientLabel( $to ) );
+			if ( self::emailOnly() ) {
+				$choice['confirmed_at'] = gmdate( 'Y-m-d H:i:s' ); // The buyer accepted the warning (kept on the order line).
+			}
 		}
 		$qtys = isset( $_POST['gift_qty'] ) && is_array( $_POST['gift_qty'] ) ? wp_unslash( $_POST['gift_qty'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification
 		$lines = array(); // [product id, variation id, qty, attributes]
@@ -735,7 +758,7 @@ final class BuyAsGift {
 
 	/** Admin order screen, under each gift line: who it goes to (the account, when there is one). */
 	public function admin_item_details( $itemId, $item ): void {
-		if ( ! self::payLater() || ! is_object( $item ) || ! method_exists( $item, 'get_meta' ) ) {
+		if ( ! ( self::payLater() || self::emailOnly() ) || ! is_object( $item ) || ! method_exists( $item, 'get_meta' ) ) {
 			return;
 		}
 		$gift = $item->get_meta( self::ITEM_META, true );
@@ -750,6 +773,10 @@ final class BuyAsGift {
 		} else {
 			/* translators: %s: email. */
 			$text = sprintf( __( 'Gift recipient email (no account): %s', 'dr-wallet' ), isset( $gift['to_email'] ) ? (string) $gift['to_email'] : '-' );
+		}
+		if ( ! empty( $gift['confirmed_at'] ) && is_string( $gift['confirmed_at'] ) ) {
+			/* translators: %s: date and time (UTC). */
+			$text .= ' - ' . sprintf( __( 'buyer confirmed the email address and the no-refund warning on %s UTC', 'dr-wallet' ), $gift['confirmed_at'] );
 		}
 		echo '<p class="dr-wallet-gift-admin"><small>' . esc_html( $text ) . '</small></p>';
 	}

@@ -2,6 +2,8 @@
 
 ## Unreleased - Feature switches
 
+- **Send gifts by email only** (feature `gift_email_only`, off by default, needs Buy as a gift). The gift box asks for an email address only (no phone lookup), shows a warning that the buyer is responsible for the address (a wrong address sends the gift to someone else, and a sent gift cannot be refunded or cancelled), and requires a confirmation tick before the gift is added to the cart. The time of the confirmation is kept on the order line and shown to the admin.
+
 - **Final pre-staging review fixes** (three reviewers over the whole plugin):
   - Settings: saving or importing settings crashed (missing class import); the features panel now shows the real state of "Coupons on top-up" / "Gateway charge" on older sites; a rejected balance adjustment no longer pre-fills the Settings form; replacing a currency in one save works.
   - Money: the wallet partial-payment fee no longer lowers the order tax; legacy balances use the shop's own currency (not a currency switcher's) and wait when it is unknown; a site without the old wallet gets a history table instead of failing every wallet movement; the withdrawal form works (it crashed after holding the amount) and takes cents only; a cross-currency wallet payment covers the full order instead of falling a few cents short; an order paid again after its wallet part was returned debits that part again; refunded top-up / cashback credit is flagged on the order.

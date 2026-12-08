@@ -2739,3 +2739,32 @@ msgstr "تلقائي (%s)"
 
 msgid "Wallet amount of this order was already returned to the customer. Deduct it manually before shipping."
 msgstr "تم إرجاع مبلغ المحفظة لهذا الطلب إلى العميل بالفعل. اخصمه يدويًا قبل الشحن."
+
+msgid "Their email address"
+msgstr "البريد الإلكتروني للمستلم"
+
+msgid "Important:"
+msgstr "مهم:"
+
+msgid "Check the email address carefully. You are responsible for it: a gift sent to a wrong address goes to someone else, and once the gift is sent it cannot be refunded or cancelled."
+msgstr "راجع البريد الإلكتروني جيدًا، فأنت المسؤول عنه: الهدية المرسلة لعنوان خاطئ تذهب لشخص آخر، وبعد إرسال الهدية لا يمكن استرجاعها أو إلغاؤها."
+
+msgid "I checked the email address and I accept that a sent gift cannot be refunded or cancelled."
+msgstr "راجعت البريد الإلكتروني وأوافق على أن الهدية بعد إرسالها لا يمكن استرجاعها أو إلغاؤها."
+
+msgid "Enter the email address of the person who receives the gift."
+msgstr "أدخل البريد الإلكتروني للشخص الذي سيستلم الهدية."
+
+msgid "Please confirm that you checked the email address: a sent gift cannot be refunded or cancelled."
+msgstr "برجاء تأكيد أنك راجعت البريد الإلكتروني: الهدية بعد إرسالها لا يمكن استرجاعها أو إلغاؤها."
+
+msgid "Send gifts by email only"
+msgstr "إرسال الهدايا بالبريد الإلكتروني فقط"
+
+msgid "The buyer can only type an email address (no phone number), sees a warning that a wrong address sends the gift to someone else with no refund or cancellation once it is sent, and must tick a confirmation before adding the gift to the cart."
+msgstr "يكتب المشتري بريدًا إلكترونيًا فقط (بدون رقم تليفون)، ويرى تحذيرًا بأن العنوان الخاطئ يرسل الهدية لشخص آخر بدون استرجاع أو إلغاء بعد الإرسال، ويجب أن يؤكد ذلك قبل إضافة الهدية إلى السلة."
+
+#. translators: %s: date and time (UTC).
+#, php-format
+msgid "buyer confirmed the email address and the no-refund warning on %s UTC"
+msgstr "أكد المشتري البريد الإلكتروني وتحذير عدم الاسترجاع في %s بتوقيت UTC"
