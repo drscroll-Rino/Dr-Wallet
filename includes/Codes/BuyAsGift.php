@@ -32,6 +32,8 @@ final class BuyAsGift {
 	const ORDER_ORDERS  = '_dr_wallet_gift_orders';    // int[]: recipient orders created from the order.
 	const ORDER_ISSUED  = '_dr_wallet_gift_issued';    // '' | 'issuing' | 'done' | 'failed' (older orders: a count).
 	const ORDER_ATTEMPT = '_dr_wallet_gift_attempt';   // Bumped by the admin retry: part of the lock key.
+	const ORDER_ISSUING_AT = '_dr_wallet_gift_issuing_at'; // When issuing started (a crash leaves 'issuing' behind).
+	const STUCK_AFTER      = 600;                         // Seconds after which an 'issuing' order may be retried.
 	const ORDER_REFUSED = '_dr_wallet_gift_refused';   // 'yes' once the "not issued" note was written.
 	const ORDER_REVOKED = '_dr_wallet_gift_revoked';   // 'yes' once the unused codes were disabled.
 	const ORDER_CONFIRMED = '_dr_wallet_gift_confirmed'; // Admin user id who confirmed the payment (feature `gift_pay_later`).
@@ -648,7 +650,7 @@ final class BuyAsGift {
 			global $theorder;
 			$order = $theorder instanceof \WC_Order ? $theorder : null;
 		}
-		if ( is_array( $actions ) && $order && 'failed' === $order->get_meta( self::ORDER_ISSUED ) ) {
+		if ( is_array( $actions ) && $order && self::retryable( $order ) ) {
 			$actions[ self::RETRY_ACTION ] = __( 'Buy as a gift: issue the gift again', 'dr-wallet' );
 		}
 		if ( is_array( $actions ) && $order && self::canConfirm( $order ) ) {
@@ -752,9 +754,22 @@ final class BuyAsGift {
 		echo '<p class="dr-wallet-gift-admin"><small>' . esc_html( $text ) . '</small></p>';
 	}
 
+	/**
+	 * Issuing failed (everything rolled back), or it started more than STUCK_AFTER seconds ago and never finished (the
+	 * request died: nothing was shown or sent, codes made by it were never revealed, so a new attempt is safe).
+	 */
+	private static function retryable( $order ): bool {
+		$state = (string) $order->get_meta( self::ORDER_ISSUED );
+		if ( 'failed' === $state ) {
+			return true;
+		}
+		$at = (int) $order->get_meta( self::ORDER_ISSUING_AT );
+		return 'issuing' === $state && $at > 0 && time() - $at > self::STUCK_AFTER;
+	}
+
 	/** @param \WC_Order $order */
 	public function retry( $order ): void {
-		if ( ! $order instanceof \WC_Order || 'failed' !== $order->get_meta( self::ORDER_ISSUED ) || ! current_user_can( 'manage_woocommerce' ) ) {
+		if ( ! $order instanceof \WC_Order || ! self::retryable( $order ) || ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
 		$order->update_meta_data( self::ORDER_ATTEMPT, (int) $order->get_meta( self::ORDER_ATTEMPT ) + 1 ); // A new lock key.

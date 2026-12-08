@@ -86,7 +86,6 @@ msgstr "تم تعطيل Dr Wallet لأن إضافة المحفظة القديم�
 msgid "Dr Wallet requires WooCommerce to be installed and active."
 msgstr "يتطلب Dr Wallet تثبيت ووكومرس وتفعيله."
 
-
 # Phase 2
 
 msgid "You are not allowed to do this."
@@ -103,9 +102,6 @@ msgstr "لازم تدخل سعرًا أكبر من 0 لما يكون المصد�
 
 msgid "The rate must be a positive decimal."
 msgstr "السعر لازم يكون رقمًا عشريًا موجبًا."
-
-msgid "Legacy currency must be USD or EGP."
-msgstr "عملة الرصيد القديم لازم تكون USD أو EGP."
 
 msgid "Hours must be a whole number of at least 1."
 msgstr "عدد الساعات لازم يكون رقمًا صحيحًا 1 أو أكثر."
@@ -136,9 +132,6 @@ msgstr "اختر عميلًا موجودًا."
 
 msgid "Choose add or deduct."
 msgstr "اختر إضافة أو خصم."
-
-msgid "Currency must be USD or EGP."
-msgstr "العملة لازم تكون USD أو EGP."
 
 msgid "Enter an amount greater than 0 (up to 8 decimals)."
 msgstr "أدخل مبلغًا أكبر من 0 (حتى 8 أرقام عشرية)."
@@ -332,9 +325,6 @@ msgstr "ينتهي في"
 msgid "Scope (optional)"
 msgstr "النطاق (اختياري)"
 
-msgid "Add: the balance can only pay for these products/categories. Deduct: only batches whose scope is fully inside this selection are debited; leave empty to debit any batch."
-msgstr "عند الإضافة: الرصيد يدفع فقط لهذه المنتجات/الأقسام. عند الخصم: يتم الخصم فقط من الدفعات التي نطاقها بالكامل داخل هذا الاختيار؛ اتركه فارغًا للخصم من أي دفعة."
-
 msgid "Notify the customer by email"
 msgstr "ابعت إشعار للعميل بالبريد"
 
@@ -358,9 +348,6 @@ msgstr "انتهاء الرصيد"
 
 msgid "Expiry notice emails"
 msgstr "رسائل تنبيه الانتهاء"
-
-msgid "Customer top-up (locked by default)"
-msgstr "شحن الرصيد بواسطة العميل (مغلق افتراضيًا)"
 
 msgid "Features"
 msgstr "الميزات"
@@ -476,14 +463,8 @@ msgstr "حفظ الإعدادات"
 msgid "Migration from the legacy wallet"
 msgstr "الترحيل من المحفظة القديمة"
 
-msgid "Take a database backup first. A dry run writes nothing. Apply is safe to repeat: users already migrated are skipped."
-msgstr "خذ نسخة احتياطية من قاعدة البيانات أولًا. المعاينة لا تكتب شيئًا. التنفيذ آمن للتكرار: المستخدمون المرحَّلون يتم تخطيهم."
-
 msgid "Dry run"
 msgstr "معاينة"
-
-msgid "I have a backup and want to apply the migration"
-msgstr "عندي نسخة احتياطية وأريد تنفيذ الترحيل"
 
 msgid "Reconcile (show drift)"
 msgstr "مطابقة (عرض الفروقات)"
@@ -572,9 +553,6 @@ msgstr "السحب معطّل."
 msgid "Could not process the withdrawal (already decided or unknown)."
 msgstr "تعذّرت معالجة طلب السحب (تم البت فيه أو غير موجود)."
 
-msgid "Tick the confirmation box to apply the migration."
-msgstr "علّم خانة التأكيد لتنفيذ الترحيل."
-
 msgid "Migration finished."
 msgstr "انتهى الترحيل."
 
@@ -614,9 +592,6 @@ msgstr "شحن المحفظة"
 msgid "Wallet top-up is not available for your account."
 msgstr "شحن المحفظة غير متاح لحسابك."
 
-msgid "Maximum per top-up: %s"
-msgstr "الحد الأقصى للشحنة الواحدة: %s"
-
 msgid "Continue to payment"
 msgstr "المتابعة للدفع"
 
@@ -640,12 +615,6 @@ msgstr "تمت إضافة الرصيد لهذه الشحنة."
 
 msgid "Wallet top-up could NOT be credited automatically. Credit it manually."
 msgstr "تعذّرت إضافة رصيد الشحن تلقائيًا. أضفه يدويًا."
-
-msgid "Wallet amount of this order was already returned to the customer. Deduct it manually before shipping."
-msgstr "تم إرجاع جزء المحفظة من هذا الطلب للعميل بالفعل. اخصمه يدويًا قبل الشحن."
-
-msgid "Redeem a code"
-msgstr "استبدال كود"
 
 msgid "Code"
 msgstr "الكود"
@@ -688,48 +657,6 @@ msgstr "تم إرجاع استخدام كود الخصم."
 
 msgid "The discount code use could NOT be released automatically."
 msgstr "تعذّر إرجاع استخدام كود الخصم تلقائياً."
-
-msgid "Order not found."
-msgstr "الطلب غير موجود."
-
-msgid "Your details were received. We are preparing your order."
-msgstr "تم استلام بياناتك. نقوم بتجهيز طلبك."
-
-msgid "Complete your details to receive your game. Your gift code is used only when you submit them."
-msgstr "أكمل بياناتك لتستلم لعبتك. لا يُستهلك كود الهدية إلا عند إرسال البيانات."
-
-msgid "First name"
-msgstr "الاسم الأول"
-
-msgid "Last name"
-msgstr "اسم العائلة"
-
-msgid "Phone"
-msgstr "رقم الهاتف"
-
-msgid "Game account ID"
-msgstr "معرّف حساب اللعبة"
-
-msgid "Submit details"
-msgstr "إرسال البيانات"
-
-msgid "Please log in to continue."
-msgstr "سجّل الدخول للمتابعة."
-
-msgid "Please fill in all the fields with valid values. Your order stays pending until then."
-msgstr "يرجى ملء كل الحقول بقيم صحيحة. يبقى طلبك قيد الانتظار حتى ذلك الحين."
-
-msgid "Gift card details completed by the customer."
-msgstr "أكمل العميل بيانات بطاقة الهدية."
-
-msgid "Thank you. Your details were received."
-msgstr "شكراً لك. تم استلام بياناتك."
-
-msgid "This gift code can no longer be used. Your order was not processed."
-msgstr "لم يعد كود الهدية صالحاً للاستخدام. لم تتم معالجة طلبك."
-
-msgid "Could not save your details. Please try again."
-msgstr "تعذّر حفظ بياناتك. حاول مرة أخرى."
 
 msgid "Wallet credit"
 msgstr "رصيد محفظة"
@@ -796,9 +723,6 @@ msgstr "اختر مجموعات المنتجات وعرّفها."
 
 msgid "Give each product group a name."
 msgstr "أعطِ كل مجموعة منتجات اسمًا."
-
-msgid "List at least one ID for the chosen restriction."
-msgstr "أدخل معرّفاً واحداً على الأقل للقيد المختار."
 
 msgid "Enter the order number (1 or more)."
 msgstr "أدخل رقم الطلب (1 أو أكثر)."
@@ -890,9 +814,6 @@ msgstr "ملاحظات"
 msgid "Rules"
 msgstr "القواعد"
 
-msgid "The code itself is not stored and cannot be shown again. Type, value and currency cannot be changed."
-msgstr "الكود نفسه غير مخزّن ولا يمكن عرضه مرة أخرى. لا يمكن تغيير النوع أو القيمة أو العملة."
-
 msgid "Edit"
 msgstr "تعديل"
 
@@ -944,14 +865,8 @@ msgstr "الاستخدام لكل عميل (0 = بلا حد)"
 msgid "Visible to admins only. Do not write the code here."
 msgstr "تظهر للمشرفين فقط. لا تكتب الكود هنا."
 
-msgid "Wallet credit options"
-msgstr "خيارات رصيد المحفظة"
-
 msgid "Credit expires after (days, 0 = open)"
 msgstr "ينتهي الرصيد بعد (أيام، 0 = مفتوح)"
-
-msgid "Gift card options"
-msgstr "خيارات بطاقة الهدية"
 
 msgid "Order discount rules"
 msgstr "قواعد خصم الطلب"
@@ -967,9 +882,6 @@ msgstr "المنتجات المطابقة فقط"
 
 msgid "Restrict to"
 msgstr "تقييد على"
-
-msgid "All products"
-msgstr "كل المنتجات"
 
 msgid "Product groups"
 msgstr "مجموعات المنتجات"
@@ -1018,9 +930,6 @@ msgstr "إنشاء"
 
 msgid "Attempts must be a whole number from 1 to 1000."
 msgstr "عدد المحاولات يجب أن يكون عدداً صحيحاً من 1 إلى 1000."
-
-msgid "Enter valid product or category IDs, or leave the scope empty."
-msgstr "أدخل معرّفات منتجات أو تصنيفات صحيحة، أو اترك النطاق فارغاً."
 
 msgid "Codes"
 msgstr "الأكواد"
@@ -1202,9 +1111,6 @@ msgstr "يجب أن تتزايد الحدود الدنيا للشرائح تزا
 msgid "Add at least one tier."
 msgstr "أضف شريحة واحدة على الأقل."
 
-msgid "Each bundle product needs a product ID and a quantity of 1 or more."
-msgstr "كل منتج في الباقة يحتاج إلى رقم منتج وكمية 1 أو أكثر."
-
 msgid "Add at least one bundle product."
 msgstr "أضف منتجًا واحدًا على الأقل إلى الباقة."
 
@@ -1226,14 +1132,8 @@ msgstr "أدخل عددًا صحيحًا 0 أو أكثر."
 msgid "Choose what the rule applies to."
 msgstr "اختر ما تنطبق عليه القاعدة."
 
-msgid "List at least one valid ID for the chosen target."
-msgstr "اذكر معرّفًا صحيحًا واحدًا على الأقل للهدف المختار."
-
 msgid "IDs must be positive whole numbers separated by commas."
 msgstr "يجب أن تكون المعرّفات أعدادًا صحيحة موجبة مفصولة بفواصل."
-
-msgid "Each sample line must be \"product id, quantity, price\"."
-msgstr "يجب أن يكون كل سطر تجريبي بصيغة \"رقم المنتج، الكمية، السعر\"."
 
 msgid "Enter at least one sample line."
 msgstr "أدخل سطرًا تجريبيًا واحدًا على الأقل."
@@ -1364,41 +1264,20 @@ msgstr "حذف"
 msgid "Save priorities"
 msgstr "حفظ الأولويات"
 
-msgid "Lower numbers run first. Times are in the site time zone."
-msgstr "الأرقام الأصغر تُنفَّذ أولًا. الأوقات بتوقيت الموقع."
-
 msgid "Rule types"
 msgstr "أنواع القواعد"
 
 msgid "Save rule types"
 msgstr "حفظ أنواع القواعد"
 
-msgid "Whole store (all products)"
-msgstr "المتجر بالكامل (كل المنتجات)"
-
 msgid "A category (or categories)"
 msgstr "تصنيف (أو عدة تصنيفات)"
-
-msgid "A product (or several)"
-msgstr "منتج (أو عدة منتجات)"
 
 msgid "A named group of products"
 msgstr "مجموعة منتجات مسمّاة"
 
 msgid "Applies to"
 msgstr "تنطبق على"
-
-msgid "IDs or group names"
-msgstr "المعرّفات أو أسماء المجموعات"
-
-msgid "Category or product IDs, comma separated; for a group: the group names."
-msgstr "معرّفات التصنيفات أو المنتجات مفصولة بفواصل؛ وللمجموعة: أسماء المجموعات."
-
-msgid "Group definitions"
-msgstr "تعريف المجموعات"
-
-msgid "One per line, e.g. \"summer: 12, 15, 18\". Only used for groups."
-msgstr "واحدة في كل سطر، مثل \"summer: 12, 15, 18\". تُستخدم للمجموعات فقط."
 
 msgid "Edit rule"
 msgstr "تعديل القاعدة"
@@ -1408,9 +1287,6 @@ msgstr "قاعدة جديدة"
 
 msgid "Shown on the cart line \"Discount: name\" and in the order record."
 msgstr "يظهر في سطر السلة \"خصم: الاسم\" وفي سجل الطلب."
-
-msgid "Lower numbers are applied first."
-msgstr "الأرقام الأصغر تُطبَّق أولًا."
 
 msgid "Stacking"
 msgstr "التجميع"
@@ -1513,9 +1389,6 @@ msgstr "الوحدات في كل باقة (N)"
 
 msgid "Set mode only."
 msgstr "لوضع المجموعة فقط."
-
-msgid "Products mode only. One per line: \"product id:quantity\", e.g. \"12:2\"."
-msgstr "لوضع المنتجات فقط. واحد في كل سطر: \"رقم المنتج:الكمية\"، مثل \"12:2\"."
 
 msgid "Bundle price"
 msgstr "سعر الباقة"
@@ -1663,9 +1536,6 @@ msgstr "للقراءة فقط: يشغّل كل القواعد المحفوظة (
 
 msgid "Cart lines"
 msgstr "بنود السلة"
-
-msgid "One per line: \"product id, quantity, unit price\". Categories are read from the real product."
-msgstr "واحد في كل سطر: \"رقم المنتج، الكمية، سعر الوحدة\". تُقرأ التصنيفات من المنتج الفعلي."
 
 msgid "Customer ID"
 msgstr "معرّف العميل"
@@ -1838,9 +1708,6 @@ msgstr "الواجهة (API)"
 msgid "Requests per minute must be a whole number from 1 to 10000."
 msgstr "عدد الطلبات في الدقيقة يجب أن يكون رقمًا صحيحًا من 1 إلى 10000."
 
-msgid "Application API for DrSocial (off by default)"
-msgstr "واجهة التطبيق لـ DrSocial (متوقفة افتراضيًا)"
-
 msgid "Application API"
 msgstr "واجهة التطبيق"
 
@@ -1884,9 +1751,6 @@ msgstr "بوابات دفع غير معروفة أو غير مسموحة: %s"
 msgid "Wallets"
 msgstr "المحافظ"
 
-msgid "Wallet actions and sell content (master switch; each action has its own switch below)"
-msgstr "إجراءات المحفظة وبيع المحتوى (المفتاح الرئيسي؛ لكل إجراء مفتاحه أدناه)"
-
 msgid "Minimum per top-up"
 msgstr "الحد الأدنى لكل شحن"
 
@@ -1913,24 +1777,6 @@ msgstr "تظهر البوابات المحددة فقط عند دفع طلب ش�
 msgid "Warning: an offline gateway is selected (%1$s). Money is not collected online, so the wallet is credited only when the order is moved to Processing (only for: %2$s) or to Completed (every gateway). Check the payment before you do that."
 msgstr "تحذير: تم اختيار بوابة دفع غير إلكترونية (%1$s). لا يُحصَّل المال إلكترونيًا، لذلك تُضاف الأموال إلى المحفظة فقط عند نقل الطلب إلى قيد المعالجة (فقط لـ: %2$s) أو إلى مكتمل (كل البوابات). تحقق من الدفع قبل ذلك."
 
-msgid "Allow coupons on wallet top-up"
-msgstr "السماح بالكوبونات على شحن المحفظة"
-
-msgid "Allow"
-msgstr "سماح"
-
-msgid "Off: any coupon or Dr Wallet code is refused when the cart holds a top-up. On: coupons apply to what the customer pays, but the wallet is credited with the FULL amount the customer entered (so the discount becomes free wallet credit)."
-msgstr "إيقاف: يُرفض أي كوبون أو كود Dr Wallet عندما تحتوي السلة على شحن. تشغيل: تُطبَّق الكوبونات على ما يدفعه العميل، لكن تُضاف إلى المحفظة كامل المبلغ الذي أدخله العميل (فيصبح الخصم رصيدًا مجانيًا في المحفظة)."
-
-msgid "Apply gateway charge"
-msgstr "تطبيق رسوم بوابة الدفع"
-
-msgid "Add a \"Gateway charge\" line to the top-up order"
-msgstr "إضافة بند \"رسوم بوابة الدفع\" إلى طلب الشحن"
-
-msgid "The customer pays amount + charge; the wallet is credited with the amount only. Charge = amount x percentage / 100 + fixed amount, rounded to 2 decimals. Set the percentage and the fixed amount to match your gateway's real fee: there is no per-gateway fee table."
-msgstr "يدفع العميل المبلغ + الرسوم، وتُضاف إلى المحفظة قيمة المبلغ فقط. الرسوم = المبلغ × النسبة ÷ 100 + المبلغ الثابت، مقرّبة إلى خانتين عشريتين. اضبط النسبة والمبلغ الثابت ليطابقا رسوم بوابتك الفعلية: لا يوجد جدول رسوم لكل بوابة."
-
 msgid "Gateway charge percentage (0-100)"
 msgstr "نسبة رسوم البوابة (0-100)"
 
@@ -1942,12 +1788,6 @@ msgstr "نفس الرقم في كل عملة."
 
 msgid "Actions"
 msgstr "الإجراءات"
-
-msgid "Automatic wallet credits. Each action has its own switch (off by default), an amount, a currency and an expiry; each happens once per user (or per product / day) and writes an audit row. They also need the \"Wallet actions\" feature switch above."
-msgstr "إضافات تلقائية إلى المحفظة. لكل إجراء مفتاحه (متوقف افتراضيًا) ومبلغ وعملة وصلاحية؛ ويحدث مرة واحدة لكل مستخدم (أو لكل منتج / يوم) ويُسجَّل في سجل التدقيق. ويحتاج أيضًا إلى مفتاح ميزة \"إجراءات المحفظة\" أعلاه."
-
-msgid "On"
-msgstr "تشغيل"
 
 msgid "Referrer amount"
 msgstr "مبلغ صاحب الإحالة"
@@ -1997,9 +1837,6 @@ msgstr "الرابط الذي يحمل ?dr_ref=<رقم المستخدم أو ك�
 msgid "Sell content"
 msgstr "بيع المحتوى"
 
-msgid "Shortcode: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]hidden content[/dr-wallet-sell-content]. Customers unlock it once with their wallet balance (scoped credit is not spent)."
-msgstr "الشورتكود: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]المحتوى المخفي[/dr-wallet-sell-content]. يفتحه العميل مرة واحدة من رصيد محفظته (الرصيد المقيّد بمنتجات لا يُصرف)."
-
 msgid "Username or email"
 msgstr "اسم المستخدم أو البريد الإلكتروني"
 
@@ -2026,9 +1863,6 @@ msgstr "فارغة"
 
 msgid "Discount codes cannot be used on a wallet top-up."
 msgstr "لا يمكن استخدام أكواد الخصم على شحن المحفظة."
-
-msgid "Sell content: the price must be a positive amount with at most 2 decimals and the currency USD or EGP."
-msgstr "بيع المحتوى: يجب أن يكون السعر مبلغًا موجبًا بخانتين عشريتين كحد أقصى والعملة USD أو EGP."
 
 msgid "Administrator preview: visitors must unlock this content."
 msgstr "معاينة المدير: يجب على الزوار فتح هذا المحتوى."
@@ -2158,9 +1992,6 @@ msgstr "شحن مجاني عند تطابق القاعدة."
 msgid "Gift cards"
 msgstr "بطاقات الهدايا"
 
-msgid "Gift cards are not available right now."
-msgstr "بطاقات الهدايا غير متاحة حاليًا."
-
 msgid "Gift codes that create a game order."
 msgstr "أكواد هدايا تنشئ طلب لعبة."
 
@@ -2169,9 +2000,6 @@ msgstr "التكاملات"
 
 msgid "Let balances move from one customer to another."
 msgstr "اسمح بتحويل الرصيد من عميل إلى آخر."
-
-msgid "Let customers request a withdrawal."
-msgstr "اسمح للعملاء بطلب سحب."
 
 msgid "Off: coupons and codes are refused on top-ups. On: the wallet is credited the full amount entered."
 msgstr "متوقف: تُرفض الكوبونات والأكواد على الشحن. مفعّل: تُضاف إلى المحفظة القيمة كاملة كما أدخلها العميل."
@@ -2284,17 +2112,8 @@ msgstr "ابحث عن منتجات أو اختلافات…"
 msgid "Search categories…"
 msgstr "ابحث عن تصنيفات…"
 
-msgid "Group name"
-msgstr "اسم المجموعة"
-
 msgid "Add another group"
 msgstr "إضافة مجموعة أخرى"
-
-msgid "Search by name or SKU. Variations and out-of-stock products are included."
-msgstr "ابحث بالاسم أو رمز المنتج (SKU). تظهر الاختلافات والمنتجات غير المتوفرة أيضًا."
-
-msgid "Each group has a name and the products in it. The code is limited to (or excludes) the products of all the groups listed."
-msgstr "لكل مجموعة اسم والمنتجات التي بداخلها. يقتصر الكود على منتجات كل المجموعات المذكورة (أو يستثنيها)."
 
 msgid "Search by name or SKU, or pick a variation. The order uses the product's own price; the code is a voucher for it."
 msgstr "ابحث بالاسم أو رمز المنتج (SKU)، أو اختر اختلافًا محددًا. الطلب يستخدم سعر المنتج نفسه؛ والكود قسيمة له."
@@ -2527,9 +2346,6 @@ msgstr "ليس لديك رصيد للسحب."
 msgid "Your withdrawal request was sent. The amount is held until it is reviewed."
 msgstr "تم إرسال طلب السحب. المبلغ محجوز لحين مراجعته."
 
-msgid "A game gift for you from %s"
-msgstr "هدية لعبة لك من %s"
-
 msgid "A game option: the buyer gets a gift code to show, or sends it to a registered customer."
 msgstr "خيار للعبة: المشتري يحصل على كود هدية يعرضه، أو يرسله لعميل مسجل."
 
@@ -2539,62 +2355,17 @@ msgstr "شراء كهدية"
 msgid "Buy as a gift is not available for this product or your account."
 msgstr "شراء كهدية غير متاح لهذا المنتج أو لحسابك."
 
-msgid "Buy as a gift: %d code(s) issued."
-msgstr "شراء كهدية: تم إصدار %d كود."
-
-msgid "Buy as a gift: the code could not be issued. Create one manually."
-msgstr "شراء كهدية: تعذر إصدار الكود. أنشئه يدويًا."
-
-msgid "Buy as a gift: the code was emailed to the registered customer."
-msgstr "شراء كهدية: تم إرسال الكود بالإيميل للعميل المسجل."
-
-msgid "Buy as a gift: the recipient has no email on the account. The code was not sent."
-msgstr "شراء كهدية: المستلم ليس لديه إيميل في حسابه. لم يتم إرسال الكود."
-
-msgid "Choose another customer. You cannot send the gift to yourself."
-msgstr "اختر عميلًا آخر. لا يمكنك إرسال الهدية لنفسك."
-
 msgid "Code shown to you"
 msgstr "الكود معروض لك"
 
-msgid "Customer email or phone (the one on their account)"
-msgstr "إيميل العميل أو موبايله (المسجل في حسابه)"
-
-msgid "Enter your name, phone and game account ID to receive your game. The code was not used."
-msgstr "أدخل اسمك وموبايلك ورقم حساب اللعبة لاستلام اللعبة. لم يتم استخدام الكود."
-
-msgid "For a game code, also fill in your details below: the game order is created right away."
-msgstr "لكود اللعبة، املأ بياناتك أسفل أيضًا: يتم إنشاء طلب اللعبة فورًا."
-
-msgid "Give this code to the person who will play. It works once, on the Redeem Code page. It stays here until it is used."
-msgstr "أعطِ هذا الكود للشخص الذي سيلعب. يعمل مرة واحدة من صفحة استبدال الكود. يظل معروضًا هنا حتى يُستخدم."
-
 msgid "Redeem Code"
 msgstr "استبدال كود"
-
-msgid "Redeem it on the Redeem Code page of your account and enter your game account details:"
-msgstr "استبدله من صفحة استبدال الكود في حسابك وأدخل بيانات حساب اللعبة:"
-
-msgid "Send it to a registered customer"
-msgstr "إرساله لعميل مسجل"
-
-msgid "Sent to a customer"
-msgstr "أُرسل لعميل"
 
 msgid "Show me the code"
 msgstr "اعرض لي الكود"
 
 msgid "Show the \"Buy as a gift\" option on this game. Needs the Buy as a gift switch in Dr Wallet settings."
 msgstr "أظهر خيار \"شراء كهدية\" لهذه اللعبة. يحتاج مفتاح \"شراء كهدية\" في إعدادات Dr Wallet."
-
-msgid "Someone sent you a game gift code."
-msgstr "شخص ما أرسل لك كود هدية لعبة."
-
-msgid "We could not find a registered customer with that email or phone number."
-msgstr "لم نجد عميلًا مسجلًا بهذا الإيميل أو الموبايل."
-
-msgid "Your code was accepted. Your game order is being prepared."
-msgstr "تم قبول الكود. جاري تجهيز طلب اللعبة."
 
 msgid "Your gift code"
 msgstr "كود الهدية الخاص بك"
@@ -2605,20 +2376,11 @@ msgstr "تم إنشاء طلب لعبة هدية لك"
 msgid "Buy as a gift: gift order #%d was created for the customer."
 msgstr "شراء كهدية: تم إنشاء طلب الهدية #%d على حساب العميل."
 
-msgid "Buy as a gift: the recipient order could not be created. Create it manually."
-msgstr "شراء كهدية: تعذر إنشاء طلب المستلم. أنشئه يدويًا."
-
 msgid "Gift order: paid by the buyer."
 msgstr "طلب هدية: مدفوع من المشتري."
 
 msgid "Paid as a gift by another customer"
 msgstr "مدفوع كهدية من عميل آخر"
-
-msgid "Someone bought you a game as a gift. Your order #%s is now processing, and we are working on it."
-msgstr "اشترى لك شخص لعبة كهدية. طلبك #%s قيد المعالجة الآن، ونحن نعمل عليه."
-
-msgid "You can see it in your account:"
-msgstr "يمكنك متابعته من حسابك:"
 
 msgid "Buy as a gift from %s."
 msgstr "شراء كهدية من %s."
@@ -2952,3 +2714,20 @@ msgstr "بيع المحتوى: يجب أن يكون السعر مبلغًا مو
 #, php-format
 msgid "Replaced by order #%d, which now uses the discount code."
 msgstr "تم استبداله بالطلب رقم %d، الذي يستخدم كود الخصم الآن."
+
+msgid "Invalid withdrawal mode."
+msgstr "وضع السحب غير صالح."
+
+msgid "Gift card"
+msgstr "قسيمة هدية"
+
+msgid "This top-up order was refunded or cancelled after the wallet was credited. The credit stays in the customer wallet: deduct it in Dr Wallet > Customers if needed."
+msgstr "تم استرجاع أو إلغاء طلب الشحن هذا بعد إضافة الرصيد للمحفظة. الرصيد يبقى في محفظة العميل: اخصمه من Dr Wallet > العملاء إذا لزم الأمر."
+
+#. translators: %s: cashback amount and currency.
+#, php-format
+msgid "Cashback of %s was given for this order and stays in the customer wallet: deduct it in Dr Wallet > Customers if needed."
+msgstr "تم منح استرداد نقدي بقيمة %s لهذا الطلب ويبقى في محفظة العميل: اخصمه من Dr Wallet > العملاء إذا لزم الأمر."
+
+msgid "Dr Wallet: old wallet balances are not moved yet because their currency is unknown (the shop currency is not a wallet currency). Choose \"Legacy balance currency\" in Dr Wallet > Settings."
+msgstr "Dr Wallet: لم تُنقل أرصدة المحفظة القديمة بعد لأن عملتها غير معروفة (عملة المتجر ليست من عملات المحفظة). اختر \"عملة الرصيد القديم\" من Dr Wallet > الإعدادات."

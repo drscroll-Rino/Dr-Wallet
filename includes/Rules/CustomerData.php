@@ -41,7 +41,7 @@ final class CustomerData {
 			$q                      = wc_get_orders(
 				array(
 					'customer_id' => $userId,
-					'status'      => array( 'completed' ),
+					'status'      => array( 'processing', 'on-hold', 'completed' ), // Paid orders, not only completed: "first order" means first.
 					'limit'       => 1,
 					'paginate'    => true,
 					'return'      => 'ids',

@@ -41,6 +41,7 @@ final class WcGiftPort implements GiftPort {
 			return false;
 		}
 		$this->order->update_meta_data( BuyAsGift::ORDER_ISSUED, 'issuing' ); // The marker is on the order before anything exists.
+		$this->order->update_meta_data( BuyAsGift::ORDER_ISSUING_AT, time() ); // A crash leaves 'issuing': retry offered later.
 		$this->order->save();
 		return true;
 	}

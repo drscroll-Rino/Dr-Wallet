@@ -52,6 +52,9 @@ class Hooks {
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'attach_to_order' ), 20, 1 );
 		add_action( 'woocommerce_store_api_checkout_update_order_meta', array( $this, 'attach_to_order' ), 20, 1 ); // Checkout block.
 		add_filter( 'rest_request_before_callbacks', array( $this, 'store_api_payment_method' ), 10, 3 );
+		add_filter( 'woocommerce_available_payment_gateways', array( $this, 'lock_order_pay_gateway' ), 100, 1 );
+		add_action( 'init', array( $this, 'register_payment_sync' ), 20 );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_payment_sync' ) );
 		add_action( 'woocommerce_single_product_summary', array( $this, 'render_tiers' ), 25 );
 		add_action( 'wp_footer', array( $this, 'print_js' ) );
 	}
@@ -155,7 +158,66 @@ class Hooks {
 			$used[ sanitize_title( $label ) ] = true;
 			$cart->add_fee( $label, -1 * (float) $a['amount']->toDecimalString( 2 ), false );
 		}
-		WC()->session->set( self::SESSION_RESULT, $res->orderRecord( $currency ) );
+		$rec = $res->orderRecord( $currency );
+		// Remember when the discount depended on the payment method: paying the order later must use the same method.
+		$ids  = array_merge( wp_list_pluck( $rec['rules'], 'id' ), $rec['free_shipping_rules'] );
+		$used = array_filter(
+			$this->rules(),
+			static function ( $r ) use ( $ids ) {
+				return in_array( (int) $r->id, array_map( 'intval', $ids ), true );
+			}
+		);
+		$rec['payment_bound'] = ! empty( $used ) && Conditions::needs( array_values( $used ) )['payment'];
+		WC()->session->set( self::SESSION_RESULT, $rec );
+	}
+
+	/** Checkout block: the chosen payment method reaches the session as soon as it changes (cart extension update). */
+	public function register_payment_sync(): void {
+		if ( ! function_exists( 'woocommerce_store_api_register_update_callback' ) ) {
+			return;
+		}
+		woocommerce_store_api_register_update_callback(
+			array(
+				'namespace' => 'dr-wallet-payment',
+				'callback'  => function ( $data ) {
+					$method = is_array( $data ) && isset( $data['method'] ) && is_string( $data['method'] ) ? sanitize_text_field( $data['method'] ) : '';
+					$all    = function_exists( 'WC' ) && WC()->payment_gateways() ? WC()->payment_gateways()->payment_gateways() : array();
+					if ( '' !== $method && isset( $all[ $method ] ) && WC()->session ) {
+						WC()->session->set( 'chosen_payment_method', $method );
+					}
+				},
+			)
+		);
+	}
+
+	/** Only where payment-method rules exist; it draws nothing and does nothing outside the Checkout block. */
+	public function enqueue_payment_sync(): void {
+		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || ! Conditions::needs( $this->rules() )['payment'] ) {
+			return;
+		}
+		wp_enqueue_script( 'dr-wallet-blocks-payment-sync', plugins_url( 'assets/blocks-payment-sync.js', DR_WALLET_FILE ), array( 'wc-blocks-checkout', 'wp-data' ), DR_WALLET_VERSION, true );
+	}
+
+	/**
+	 * Pay-for-order page: an order whose rule discount depended on the payment method can only be paid with the method
+	 * it was priced for (WooCommerce would otherwise offer every gateway without recalculating).
+	 *
+	 * @param array $gateways Available gateways keyed by id.
+	 */
+	public function lock_order_pay_gateway( $gateways ) {
+		if ( ! is_array( $gateways ) || ! function_exists( 'is_wc_endpoint_url' ) || ! is_wc_endpoint_url( 'order-pay' ) ) {
+			return $gateways;
+		}
+		$order = wc_get_order( absint( get_query_var( 'order-pay' ) ) );
+		if ( ! $order ) {
+			return $gateways;
+		}
+		$rec    = json_decode( (string) $order->get_meta( self::META ), true );
+		$method = (string) $order->get_payment_method();
+		if ( ! is_array( $rec ) || empty( $rec['payment_bound'] ) || '' === $method ) {
+			return $gateways;
+		}
+		return isset( $gateways[ $method ] ) ? array( $method => $gateways[ $method ] ) : array();
 	}
 
 	/** The order keeps what was calculated at checkout; it is NOT evaluated again. @param \WC_Order $order */

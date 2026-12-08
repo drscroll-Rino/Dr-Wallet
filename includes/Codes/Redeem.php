@@ -61,6 +61,9 @@ class Redeem {
 			add_action( 'woocommerce_order_status_' . $status, array( $this, 'release_for_order' ), 10, 1 );
 		}
 		add_filter( 'woocommerce_cancel_unpaid_order', array( $this, 'cancel_unpaid_code_orders' ), 9, 2 );
+		// An unpaid order trashed or deleted without being cancelled gives its code use back too.
+		add_action( 'woocommerce_before_trash_order', array( $this, 'release_unpaid_on_removal' ), 10, 2 );
+		add_action( 'woocommerce_before_delete_order', array( $this, 'release_unpaid_on_removal' ), 10, 2 );
 		add_filter( 'woocommerce_cancel_unpaid_order', array( $this, 'keep_gift_orders' ), 10, 2 );
 		add_action( 'woocommerce_payment_complete', array( $this, 'forget_paid_code' ), 10, 1 );
 		add_action( 'woocommerce_thankyou', array( $this, 'forget_paid_code' ), 10, 1 );
@@ -242,7 +245,7 @@ class Redeem {
 		$q = wc_get_orders(
 			array(
 				'customer_id' => $uid,
-				'status'      => array( 'completed' ),
+				'status'      => array( 'processing', 'on-hold', 'completed' ), // Paid orders, not only completed: "first order" means first.
 				'limit'       => 1,
 				'paginate'    => true,
 				'return'      => 'ids',
@@ -471,22 +474,21 @@ class Redeem {
 	 * @return int Order id.
 	 */
 	private function create_gift_order( array $code, int $uid ): int {
+		// The legacy (posts) order storage ignores `meta_query` in wc_get_orders(): filter on `created_via` (supported by
+		// both storages) and check the code on each order, so an unrelated pending order is never picked up.
 		$existing = wc_get_orders(
 			array(
 				'customer_id' => $uid,
 				'status'      => array( 'pending' ),
-				'limit'       => 1,
-				'return'      => 'ids',
-				'meta_query'  => array( // phpcs:ignore WordPress.DB.SlowDBQuery
-					array(
-						'key'   => self::META_GIFT,
-						'value' => (int) $code['id'],
-					),
-				),
+				'created_via' => 'dr-wallet-gift',
+				'limit'       => 20,
+				'return'      => 'objects',
 			)
 		);
-		if ( ! empty( $existing ) ) {
-			return (int) $existing[0];
+		foreach ( (array) $existing as $o ) {
+			if ( self::isGiftOrderFor( $o, (int) $code['id'], $uid ) ) {
+				return (int) $o->get_id();
+			}
 		}
 		// A chosen variation wins; older codes only have product_id. Stock is deliberately not checked (the total is 0).
 		$product = wc_get_product( GiftProduct::targetId( $code['rules'] ) );
@@ -512,7 +514,7 @@ class Redeem {
 			$total = Money::fromNumeric( (string) $order->get_total() );
 			if ( $total->isPositive() ) {
 				$fee = new \WC_Order_Item_Fee();
-				$fee->set_name( 'قسيمة هدية / Gift card' );
+				$fee->set_name( __( 'Gift card', 'dr-wallet' ) );
 				$fee->set_total( '-' . $total->toDecimalString( 2 ) );
 				$fee->set_tax_status( 'none' );
 				$order->add_item( $fee );
@@ -556,6 +558,14 @@ class Redeem {
 		}
 	}
 
+	/** @param int $orderId Order id. @param \WC_Order|null $order Order (both order storages pass it). */
+	public function release_unpaid_on_removal( $orderId, $order = null ): void {
+		$order = $order instanceof \WC_Order ? $order : wc_get_order( (int) $orderId );
+		if ( $order && in_array( $order->get_status(), array( 'pending', 'failed', 'checkout-draft', 'on-hold' ), true ) && ! $order->is_paid() ) {
+			$this->release_for_order( (int) $order->get_id() );
+		}
+	}
+
 	/** Gift orders wait for the customer's details: WooCommerce must not auto-cancel them as unpaid. */
 	public function keep_gift_orders( $cancel, $order ) {
 		return ( $order && $order->get_meta( self::META_GIFT ) ) ? false : $cancel;
@@ -566,7 +576,18 @@ class Redeem {
 	 * normal from here on. The code is consumed FIRST, so a crash afterwards leaves a pending order, never a free order.
 	 * When the code cannot be consumed, the pending order is cancelled before the error goes up.
 	 */
+	/** An order this plugin created for this gift code and customer (never any other order). */
+	private static function isGiftOrderFor( $order, int $codeId, int $uid ): bool {
+		return $order instanceof \WC_Order
+			&& 'dr-wallet-gift' === $order->get_created_via()
+			&& (int) $order->get_meta( self::META_GIFT ) === $codeId
+			&& (int) $order->get_user_id() === $uid;
+	}
+
 	private function finish_gift( \WC_Order $order, int $codeId ): void {
+		if ( ! self::isGiftOrderFor( $order, $codeId, (int) $order->get_user_id() ) ) {
+			throw new \RuntimeException( 'Not the gift order of this code.' ); // Never move an unrelated order to processing.
+		}
 		try {
 			$this->svc->completeGift( $codeId, (int) $order->get_user_id(), (int) $order->get_id() );
 		} catch ( \Throwable $e ) {

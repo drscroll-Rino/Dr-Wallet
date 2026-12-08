@@ -81,7 +81,6 @@ msgstr ""
 msgid "Dr Wallet requires WooCommerce to be installed and active."
 msgstr ""
 
-
 # Phase 2
 
 msgid "You are not allowed to do this."
@@ -97,9 +96,6 @@ msgid "A rate greater than 0 is required when the source is manual."
 msgstr ""
 
 msgid "The rate must be a positive decimal."
-msgstr ""
-
-msgid "Legacy currency must be USD or EGP."
 msgstr ""
 
 msgid "Hours must be a whole number of at least 1."
@@ -130,9 +126,6 @@ msgid "Choose an existing customer."
 msgstr ""
 
 msgid "Choose add or deduct."
-msgstr ""
-
-msgid "Currency must be USD or EGP."
 msgstr ""
 
 msgid "Enter an amount greater than 0 (up to 8 decimals)."
@@ -327,9 +320,6 @@ msgstr ""
 msgid "Scope (optional)"
 msgstr ""
 
-msgid "Add: the balance can only pay for these products/categories. Deduct: only batches whose scope is fully inside this selection are debited; leave empty to debit any batch."
-msgstr ""
-
 msgid "Notify the customer by email"
 msgstr ""
 
@@ -352,9 +342,6 @@ msgid "Balance expiry"
 msgstr ""
 
 msgid "Expiry notice emails"
-msgstr ""
-
-msgid "Customer top-up (locked by default)"
 msgstr ""
 
 msgid "Features"
@@ -471,13 +458,7 @@ msgstr ""
 msgid "Migration from the legacy wallet"
 msgstr ""
 
-msgid "Take a database backup first. A dry run writes nothing. Apply is safe to repeat: users already migrated are skipped."
-msgstr ""
-
 msgid "Dry run"
-msgstr ""
-
-msgid "I have a backup and want to apply the migration"
 msgstr ""
 
 msgid "Reconcile (show drift)"
@@ -567,9 +548,6 @@ msgstr ""
 msgid "Could not process the withdrawal (already decided or unknown)."
 msgstr ""
 
-msgid "Tick the confirmation box to apply the migration."
-msgstr ""
-
 msgid "Migration finished."
 msgstr ""
 
@@ -603,16 +581,10 @@ msgstr ""
 msgid "Your current balance: %s"
 msgstr ""
 
-msgid "Wallet amount of this order was already returned to the customer. Deduct it manually before shipping."
-msgstr ""
-
 msgid "Wallet top-up"
 msgstr ""
 
 msgid "Wallet top-up is not available for your account."
-msgstr ""
-
-msgid "Maximum per top-up: %s"
 msgstr ""
 
 msgid "Continue to payment"
@@ -637,9 +609,6 @@ msgid "Wallet credited for this top-up."
 msgstr ""
 
 msgid "Wallet top-up could NOT be credited automatically. Credit it manually."
-msgstr ""
-
-msgid "Redeem a code"
 msgstr ""
 
 msgid "Code"
@@ -682,48 +651,6 @@ msgid "Discount code use released."
 msgstr ""
 
 msgid "The discount code use could NOT be released automatically."
-msgstr ""
-
-msgid "Order not found."
-msgstr ""
-
-msgid "Your details were received. We are preparing your order."
-msgstr ""
-
-msgid "Complete your details to receive your game. Your gift code is used only when you submit them."
-msgstr ""
-
-msgid "First name"
-msgstr ""
-
-msgid "Last name"
-msgstr ""
-
-msgid "Phone"
-msgstr ""
-
-msgid "Game account ID"
-msgstr ""
-
-msgid "Submit details"
-msgstr ""
-
-msgid "Please log in to continue."
-msgstr ""
-
-msgid "Please fill in all the fields with valid values. Your order stays pending until then."
-msgstr ""
-
-msgid "Gift card details completed by the customer."
-msgstr ""
-
-msgid "Thank you. Your details were received."
-msgstr ""
-
-msgid "This gift code can no longer be used. Your order was not processed."
-msgstr ""
-
-msgid "Could not save your details. Please try again."
 msgstr ""
 
 msgid "Wallet credit"
@@ -790,9 +717,6 @@ msgid "Choose product groups and define them."
 msgstr ""
 
 msgid "Give each product group a name."
-msgstr ""
-
-msgid "List at least one ID for the chosen restriction."
 msgstr ""
 
 msgid "Enter the order number (1 or more)."
@@ -885,9 +809,6 @@ msgstr ""
 msgid "Rules"
 msgstr ""
 
-msgid "The code itself is not stored and cannot be shown again. Type, value and currency cannot be changed."
-msgstr ""
-
 msgid "Edit"
 msgstr ""
 
@@ -939,13 +860,7 @@ msgstr ""
 msgid "Visible to admins only. Do not write the code here."
 msgstr ""
 
-msgid "Wallet credit options"
-msgstr ""
-
 msgid "Credit expires after (days, 0 = open)"
-msgstr ""
-
-msgid "Gift card options"
 msgstr ""
 
 msgid "Order discount rules"
@@ -961,9 +876,6 @@ msgid "Matching products only"
 msgstr ""
 
 msgid "Restrict to"
-msgstr ""
-
-msgid "All products"
 msgstr ""
 
 msgid "Product groups"
@@ -1012,9 +924,6 @@ msgid "Create"
 msgstr ""
 
 msgid "Attempts must be a whole number from 1 to 1000."
-msgstr ""
-
-msgid "Enter valid product or category IDs, or leave the scope empty."
 msgstr ""
 
 msgid "Codes"
@@ -1197,9 +1106,6 @@ msgstr ""
 msgid "Add at least one tier."
 msgstr ""
 
-msgid "Each bundle product needs a product ID and a quantity of 1 or more."
-msgstr ""
-
 msgid "Add at least one bundle product."
 msgstr ""
 
@@ -1221,13 +1127,7 @@ msgstr ""
 msgid "Choose what the rule applies to."
 msgstr ""
 
-msgid "List at least one valid ID for the chosen target."
-msgstr ""
-
 msgid "IDs must be positive whole numbers separated by commas."
-msgstr ""
-
-msgid "Each sample line must be \"product id, quantity, price\"."
 msgstr ""
 
 msgid "Enter at least one sample line."
@@ -1359,40 +1259,19 @@ msgstr ""
 msgid "Save priorities"
 msgstr ""
 
-msgid "Lower numbers run first. Times are in the site time zone."
-msgstr ""
-
 msgid "Rule types"
 msgstr ""
 
 msgid "Save rule types"
 msgstr ""
 
-msgid "Whole store (all products)"
-msgstr ""
-
 msgid "A category (or categories)"
-msgstr ""
-
-msgid "A product (or several)"
 msgstr ""
 
 msgid "A named group of products"
 msgstr ""
 
 msgid "Applies to"
-msgstr ""
-
-msgid "IDs or group names"
-msgstr ""
-
-msgid "Category or product IDs, comma separated; for a group: the group names."
-msgstr ""
-
-msgid "Group definitions"
-msgstr ""
-
-msgid "One per line, e.g. \"summer: 12, 15, 18\". Only used for groups."
 msgstr ""
 
 msgid "Edit rule"
@@ -1402,9 +1281,6 @@ msgid "New rule"
 msgstr ""
 
 msgid "Shown on the cart line \"Discount: name\" and in the order record."
-msgstr ""
-
-msgid "Lower numbers are applied first."
 msgstr ""
 
 msgid "Stacking"
@@ -1507,9 +1383,6 @@ msgid "Units per bundle (N)"
 msgstr ""
 
 msgid "Set mode only."
-msgstr ""
-
-msgid "Products mode only. One per line: \"product id:quantity\", e.g. \"12:2\"."
 msgstr ""
 
 msgid "Bundle price"
@@ -1657,9 +1530,6 @@ msgid "Read-only: runs every stored rule (also disabled ones, shown as skipped) 
 msgstr ""
 
 msgid "Cart lines"
-msgstr ""
-
-msgid "One per line: \"product id, quantity, unit price\". Categories are read from the real product."
 msgstr ""
 
 msgid "Customer ID"
@@ -1861,10 +1731,6 @@ msgid "Requests per minute must be a whole number from 1 to 10000."
 msgstr ""
 
 #: includes/Admin/Admin.php
-msgid "Application API for DrSocial (off by default)"
-msgstr ""
-
-#: includes/Admin/Admin.php
 msgid "Application API"
 msgstr ""
 
@@ -1910,9 +1776,6 @@ msgstr ""
 msgid "Wallets"
 msgstr ""
 
-msgid "Wallet actions and sell content (master switch; each action has its own switch below)"
-msgstr ""
-
 msgid "Minimum per top-up"
 msgstr ""
 
@@ -1939,24 +1802,6 @@ msgstr ""
 msgid "Warning: an offline gateway is selected (%1$s). Money is not collected online, so the wallet is credited only when the order is moved to Processing (only for: %2$s) or to Completed (every gateway). Check the payment before you do that."
 msgstr ""
 
-msgid "Allow coupons on wallet top-up"
-msgstr ""
-
-msgid "Allow"
-msgstr ""
-
-msgid "Off: any coupon or Dr Wallet code is refused when the cart holds a top-up. On: coupons apply to what the customer pays, but the wallet is credited with the FULL amount the customer entered (so the discount becomes free wallet credit)."
-msgstr ""
-
-msgid "Apply gateway charge"
-msgstr ""
-
-msgid "Add a \"Gateway charge\" line to the top-up order"
-msgstr ""
-
-msgid "The customer pays amount + charge; the wallet is credited with the amount only. Charge = amount x percentage / 100 + fixed amount, rounded to 2 decimals. Set the percentage and the fixed amount to match your gateway's real fee: there is no per-gateway fee table."
-msgstr ""
-
 msgid "Gateway charge percentage (0-100)"
 msgstr ""
 
@@ -1967,12 +1812,6 @@ msgid "Same number in every currency."
 msgstr ""
 
 msgid "Actions"
-msgstr ""
-
-msgid "Automatic wallet credits. Each action has its own switch (off by default), an amount, a currency and an expiry; each happens once per user (or per product / day) and writes an audit row. They also need the \"Wallet actions\" feature switch above."
-msgstr ""
-
-msgid "On"
 msgstr ""
 
 msgid "Referrer amount"
@@ -2023,9 +1862,6 @@ msgstr ""
 msgid "Sell content"
 msgstr ""
 
-msgid "Shortcode: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]hidden content[/dr-wallet-sell-content]. Customers unlock it once with their wallet balance (scoped credit is not spent)."
-msgstr ""
-
 msgid "Username or email"
 msgstr ""
 
@@ -2051,9 +1887,6 @@ msgid "Empty"
 msgstr ""
 
 msgid "Discount codes cannot be used on a wallet top-up."
-msgstr ""
-
-msgid "Sell content: the price must be a positive amount with at most 2 decimals and the currency USD or EGP."
 msgstr ""
 
 msgid "Administrator preview: visitors must unlock this content."
@@ -2184,9 +2017,6 @@ msgstr ""
 msgid "Gift cards"
 msgstr ""
 
-msgid "Gift cards are not available right now."
-msgstr ""
-
 msgid "Gift codes that create a game order."
 msgstr ""
 
@@ -2194,9 +2024,6 @@ msgid "Integrations"
 msgstr ""
 
 msgid "Let balances move from one customer to another."
-msgstr ""
-
-msgid "Let customers request a withdrawal."
 msgstr ""
 
 msgid "Off: coupons and codes are refused on top-ups. On: the wallet is credited the full amount entered."
@@ -2310,16 +2137,7 @@ msgstr ""
 msgid "Search categories…"
 msgstr ""
 
-msgid "Group name"
-msgstr ""
-
 msgid "Add another group"
-msgstr ""
-
-msgid "Search by name or SKU. Variations and out-of-stock products are included."
-msgstr ""
-
-msgid "Each group has a name and the products in it. The code is limited to (or excludes) the products of all the groups listed."
 msgstr ""
 
 msgid "Search by name or SKU, or pick a variation. The order uses the product's own price; the code is a voucher for it."
@@ -2553,9 +2371,6 @@ msgstr ""
 msgid "Your withdrawal request was sent. The amount is held until it is reviewed."
 msgstr ""
 
-msgid "A game gift for you from %s"
-msgstr ""
-
 msgid "A game option: the buyer gets a gift code to show, or sends it to a registered customer."
 msgstr ""
 
@@ -2565,61 +2380,16 @@ msgstr ""
 msgid "Buy as a gift is not available for this product or your account."
 msgstr ""
 
-msgid "Buy as a gift: %d code(s) issued."
-msgstr ""
-
-msgid "Buy as a gift: the code could not be issued. Create one manually."
-msgstr ""
-
-msgid "Buy as a gift: the code was emailed to the registered customer."
-msgstr ""
-
-msgid "Buy as a gift: the recipient has no email on the account. The code was not sent."
-msgstr ""
-
-msgid "Choose another customer. You cannot send the gift to yourself."
-msgstr ""
-
 msgid "Code shown to you"
 msgstr ""
 
-msgid "Customer email or phone (the one on their account)"
-msgstr ""
-
-msgid "Enter your name, phone and game account ID to receive your game. The code was not used."
-msgstr ""
-
-msgid "For a game code, also fill in your details below: the game order is created right away."
-msgstr ""
-
-msgid "Give this code to the person who will play. It works once, on the Redeem Code page. It stays here until it is used."
-msgstr ""
-
 msgid "Redeem Code"
-msgstr ""
-
-msgid "Redeem it on the Redeem Code page of your account and enter your game account details:"
-msgstr ""
-
-msgid "Send it to a registered customer"
-msgstr ""
-
-msgid "Sent to a customer"
 msgstr ""
 
 msgid "Show me the code"
 msgstr ""
 
 msgid "Show the \"Buy as a gift\" option on this game. Needs the Buy as a gift switch in Dr Wallet settings."
-msgstr ""
-
-msgid "Someone sent you a game gift code."
-msgstr ""
-
-msgid "We could not find a registered customer with that email or phone number."
-msgstr ""
-
-msgid "Your code was accepted. Your game order is being prepared."
 msgstr ""
 
 msgid "Your gift code"
@@ -2631,19 +2401,10 @@ msgstr ""
 msgid "Buy as a gift: gift order #%d was created for the customer."
 msgstr ""
 
-msgid "Buy as a gift: the recipient order could not be created. Create it manually."
-msgstr ""
-
 msgid "Gift order: paid by the buyer."
 msgstr ""
 
 msgid "Paid as a gift by another customer"
-msgstr ""
-
-msgid "Someone bought you a game as a gift. Your order #%s is now processing, and we are working on it."
-msgstr ""
-
-msgid "You can see it in your account:"
 msgstr ""
 
 msgid "Buy as a gift from %s."
@@ -2977,4 +2738,21 @@ msgstr ""
 #. translators: %d: new order number.
 #, php-format
 msgid "Replaced by order #%d, which now uses the discount code."
+msgstr ""
+
+msgid "Invalid withdrawal mode."
+msgstr ""
+
+msgid "Gift card"
+msgstr ""
+
+msgid "This top-up order was refunded or cancelled after the wallet was credited. The credit stays in the customer wallet: deduct it in Dr Wallet > Customers if needed."
+msgstr ""
+
+#. translators: %s: cashback amount and currency.
+#, php-format
+msgid "Cashback of %s was given for this order and stays in the customer wallet: deduct it in Dr Wallet > Customers if needed."
+msgstr ""
+
+msgid "Dr Wallet: old wallet balances are not moved yet because their currency is unknown (the shop currency is not a wallet currency). Choose \"Legacy balance currency\" in Dr Wallet > Settings."
 msgstr ""
