@@ -141,7 +141,7 @@ class Phase2Test extends TestCase {
 		$this->assertSame( 24, $v['dr_wallet_expiry_notice_hours'] );
 		$this->assertTrue( $v['dr_wallet_features']['topup'] );
 		$this->assertFalse( $v['dr_wallet_features']['refunds'] ); // Absent checkbox = off.
-		$this->assertCount( 27, $v['dr_wallet_features'] );
+		$this->assertCount( 28, $v['dr_wallet_features'] );
 		$this->assertSame( 120, $v['dr_wallet_api_rate_limit'] );
 	}
 

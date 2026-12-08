@@ -2799,3 +2799,29 @@ msgstr ""
 
 msgid "A gift in your cart must be added again: remove it, then send it to an email address and confirm the warning."
 msgstr ""
+
+msgid "I understand that once I pay, the code or gift cannot be refunded and its value cannot be returned."
+msgstr ""
+
+msgid "Please accept the notice: once paid, the code or gift cannot be refunded and its value cannot be returned."
+msgstr ""
+
+msgid "Code product: no refund once paid"
+msgstr ""
+
+msgid "The customer must accept, before paying, that the code cannot be refunded once paid."
+msgstr ""
+
+msgid "required"
+msgstr ""
+
+#. translators: %s: date and time (UTC).
+#, php-format
+msgid "Customer accepted \"no refund once paid\" on %s UTC"
+msgstr ""
+
+msgid "No-refund consent before payment"
+msgstr ""
+
+msgid "A cart with a gift, or with a product marked \"Code product: no refund once paid\", can only be paid after the customer accepts that the code or gift cannot be refunded once paid. Works in the classic checkout and the Checkout block; the time of the consent is kept on the order."
+msgstr ""
