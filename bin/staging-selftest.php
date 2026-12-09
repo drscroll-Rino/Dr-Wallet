@@ -181,7 +181,16 @@ try {
 	$days = Settings::platform_cashback_days();
 	echo 'Wallet currencies: ', implode( ', ', Currency::all() ), ' | test currency: ', $cur, ' | platform cashback life: ', $days, ' days', PHP_EOL; // phpcs:ignore WordPress.Security.EscapeOutput
 
-	$phone = '01' . wp_rand( 100000000, 999999999 );
+	$phone = '';
+	for ( $i = 0; $i < 20 && '' === $phone; $i++ ) {
+		$try = '01' . wp_rand( 100000000, 999999999 );
+		if ( 0 === \DrWallet\Codes\BuyAsGift::userByPhone( \DrWallet\Codes\BuyAsGift::phoneKey( $try, Settings::phone_digits() ) ) ) {
+			$phone = $try; // No existing account ends with these digits.
+		}
+	}
+	if ( '' === $phone ) {
+		throw new RuntimeException( 'Could not find a phone number no real customer has.' );
+	}
 	foreach ( array( 'a', 'b', 'c' ) as $k ) {
 		$id = wp_insert_user(
 			array(
@@ -270,6 +279,10 @@ try {
 	$r6 = drwallet_credit( array( 'user' => 'drw-selftest-' . $ts . 'a@example.invalid', 'amount' => '1.00', 'currency' => $cur, 'ref' => $ref( 'email' ) ) );
 	$check( 'customer found by email', ! empty( $r6['ok'] ) && $a === $r6['user_id'], $r6 );
 	$r6b = drwallet_credit( array( 'user' => array( 'phone' => $phone ), 'amount' => '4.00', 'currency' => $cur, 'ref' => $ref( 'phone' ) ) );
+	if ( ! empty( $r6b['ok'] ) && $c !== $r6b['user_id'] ) {
+		drwallet_credit_cancel( $ref( 'phone' ) ); // Landed on someone else: take it back at once.
+		throw new RuntimeException( 'The phone credit matched another account (#' . $r6b['user_id'] . '); it was cancelled.' );
+	}
 	$check( 'customer found by billing phone', ! empty( $r6b['ok'] ) && $c === $r6b['user_id'], $r6b );
 	$r7 = drwallet_credit( array( 'user' => 'nobody-' . $ts . '@example.invalid', 'amount' => '1.00', 'currency' => $cur, 'ref' => $ref( 'nobody' ) ) );
 	$check( 'unknown customer = user_not_found', isset( $r7['error'] ) && 'user_not_found' === $r7['error'], $r7 );
@@ -287,11 +300,18 @@ try {
 
 	/* ------------------------------------------------------------------ */
 	$section( 'Default life = setting' );
-	$check( 'credit without expires_at uses the setting (' . $days . ' days)', $batch && Expiry::expiresAt( (string) $batch['created_at'], $days ) === $batch['expires_at'], $batch );
+	$near = static function ( ?array $bt, int $d ) {
+		if ( ! $bt || empty( $bt['expires_at'] ) ) {
+			return false;
+		}
+		$diff = strtotime( (string) $bt['expires_at'] . ' UTC' ) - strtotime( (string) Expiry::expiresAt( (string) $bt['created_at'], $d ) . ' UTC' );
+		return abs( $diff ) <= 2; // The two dates come from two clock readings.
+	};
+	$check( 'credit without expires_at uses the setting (' . $days . ' days)', $near( $batch, $days ), $batch );
 	update_option( 'dr_wallet_platform_cashback_days', 7 );
 	$r7d = drwallet_credit( array( 'user' => $b, 'amount' => '1.00', 'currency' => $cur, 'ref' => $ref( 'seven' ) ) );
 	$b7  = ! empty( $r7d['ok'] ) ? $ledger->batch( (int) $r7d['credit_id'] ) : null;
-	$check( 'changing the setting changes the life (7 days)', $b7 && Expiry::expiresAt( (string) $b7['created_at'], 7 ) === $b7['expires_at'], $b7 );
+	$check( 'changing the setting changes the life (7 days)', $near( $b7, 7 ), $b7 );
 	if ( $hadDays ) {
 		update_option( 'dr_wallet_platform_cashback_days', $originalDays );
 	} else {
@@ -393,13 +413,17 @@ try {
 
 	/* ------------------------------------------------------------------ */
 	$section( 'Expiry on its date, with a history line (real expiry job, general expiry off)' );
-	$soon = gmdate( 'Y-m-d\TH:i:s\Z', time() + 3 );
+	$soon = gmdate( 'Y-m-d\TH:i:s\Z', time() + 15 );
 	$r11  = drwallet_credit( array( 'user' => $a, 'amount' => '7.00', 'currency' => $cur, 'ref' => $ref( 'expiry' ), 'expires_at' => $soon ) );
 	$check( 'short credit added', ! empty( $r11['ok'] ), $r11 );
 	$r12 = drwallet_credit( array( 'user' => $a, 'amount' => '3.00', 'currency' => $cur, 'ref' => $ref( 'late' ), 'expires_at' => $soon ) );
-	$o3  = $newOrder( $a );
+	if ( empty( $r12['ok'] ) ) {
+		throw new RuntimeException( 'The second short credit failed: ' . wp_json_encode( $r12 ) );
+	}
+	$o3 = $newOrder( $a );
 	$payFrom( $o3, (int) $r12['credit_id'], '3' );
-	sleep( 5 );
+	echo '   waiting for the expiry date (about 17 seconds)...', PHP_EOL;
+	sleep( 17 );
 	$setFeatures( array( 'expiry' => false ) );
 	$run  = ( new Expiry( $ledger, $store ) )->run();
 	$mine = null;
