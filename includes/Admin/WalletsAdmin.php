@@ -188,8 +188,8 @@ class WalletsAdmin {
 			// purchase / partial_payment, or our text mode wallet_payment; deposits exclude the migration credit.
 			$curExpr = in_array( 'currency', $cols, true ) ? 'currency' : '%s';
 			$sql     = 'SELECT user_id, ' . $curExpr . ' AS cur,'
-				. ' SUM(CASE WHEN ' . $sqlParts['dir'] . " = 'credit' AND " . $sqlParts['deposit'] . ' THEN amount ELSE 0 END) AS deposits,'
-				. ' SUM(CASE WHEN ' . $sqlParts['dir'] . " = 'debit' AND " . $sqlParts['spent'] . ' THEN amount ELSE 0 END) AS spent'
+				. ' SUM(CASE WHEN ' . $sqlParts['credit'] . ' AND ' . $sqlParts['deposit'] . ' THEN amount ELSE 0 END) AS deposits,'
+				. ' SUM(CASE WHEN ' . $sqlParts['debit'] . ' AND ' . $sqlParts['spent'] . ' THEN amount ELSE 0 END) AS spent'
 				. ' FROM ' . Tables::legacy_transactions() . ' WHERE user_id IN (' . $in . ')' . ( in_array( 'deleted', $cols, true ) ? ' AND deleted = 0' : '' ) . Tables::legacyBlogClause( $cols )
 				. ' GROUP BY user_id, cur';
 			$args    = array_merge( in_array( 'currency', $cols, true ) ? array() : array( \DrWallet\Settings::legacy_currency() ), $ids );

@@ -91,14 +91,15 @@ class LegacyTxTest extends TestCase {
 
 	public function test_totals_sql_for_each_layout() {
 		$old = LegacyTx::totalsSql( self::OLD_COLS, self::OLD_TYPES );
-		$this->assertSame( "(CASE WHEN type IN ('credit','debit') THEN type ELSE category END)", $old['dir'] );
+		$this->assertSame( "(type = 'credit' OR ((type IS NULL OR type NOT IN ('credit','debit')) AND category = 'credit'))", $old['credit'] );
+		$this->assertSame( "(type = 'debit' OR ((type IS NULL OR type NOT IN ('credit','debit')) AND category = 'debit'))", $old['debit'] );
 		$this->assertSame( "(category IN ('purchase','partial_payment'))", $old['spent'] );
-		$this->assertSame( "(category <> 'migration')", $old['deposit'] );
+		$this->assertSame( "((category IS NULL OR category <> 'migration'))", $old['deposit'] );
 		$own = LegacyTx::totalsSql( self::OWN_COLS, self::OWN_TYPES );
 		$this->assertSame( "(category IN ('purchase','partial_payment') OR mode = 'wallet_payment')", $own['spent'] );
-		$this->assertSame( "(category <> 'migration' AND (mode IS NULL OR mode <> 'wallet_migration'))", $own['deposit'] );
+		$this->assertSame( "((category IS NULL OR category <> 'migration') AND (mode IS NULL OR mode <> 'wallet_migration'))", $own['deposit'] );
 		$catOnly = LegacyTx::totalsSql( array( 'category', 'amount', 'mode' ), array( 'mode' => 'varchar(50)' ) );
-		$this->assertSame( 'category', $catOnly['dir'] );
+		$this->assertSame( "category = 'credit'", $catOnly['credit'] );
 		$this->assertSame( "(mode = 'wallet_payment')", $catOnly['spent'] );
 		$this->assertNull( LegacyTx::totalsSql( array( 'type', 'amount', 'mode' ), array( 'mode' => 'tinyint(3)' ) ) ); // Cannot tell spending apart.
 		$this->assertNull( LegacyTx::totalsSql( array( 'amount' ), array() ) );

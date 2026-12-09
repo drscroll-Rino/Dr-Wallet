@@ -94,24 +94,27 @@ final class LegacyTx {
 	 *
 	 * @param string[]             $cols  Columns of the table.
 	 * @param array<string,string> $types Column => SQL type.
-	 * @return array{dir:string,deposit:string,spent:string}|null
+	 * @return array{credit:string,debit:string,deposit:string,spent:string}|null
 	 */
 	public static function totalsSql( array $cols, array $types ): ?array {
 		$hasType = in_array( 'type', $cols, true );
 		$hasCat  = in_array( 'category', $cols, true );
 		$textMode = in_array( 'mode', $cols, true ) && self::isText( isset( $types['mode'] ) ? $types['mode'] : '' );
-		if ( $hasType && $hasCat ) {
-			$dir = "(CASE WHEN type IN ('credit','debit') THEN type ELSE category END)";
-		} elseif ( $hasType || $hasCat ) {
-			$dir = $hasType ? 'type' : 'category';
-		} else {
+		// credit|debit from `type`, else from `category`; never one expression mixing both columns (their collations may differ).
+		$is = static function ( string $dir ) use ( $hasType, $hasCat ): string {
+			if ( $hasType && $hasCat ) {
+				return "(type = '" . $dir . "' OR ((type IS NULL OR type NOT IN ('credit','debit')) AND category = '" . $dir . "'))";
+			}
+			return ( $hasType ? 'type' : 'category' ) . " = '" . $dir . "'";
+		};
+		if ( ! $hasType && ! $hasCat ) {
 			return null;
 		}
 		$spent   = array();
 		$deposit = array();
 		if ( $hasType && $hasCat ) {
 			$spent[]   = "category IN ('" . implode( "','", self::SPEND_KINDS ) . "')";
-			$deposit[] = "category <> '" . self::MIGRATION_KIND . "'";
+			$deposit[] = "(category IS NULL OR category <> '" . self::MIGRATION_KIND . "')";
 		}
 		if ( $textMode ) {
 			$spent[]   = "mode = 'wallet_payment'";
@@ -121,7 +124,8 @@ final class LegacyTx {
 			return null;
 		}
 		return array(
-			'dir'     => $dir,
+			'credit'  => $is( 'credit' ),
+			'debit'   => $is( 'debit' ),
 			'deposit' => '(' . implode( ' AND ', $deposit ) . ')',
 			'spent'   => '(' . implode( ' OR ', $spent ) . ')',
 		);
