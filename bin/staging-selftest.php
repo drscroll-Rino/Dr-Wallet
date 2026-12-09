@@ -50,6 +50,14 @@ $skip = static function ( string $name, string $why ) use ( &$drw ) {
 	$drw['skip']++;
 	echo 'SKIP ', $name, '  -> ', $why, PHP_EOL; // phpcs:ignore WordPress.Security.EscapeOutput
 };
+// A history line of this kind on either table layout: text `mode`, or the old wallet's `type` + `category`.
+$isLine = static function ( $row, string $dir, string $mode ) {
+	if ( ! $row || \DrWallet\LegacyTx::direction( $row ) !== $dir ) {
+		return false;
+	}
+	$m = \DrWallet\LegacyTx::mode( $row );
+	return null !== $m ? $mode === $m : \DrWallet\LegacyTx::kind( $mode ) === ( isset( $row['category'] ) ? $row['category'] : '' );
+};
 $section = static function ( string $title ) {
 	echo PHP_EOL, '== ', $title, ' ==', PHP_EOL; // phpcs:ignore WordPress.Security.EscapeOutput
 };
@@ -288,7 +296,7 @@ try {
 	$check( 'unknown customer = user_not_found', isset( $r7['error'] ) && 'user_not_found' === $r7['error'], $r7 );
 
 	$row = $tx( $r1['transaction_id'] );
-	$check( 'history line written (credit, wallet_cashback)', $row && 'credit' === $row['category'] && 'wallet_cashback' === $row['mode'], $row );
+	$check( 'history line written (credit, cashback)', $isLine( $row, 'credit', 'wallet_cashback' ), $row );
 	$check( 'history text names the reference', $row && false !== strpos( (string) $row['details'], $ref( 'one' ) ), $row ? $row['details'] : null );
 	echo '   history text: ', $row ? $row['details'] : '-', PHP_EOL; // phpcs:ignore WordPress.Security.EscapeOutput
 	$batch = $ledger->batch( (int) $r1['credit_id'] );
@@ -392,7 +400,7 @@ try {
 	$c2 = drwallet_credit_cancel( $ref( 'one' ) );
 	$check( 'repeat cancel = duplicate', ! empty( $c2['duplicate'] ) && $c2['transaction_id'] === $c1['transaction_id'], $c2 );
 	$crow = $tx( isset( $c1['transaction_id'] ) ? $c1['transaction_id'] : 0 );
-	$check( 'cancel history line (debit, wallet_cashback_cancel)', $crow && 'debit' === $crow['category'] && 'wallet_cashback_cancel' === $crow['mode'], $crow );
+	$check( 'cancel history line (debit, cashback_cancel)', $isLine( $crow, 'debit', 'wallet_cashback_cancel' ), $crow );
 	$r9 = drwallet_credit( array( 'user' => $a, 'amount' => '10.00', 'currency' => $cur, 'ref' => $ref( 'one' ) ) );
 	$check( 'a cancelled ref cannot be credited again', ! empty( $r9['duplicate'] ) && 'cancelled' === $r9['status'], $r9 );
 	$r10  = drwallet_credit( array( 'user' => $a, 'amount' => '5.00', 'currency' => $cur, 'ref' => $ref( 'partial' ) ) );
@@ -437,7 +445,7 @@ try {
 	$check( 'expired on its date (even with general expiry off)', null !== $mine || ( $eb && 'expired' === $eb['status'] ), $run );
 	if ( $mine ) {
 		$erow = $tx( $mine['transaction_id'] );
-		$check( 'expiry history line names the reference', $erow && 'wallet_expired' === $erow['mode'] && false !== strpos( (string) $erow['details'], $ref( 'expiry' ) ), $erow );
+		$check( 'expiry history line names the reference', $isLine( $erow, 'debit', 'wallet_expired' ) && false !== strpos( (string) $erow['details'], $ref( 'expiry' ) ), $erow );
 		echo '   expiry text: ', $erow ? $erow['details'] : '-', PHP_EOL; // phpcs:ignore WordPress.Security.EscapeOutput
 	} else {
 		$skip( 'expiry history line', 'the site\'s own hourly job expired it first' );

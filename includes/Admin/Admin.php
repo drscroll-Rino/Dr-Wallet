@@ -592,7 +592,8 @@ class Admin {
 		} else {
 			echo '<table class="widefat striped drw-table"><thead><tr><th>' . esc_html__( 'Date', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Type', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Amount', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Details', 'dr-wallet' ) . '</th></tr></thead><tbody>';
 			foreach ( $tx as $t ) {
-				$type = isset( $t['type'] ) ? $t['type'] : ( isset( $t['category'] ) ? $t['category'] : '' );
+				$type = \DrWallet\LegacyTx::direction( $t );
+				$type = '' !== $type ? $type : ( isset( $t['type'] ) && '' !== (string) $t['type'] ? $t['type'] : ( isset( $t['category'] ) ? $t['category'] : '' ) );
 				$cur  = isset( $t['currency'] ) ? ' ' . $t['currency'] : '';
 				printf(
 					'<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',

@@ -5,8 +5,9 @@
  * the formatting and the sort whitelist live in WalletRows.
  *
  * Definitions: remaining = active, unexpired batches per currency; total deposits = credit rows of woo_wallet_transactions except
- * migration rows; total spent = debit rows with mode wallet_payment. Without the `mode` column both fall back to the batches /
- * usages tables (sources except legacy_migration / usage kind spend).
+ * migration rows; total spent = debit rows that paid orders (old wallet kinds purchase / partial_payment, or our text mode
+ * wallet_payment; see LegacyTx::totalsSql for both table layouts). When the table cannot tell spending apart, both fall back
+ * to the batches / usages tables (sources except legacy_migration / usage kind spend).
  *
  * @package DrWallet
  */
@@ -163,8 +164,7 @@ class WalletsAdmin {
 	 */
 	private function aggregates( array $ids, array $cols ): array {
 		$db       = $this->db();
-		$typeCol  = in_array( 'category', $cols, true ) ? 'category' : ( in_array( 'type', $cols, true ) ? 'type' : '' );
-		$hasMode  = in_array( 'mode', $cols, true ) && '' !== $typeCol && in_array( 'amount', $cols, true );
+		$sqlParts = in_array( 'amount', $cols, true ) ? \DrWallet\LegacyTx::totalsSql( $cols, $this->legacy_types() ) : null;
 		$in       = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 		$out      = array();
 		$add      = static function ( int $uid, string $cur, string $key, $val ) use ( &$out ): void {
@@ -183,14 +183,16 @@ class WalletsAdmin {
 				$out[ $uid ][ $k ] = '0';
 			}
 		};
-		if ( $hasMode ) {
+		if ( null !== $sqlParts ) {
+			// Both history layouts: credit|debit from `type` (old wallet) or `category`; spending = old wallet kinds
+			// purchase / partial_payment, or our text mode wallet_payment; deposits exclude the migration credit.
 			$curExpr = in_array( 'currency', $cols, true ) ? 'currency' : '%s';
 			$sql     = 'SELECT user_id, ' . $curExpr . ' AS cur,'
-				. ' SUM(CASE WHEN ' . $typeCol . ' = %s AND (mode IS NULL OR mode <> %s) THEN amount ELSE 0 END) AS deposits,'
-				. ' SUM(CASE WHEN ' . $typeCol . ' = %s AND mode = %s THEN amount ELSE 0 END) AS spent'
+				. ' SUM(CASE WHEN ' . $sqlParts['dir'] . " = 'credit' AND " . $sqlParts['deposit'] . ' THEN amount ELSE 0 END) AS deposits,'
+				. ' SUM(CASE WHEN ' . $sqlParts['dir'] . " = 'debit' AND " . $sqlParts['spent'] . ' THEN amount ELSE 0 END) AS spent'
 				. ' FROM ' . Tables::legacy_transactions() . ' WHERE user_id IN (' . $in . ')' . ( in_array( 'deleted', $cols, true ) ? ' AND deleted = 0' : '' ) . Tables::legacyBlogClause( $cols )
 				. ' GROUP BY user_id, cur';
-			$args    = array_merge( in_array( 'currency', $cols, true ) ? array() : array( \DrWallet\Settings::legacy_currency() ), array( 'credit', 'wallet_migration', 'debit', 'wallet_payment' ), $ids );
+			$args    = array_merge( in_array( 'currency', $cols, true ) ? array() : array( \DrWallet\Settings::legacy_currency() ), $ids );
 			foreach ( (array) $db->get_results( $db->prepare( $sql, $args ), ARRAY_A ) as $r ) {
 				$add( (int) $r['user_id'], (string) $r['cur'], 'deposits', $r['deposits'] );
 				$add( (int) $r['user_id'], (string) $r['cur'], 'spent', $r['spent'] );
@@ -205,6 +207,15 @@ class WalletsAdmin {
 		$sp = 'SELECT un.user_id AS user_id, b.currency AS cur, SUM(un.amount) AS total FROM ' . Tables::usages() . ' un INNER JOIN ' . Tables::batches() . ' b ON b.id = un.batch_id WHERE un.kind = %s AND un.user_id IN (' . $in . ') GROUP BY un.user_id, b.currency';
 		foreach ( (array) $db->get_results( $db->prepare( $sp, array_merge( array( 'spend' ), $ids ) ), ARRAY_A ) as $r ) {
 			$add( (int) $r['user_id'], (string) $r['cur'], 'spent', $r['total'] );
+		}
+		return $out;
+	}
+
+	/** @return array<string,string> Column => SQL type of the history table (empty when it is missing). */
+	private function legacy_types(): array {
+		$out = array();
+		foreach ( (array) $this->db()->get_results( 'SHOW COLUMNS FROM ' . Tables::legacy_transactions(), ARRAY_A ) as $r ) {
+			$out[ (string) $r['Field'] ] = (string) $r['Type'];
 		}
 		return $out;
 	}

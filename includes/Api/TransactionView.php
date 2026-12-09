@@ -20,11 +20,14 @@ final class TransactionView {
 	 * @param string   $fallbackCurrency Currency to report when the table has no currency column.
 	 */
 	public static function row( array $row, array $columns, string $fallbackCurrency ): array {
-		$cat = '';
-		foreach ( array( 'category', 'type' ) as $c ) {
-			if ( in_array( $c, $columns, true ) && isset( $row[ $c ] ) ) {
-				$cat = strtolower( (string) $row[ $c ] );
-				break;
+		// credit | debit: `type` first (old wallet layout: `category` holds the kind), then `category`.
+		$cat = \DrWallet\LegacyTx::direction( $row );
+		if ( '' === $cat ) {
+			foreach ( array( 'category', 'type' ) as $c ) {
+				if ( in_array( $c, $columns, true ) && isset( $row[ $c ] ) && '' !== (string) $row[ $c ] ) {
+					$cat = strtolower( (string) $row[ $c ] );
+					break;
+				}
 			}
 		}
 		try {
@@ -41,7 +44,7 @@ final class TransactionView {
 			'category'   => 'credit' === $cat ? 'credit' : ( 'debit' === $cat ? 'debit' : $cat ),
 			'amount'     => $amount,
 			'currency'   => $cur,
-			'mode'       => in_array( 'mode', $columns, true ) && isset( $row['mode'] ) && '' !== $row['mode'] ? (string) $row['mode'] : null,
+			'mode'       => in_array( 'mode', $columns, true ) ? \DrWallet\LegacyTx::mode( $row ) : null, // The old wallet's numeric mode is not a mode.
 			'created_at' => isset( $row['date'] ) ? (string) $row['date'] : null,
 			'details'    => $details,
 		);

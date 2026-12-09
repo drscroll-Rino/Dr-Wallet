@@ -25,6 +25,8 @@ class WpdbStore implements BatchStore {
 
 	/** @var string[]|null Cached column names of woo_wallet_transactions. */
 	private $legacyColumns = null;
+	/** @var array<string,string> Column => SQL type of the history table (filled with legacyColumns). */
+	private $legacyTypes = array();
 
 	private function db(): \wpdb {
 		global $wpdb;
@@ -164,13 +166,12 @@ class WpdbStore implements BatchStore {
 	}
 
 	public function insertTransaction( array $data ): int {
-		$cols = $this->legacy_columns();
-		if ( in_array( 'type', $cols, true ) && isset( $data['category'] ) ) {
-			$data['type'] = $data['category']; // Older legacy schema names it `type` (the table created here has both).
-		}
+		$cols            = $this->legacy_columns();
 		$data['blog_id'] = get_current_blog_id();
 		$data['deleted'] = 0;
-		$row             = array_intersect_key( $data, array_flip( $cols ) );
+		// Both layouts of the history table: credit|debit in `type` (else `category`), the kind in `category`,
+		// and `mode` only when it is a text column (the old wallet's numeric `mode` would store 0).
+		$row = LegacyTx::shape( $data, $cols, $this->legacyTypes );
 		if ( false === $this->db()->insert( Tables::legacy_transactions(), $row ) ) {
 			$this->fail( 'insert transaction' );
 		}
@@ -326,11 +327,16 @@ class WpdbStore implements BatchStore {
 	private function legacy_columns(): array {
 		if ( null === $this->legacyColumns ) {
 			$db   = $this->db();
-			$cols = $db->get_col( 'SHOW COLUMNS FROM ' . Tables::legacy_transactions(), 0 );
-			if ( empty( $cols ) ) {
+			$rows = (array) $db->get_results( 'SHOW COLUMNS FROM ' . Tables::legacy_transactions(), ARRAY_A );
+			if ( empty( $rows ) ) {
 				$this->fail( 'woo_wallet_transactions table not found' );
 			}
-			$this->legacyColumns = array_map( 'strval', $cols );
+			$this->legacyColumns = array();
+			$this->legacyTypes   = array();
+			foreach ( $rows as $r ) {
+				$this->legacyColumns[]                     = (string) $r['Field'];
+				$this->legacyTypes[ (string) $r['Field'] ] = (string) $r['Type'];
+			}
 		}
 		return $this->legacyColumns;
 	}

@@ -154,6 +154,8 @@ A customer whose legacy wallet balance has not been migrated yet (`wp dr-wallet 
 }
 ```
 
+`category` is always `credit` or `debit` (on the old wallet's table it is read from `type`; that table's `category`
+holds the kind, e.g. `partial_payment`). `mode` is `null` when the table's `mode` column is numeric (old wallet table).
 `details` is stripped of markup and cut to 200 characters. `created_at` is the stored value (see open questions: time zone).
 
 ### `GET /company?user_id=5` - scope `company:read` - PLACEHOLDER
