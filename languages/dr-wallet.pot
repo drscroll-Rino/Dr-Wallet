@@ -2867,3 +2867,74 @@ msgstr ""
 
 msgid "Platform cashback (for example review cashback) can only be spent on purchases: it cannot be withdrawn or transferred."
 msgstr ""
+
+msgid "The wallets list could not be loaded. Clear the filters and try again."
+msgstr ""
+
+msgid "Any role"
+msgstr ""
+
+msgid "from"
+msgstr ""
+
+msgid "to"
+msgstr ""
+
+msgid "Username, email, name or #ID"
+msgstr ""
+
+msgid "Any"
+msgstr ""
+
+msgid "Role"
+msgstr ""
+
+msgid "Has cashback"
+msgstr ""
+
+msgid "No cashback"
+msgstr ""
+
+msgid "Expiring"
+msgstr ""
+
+msgid "Within 7 days"
+msgstr ""
+
+msgid "Within 30 days"
+msgstr ""
+
+msgid "Within 90 days"
+msgstr ""
+
+msgid "Has a pending request"
+msgstr ""
+
+msgid "Amounts in"
+msgstr ""
+
+msgid "Registered"
+msgstr ""
+
+msgid "Last activity"
+msgstr ""
+
+msgid "Per page"
+msgstr ""
+
+msgid "Reset"
+msgstr ""
+
+#. translators: %d: number of wallets matching the filters.
+#, php-format
+msgid "Wallets found: %d"
+msgstr ""
+
+msgid "Remaining = spendable balance now. Total deposits = every credit except the migration of an old balance. Total spent = payments made from the wallet. Click a column title to sort; click again to reverse."
+msgstr ""
+
+msgid "Wallets screen: filters and sorting"
+msgstr ""
+
+msgid "The Wallets tab gets filters (status, role, balance, deposits and spent ranges, cashback, expiring balance, pending withdrawal, registration and last activity dates), sorting on every column, a page size choice, and Registered / Last activity columns."
+msgstr ""

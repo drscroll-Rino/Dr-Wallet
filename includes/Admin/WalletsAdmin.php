@@ -15,8 +15,11 @@
 namespace DrWallet\Admin;
 
 use DrWallet\Currency;
+use DrWallet\Features;
+use DrWallet\LegacyTx;
 use DrWallet\Money;
 use DrWallet\Plugin;
+use DrWallet\Settings;
 use DrWallet\Tables;
 
 class WalletsAdmin {
@@ -31,6 +34,10 @@ class WalletsAdmin {
 	public function render(): void {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'dr-wallet' ), '', array( 'response' => 403 ) );
+		}
+		if ( Features::enabled( 'wallets_filters' ) ) {
+			$this->render_filtered();
+			return;
 		}
 		$q     = isset( $_GET['wq'] ) ? sanitize_text_field( wp_unslash( $_GET['wq'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		$codes = Currency::all();
@@ -88,6 +95,162 @@ class WalletsAdmin {
 				paginate_links(
 					array(
 						'base'      => add_query_arg( 'paged', '%#%' ),
+						'format'    => '',
+						'total'     => $pages,
+						'current'   => $page,
+						'prev_text' => '&lsaquo;',
+						'next_text' => '&rsaquo;',
+					)
+				)
+			) . '</div>';
+		}
+	}
+
+	/** Wallets tab with filters, sorting on every column and the page size (feature `wallets_filters`). */
+	private function render_filtered(): void {
+		$codes = Currency::all();
+		$roles = array_keys( function_exists( 'wp_roles' ) ? wp_roles()->get_names() : array() );
+		$f     = WalletFilters::parse( wp_unslash( $_GET ), $codes, $roles ); // phpcs:ignore WordPress.Security.NonceVerification -- read-only list.
+		$page  = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification
+		$db    = $this->db();
+		$cols  = $this->legacy_columns();
+		$day   = static function ( string $d, bool $end ): string {
+			if ( '' === $d ) {
+				return '';
+			}
+			$local = $end ? gmdate( 'Y-m-d', strtotime( $d . ' +1 day' ) ) : $d; // "To" includes the whole day.
+			return get_gmt_from_date( $local . ' 00:00:00' );
+		};
+		$ctx = array(
+			'users'           => $db->users,
+			'usermeta'        => $db->usermeta,
+			'cap_key'         => $db->get_blog_prefix() . 'capabilities',
+			'batches'         => Tables::batches(),
+			'usages'          => Tables::usages(),
+			'withdrawals'     => Tables::withdrawals(),
+			'tx'              => empty( $cols ) ? '' : Tables::legacy_transactions(),
+			'tx_cols'         => $cols,
+			'totals'          => in_array( 'amount', $cols, true ) ? LegacyTx::totalsSql( $cols, $this->legacy_types() ) : null,
+			'tx_where'        => ( in_array( 'deleted', $cols, true ) ? ' AND deleted = 0' : '' ) . Tables::legacyBlogClause( $cols ),
+			'legacy_currency' => Settings::legacy_currency(),
+			'now'             => Plugin::ledger()->now(),
+			'codes'           => $codes,
+			'reg_from_utc'    => $day( $f['reg_from'], false ),
+			'reg_to_utc'      => $day( $f['reg_to'], true ),
+			'act_from_utc'    => $day( $f['act_from'], false ),
+			'act_to_utc'      => $day( $f['act_to'], true ),
+		);
+		$q     = WalletFilters::query( $f, $ctx, $page );
+		$total = (int) $db->get_var( $db->prepare( $q['count_sql'], $q['count_args'] ) );
+		$rows  = (array) $db->get_results( $db->prepare( $q['sql'], $q['args'] ), ARRAY_A );
+		if ( '' !== $db->last_error ) {
+			echo '<div class="notice notice-error"><p>' . esc_html__( 'The wallets list could not be loaded. Clear the filters and try again.', 'dr-wallet' ) . '</p></div>';
+		}
+
+		$base   = array( 'page' => self::SLUG, 'tab' => 'wallets' );
+		$keep   = WalletFilters::args( $f );
+		$url    = static function ( array $extra ) use ( $base, $keep ): string {
+			return add_query_arg( array_merge( $base, $keep, $extra ), admin_url( 'admin.php' ) );
+		};
+		$th     = static function ( string $label, string $key ) use ( $f, $url ): string {
+			$asc  = $key . '_asc';
+			$next = $f['sort'] === $asc ? $key . '_desc' : $asc;
+			$mark = $f['sort'] === $asc ? ' &uarr;' : ( $f['sort'] === $key . '_desc' ? ' &darr;' : '' );
+			return '<a href="' . esc_url( $url( array( 'wsort' => $next ) ) ) . '">' . esc_html( $label ) . '</a>' . $mark;
+		};
+		$sel    = static function ( string $name, array $options, string $current ): string {
+			$h = '<select name="' . esc_attr( $name ) . '">';
+			foreach ( $options as $v => $label ) {
+				$h .= '<option value="' . esc_attr( (string) $v ) . '"' . selected( $current, (string) $v, false ) . '>' . esc_html( $label ) . '</option>';
+			}
+			return $h . '</select>';
+		};
+		$num    = static function ( string $name, ?string $v, string $ph ): string {
+			return '<input type="text" inputmode="decimal" size="8" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $v ) . '" placeholder="' . esc_attr( $ph ) . '" />';
+		};
+		$date   = static function ( string $name, string $v ): string {
+			return '<input type="date" name="' . esc_attr( $name ) . '" value="' . esc_attr( $v ) . '" />';
+		};
+		$label  = static function ( string $text, string $field ): string {
+			return '<label class="drw-filter"><span>' . esc_html( $text ) . '</span> ' . $field . '</label>'; // $field is built escaped above.
+		};
+		$curOpt = array_combine( $codes, $codes );
+		$roleOpt = array( '' => __( 'Any role', 'dr-wallet' ) );
+		foreach ( ( function_exists( 'wp_roles' ) ? wp_roles()->get_names() : array() ) as $slug => $name ) {
+			$roleOpt[ $slug ] = translate_user_role( $name );
+		}
+		$from = __( 'from', 'dr-wallet' );
+		$to   = __( 'to', 'dr-wallet' );
+
+		echo '<div class="drw-card"><form method="get" class="drw-filters"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '" /><input type="hidden" name="tab" value="wallets" />';
+		if ( '' !== $f['sort'] ) {
+			echo '<input type="hidden" name="wsort" value="' . esc_attr( $f['sort'] ) . '" />';
+		}
+		// phpcs:disable WordPress.Security.EscapeOutput -- every piece below is escaped where it is built.
+		echo '<div class="drw-inline">';
+		echo $label( __( 'Search', 'dr-wallet' ), '<input type="text" name="wq" value="' . esc_attr( $f['q'] ) . '" placeholder="' . esc_attr__( 'Username, email, name or #ID', 'dr-wallet' ) . '" />' );
+		echo $label( __( 'Status', 'dr-wallet' ), $sel( 'wstatus', array( '' => __( 'Any', 'dr-wallet' ), 'active' => __( 'Active', 'dr-wallet' ), 'empty' => __( 'Empty', 'dr-wallet' ) ), $f['status'] ) );
+		echo $label( __( 'Role', 'dr-wallet' ), $sel( 'wrole', $roleOpt, $f['role'] ) );
+		echo $label( __( 'Cashback', 'dr-wallet' ), $sel( 'wcb', array( '' => __( 'Any', 'dr-wallet' ), 'yes' => __( 'Has cashback', 'dr-wallet' ), 'no' => __( 'No cashback', 'dr-wallet' ) ), $f['cashback'] ) );
+		echo $label( __( 'Expiring', 'dr-wallet' ), $sel( 'wexp', array( '0' => __( 'Any', 'dr-wallet' ), '7' => __( 'Within 7 days', 'dr-wallet' ), '30' => __( 'Within 30 days', 'dr-wallet' ), '90' => __( 'Within 90 days', 'dr-wallet' ) ), (string) $f['expiring'] ) );
+		echo $label( __( 'Withdrawals', 'dr-wallet' ), $sel( 'wwd', array( '' => __( 'Any', 'dr-wallet' ), 'pending' => __( 'Has a pending request', 'dr-wallet' ) ), $f['withdrawal'] ) );
+		echo '</div><div class="drw-inline">';
+		echo $label( __( 'Amounts in', 'dr-wallet' ), $sel( 'wcur', $curOpt, $f['currency'] ) );
+		echo $label( __( 'Remaining', 'dr-wallet' ), $num( 'wbal_min', $f['bal_min'], $from ) . ' ' . $num( 'wbal_max', $f['bal_max'], $to ) );
+		echo $label( __( 'Total deposits', 'dr-wallet' ), $num( 'wdep_min', $f['dep_min'], $from ) . ' ' . $num( 'wdep_max', $f['dep_max'], $to ) );
+		echo $label( __( 'Total spent', 'dr-wallet' ), $num( 'wspent_min', $f['spent_min'], $from ) . ' ' . $num( 'wspent_max', $f['spent_max'], $to ) );
+		echo '</div><div class="drw-inline">';
+		echo $label( __( 'Registered', 'dr-wallet' ), $date( 'wreg_from', $f['reg_from'] ) . ' ' . $date( 'wreg_to', $f['reg_to'] ) );
+		echo $label( __( 'Last activity', 'dr-wallet' ), $date( 'wact_from', $f['act_from'] ) . ' ' . $date( 'wact_to', $f['act_to'] ) );
+		echo $label( __( 'Per page', 'dr-wallet' ), $sel( 'wper', array_combine( WalletFilters::PER_PAGE_CHOICES, WalletFilters::PER_PAGE_CHOICES ), (string) $f['per_page'] ) );
+		echo '<button class="button button-primary">' . esc_html__( 'Filter', 'dr-wallet' ) . '</button> <a class="button" href="' . esc_url( add_query_arg( $base, admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'Reset', 'dr-wallet' ) . '</a>';
+		echo '</div></form>';
+		/* translators: %d: number of wallets matching the filters. */
+		echo '<p class="description"><strong>' . esc_html( sprintf( __( 'Wallets found: %d', 'dr-wallet' ), $total ) ) . '</strong>. ' . esc_html__( 'Remaining = spendable balance now. Total deposits = every credit except the migration of an old balance. Total spent = payments made from the wallet. Click a column title to sort; click again to reverse.', 'dr-wallet' ) . '</p></div>';
+
+		echo '<table class="widefat striped drw-table"><thead><tr>'
+			. '<th>' . $th( __( 'Username', 'dr-wallet' ), 'username' ) . ' <small>' . $th( '#', 'id' ) . '</small></th><th>' . $th( __( 'Email', 'dr-wallet' ), 'email' ) . '</th>';
+		foreach ( $codes as $code ) {
+			echo '<th>' . $th( __( 'Remaining', 'dr-wallet' ) . ' ' . $code, strtolower( $code ) ) . '</th>';
+		}
+		$multi = static function ( string $label, string $prefix ) use ( $codes, $th ): string {
+			$links = array();
+			foreach ( $codes as $code ) {
+				$links[] = $th( $code, $prefix . strtolower( $code ) );
+			}
+			return esc_html( $label ) . ' <small>(' . implode( ' | ', $links ) . ')</small>';
+		};
+		echo '<th>' . $multi( __( 'Total deposits', 'dr-wallet' ), 'dep_' ) . '</th><th>' . $multi( __( 'Total spent', 'dr-wallet' ), 'spent_' ) . '</th>'
+			. '<th>' . $th( __( 'Registered', 'dr-wallet' ), 'registered' ) . '</th><th>' . $th( __( 'Last activity', 'dr-wallet' ), 'activity' ) . '</th><th>' . $th( __( 'Status', 'dr-wallet' ), 'status' ) . '</th></tr></thead><tbody>';
+		// phpcs:enable
+		if ( empty( $rows ) ) {
+			echo '<tr><td colspan="' . (int) ( 7 + count( $codes ) ) . '">' . esc_html__( 'No wallets found.', 'dr-wallet' ) . '</td></tr>';
+		}
+		$per = static function ( array $map ) use ( $codes ): string {
+			$parts = array();
+			foreach ( $codes as $code ) {
+				$parts[] = ( isset( $map[ $code ] ) ? $map[ $code ] : '0.00' ) . ' ' . $code;
+			}
+			return implode( ' / ', $parts );
+		};
+		foreach ( $rows as $raw ) {
+			$r    = WalletRows::format( $raw, $codes );
+			$cust = add_query_arg( array( 'page' => self::SLUG, 'tab' => 'customers', 'user_q' => (string) $r['id'] ), admin_url( 'admin.php' ) );
+			$reg  = ! empty( $raw['user_registered'] ) ? get_date_from_gmt( (string) $raw['user_registered'], 'Y-m-d' ) : '';
+			$act  = ! empty( $raw['last_at'] ) ? substr( (string) $raw['last_at'], 0, 16 ) : '';
+			echo '<tr><td><a href="' . esc_url( $cust ) . '">' . esc_html( $r['username'] ) . '</a> <small>#' . (int) $r['id'] . '</small></td><td>' . esc_html( $r['email'] ) . '</td>';
+			foreach ( $codes as $code ) {
+				echo '<td>' . esc_html( ( isset( $r['balances'][ $code ] ) ? $r['balances'][ $code ] : '0.00' ) . ' ' . $code ) . '</td>';
+			}
+			echo '<td>' . esc_html( $per( $r['deposits'] ) ) . '</td><td>' . esc_html( $per( $r['spent'] ) ) . '</td><td>' . esc_html( $reg ) . '</td><td>' . esc_html( $act ) . '</td><td>' . esc_html( $r['active'] ? __( 'Active', 'dr-wallet' ) : __( 'Empty', 'dr-wallet' ) ) . '</td></tr>';
+		}
+		echo '</tbody></table>';
+		$pages = (int) ceil( $total / $f['per_page'] );
+		if ( $pages > 1 ) {
+			echo '<div class="drw-pager">' . wp_kses_post(
+				paginate_links(
+					array(
+						'base'      => add_query_arg( 'paged', '%#%', $url( array() ) ),
 						'format'    => '',
 						'total'     => $pages,
 						'current'   => $page,

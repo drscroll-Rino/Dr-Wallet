@@ -88,3 +88,6 @@
 .drw-form .drw-row .drw-prow input[type="text"] { flex: 0 0 7em; inline-size: 7em; }
 .drw-repeat-item.drw-hidden, .drw-groups > .button.drw-hidden, .drw-prows > .button.drw-hidden { display: none; }
 .drw-groups > .button, .drw-prows > .button { align-self: flex-start; }
+.drw-filters .drw-inline { gap: 12px; }
+.drw-filter { display: inline-flex; align-items: center; gap: 4px; }
+.drw-filter > span { font-weight: 600; }

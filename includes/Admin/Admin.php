@@ -979,6 +979,7 @@ class Admin {
 				$f( 'withdrawals', __( 'Withdrawals', 'dr-wallet' ), __( 'Let customers request a withdrawal (only the customers chosen in the withdrawal gate below).', 'dr-wallet' ) ),
 				$f( 'expiry', __( 'Balance expiry', 'dr-wallet' ), __( 'Expire balances that have an expiry date.', 'dr-wallet' ) ),
 				$f( 'expiry_notice', __( 'Expiry notice emails', 'dr-wallet' ), __( 'Email customers before a balance expires.', 'dr-wallet' ) ),
+				$f( 'wallets_filters', __( 'Wallets screen: filters and sorting', 'dr-wallet' ), __( 'The Wallets tab gets filters (status, role, balance, deposits and spent ranges, cashback, expiring balance, pending withdrawal, registration and last activity dates), sorting on every column, a page size choice, and Registered / Last activity columns.', 'dr-wallet' ) ),
 				$f( 'cashback_purchase_only', __( 'Order cashback for purchases only', 'dr-wallet' ), __( 'The cashback this plugin gives on completed orders can only pay for orders on this site: it cannot be withdrawn or transferred to another customer. Platform cashback is always like this.', 'dr-wallet' ) ),
 			),
 			__( 'Top-up', 'dr-wallet' )         => array(
