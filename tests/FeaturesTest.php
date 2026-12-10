@@ -36,8 +36,15 @@ class FeaturesTest extends TestCase {
 		foreach ( $off as $k ) {
 			$this->assertFalse( Features::resolve( array(), $k ), $k );
 		}
-		$this->assertCount( 31, Features::defaults() );
+		$this->assertCount( 32, Features::defaults() );
 		$this->assertArrayNotHasKey( 'wallets_tab', Features::defaults() );
 		$this->assertArrayNotHasKey( 'migration_tools', Features::defaults() );
+	}
+
+	public function test_wallet_page_and_design_are_on_by_default() {
+		$this->assertTrue( Features::defaults()['wallet_page'] );
+		$this->assertTrue( Features::defaults()['account_design'] );
+		$this->assertTrue( Features::resolve( array( 'topup' => false ), 'wallet_page' ) ); // An older stored option without the key.
+		$this->assertFalse( Features::resolve( array( 'wallet_page' => false ), 'wallet_page' ) ); // Turned off by the shop.
 	}
 }

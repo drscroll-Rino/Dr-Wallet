@@ -980,6 +980,7 @@ class Admin {
 				$f( 'refunds', __( 'Refund to wallet', 'dr-wallet' ), __( 'Return cancelled or refunded wallet payments to the wallet.', 'dr-wallet' ) ),
 				$f( 'transfers', __( 'Transfers between customers', 'dr-wallet' ), __( 'Let balances move from one customer to another.', 'dr-wallet' ) ),
 				$f( 'wallet_page', __( 'My wallet page', 'dr-wallet' ), __( 'My Account > My wallet: balances with expiry dates, transactions, withdrawal requests.', 'dr-wallet' ) ),
+				$f( 'account_design', __( 'Designed wallet and redeem pages', 'dr-wallet' ), __( 'My wallet and Redeem a code in My Account get a card design: balance card, cashback and expiry summary, coloured transaction list, and a large code box. Off: plain tables and form. Follows the theme colours (light or dark).', 'dr-wallet' ) ),
 				$f( 'withdrawals', __( 'Withdrawals', 'dr-wallet' ), __( 'Let customers request a withdrawal (only the customers chosen in the withdrawal gate below).', 'dr-wallet' ) ),
 				$f( 'expiry', __( 'Balance expiry', 'dr-wallet' ), __( 'Expire balances that have an expiry date.', 'dr-wallet' ) ),
 				$f( 'expiry_notice', __( 'Expiry notice emails', 'dr-wallet' ), __( 'Email customers before a balance expires.', 'dr-wallet' ) ),

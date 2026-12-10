@@ -70,6 +70,8 @@ Settings > Features is one grouped panel with every on/off switch (stored in opt
 | `cashback` | off | No cashback on completed orders. |
 | `refunds` | on | Cancelled/refunded wallet payments are not returned automatically (an order note says so). |
 | `transfers` | off | Transfers refused. |
+| `wallet_page` | on | No My Account > My wallet page (on by default since this version). |
+| `account_design` | on | My wallet and Redeem a code use the plain tables and form instead of the card design. |
 | `withdrawals` | off | Withdrawal requests refused. |
 | `expiry` / `expiry_notice` | on / on | Batches do not expire / no notice emails. |
 | `topup` | off | Top-up page hidden and refused. |

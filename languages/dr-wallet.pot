@@ -2938,3 +2938,76 @@ msgstr ""
 
 msgid "The Wallets tab gets filters (status, role, balance, deposits and spent ranges, cashback, expiring balance, pending withdrawal, registration and last activity dates), sorting on every column, a page size choice, and Registered / Last activity columns."
 msgstr ""
+
+msgid "Designed wallet and redeem pages"
+msgstr ""
+
+msgid "My wallet and Redeem a code in My Account get a card design: balance card, cashback and expiry summary, coloured transaction list, and a large code box. Off: plain tables and form. Follows the theme colours (light or dark)."
+msgstr ""
+
+msgid "Redeem a code"
+msgstr ""
+
+msgid "Enter a gift card, wallet credit or discount code. Wallet credit is added to your balance at once; a discount code is kept for your next checkout."
+msgstr ""
+
+msgid "XXXX-XXXX-XXXX"
+msgstr ""
+
+msgid "Codes are not case-sensitive; spaces and dashes are fine."
+msgstr ""
+
+msgid "Refund"
+msgstr ""
+
+msgid "Added by the store"
+msgstr ""
+
+msgid "Transfer"
+msgstr ""
+
+msgid "Returned withdrawal"
+msgstr ""
+
+msgid "Welcome bonus"
+msgstr ""
+
+msgid "Review reward"
+msgstr ""
+
+msgid "Visit reward"
+msgstr ""
+
+msgid "Referral reward"
+msgstr ""
+
+msgid "Previous balance"
+msgstr ""
+
+msgid "Balance"
+msgstr ""
+
+msgid "Available balance"
+msgstr ""
+
+msgid "Top up"
+msgstr ""
+
+#. translators: %s: date and time.
+#, php-format
+msgid "Updated %s"
+msgstr ""
+
+msgid "Expiring within 30 days"
+msgstr ""
+
+msgid "No expiry"
+msgstr ""
+
+msgid "Expires today"
+msgstr ""
+
+#. translators: %d: days left.
+#, php-format
+msgid "Expires in %d days"
+msgstr ""

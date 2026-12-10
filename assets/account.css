@@ -1,0 +1,199 @@
+/*
+ * Dr Wallet - My Account wallet and redeem pages (feature `account_design`).
+ * Works on light and dark themes: surfaces and borders are mixed from the text colour (currentColor), so they follow
+ * the theme. The accent can be changed with the `dr_wallet_account_accent` filter or by setting --drw-accent in the theme.
+ * Logical properties only (RTL ready).
+ */
+.drw-ui {
+	--drw-accent: #7c3aed;
+	--drw-accent-2: #c026d3;
+	--drw-pos: #16a34a;
+	--drw-neg: #dc2626;
+	--drw-warn: #d97706;
+	--drw-radius: 16px;
+	--drw-surface: rgba(128, 128, 128, .07);
+	--drw-border: rgba(128, 128, 128, .22);
+	--drw-muted: rgba(128, 128, 128, 1);
+	display: grid;
+	gap: 18px;
+	font-variant-numeric: tabular-nums;
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+	.drw-ui {
+		--drw-surface: color-mix(in srgb, currentColor 6%, transparent);
+		--drw-border: color-mix(in srgb, currentColor 16%, transparent);
+		--drw-muted: color-mix(in srgb, currentColor 62%, transparent);
+	}
+}
+.drw-ui *, .drw-ui *::before, .drw-ui *::after { box-sizing: border-box; }
+.drw-icon { flex: none; vertical-align: middle; }
+
+/* Hero */
+.drw-hero {
+	position: relative;
+	overflow: hidden;
+	padding: 24px 26px;
+	border-radius: var(--drw-radius);
+	color: #fff;
+	background: linear-gradient(135deg, var(--drw-accent) 0%, var(--drw-accent-2) 100%);
+	box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .45);
+}
+.drw-hero::after {
+	content: "";
+	position: absolute;
+	inset-block-start: -60px;
+	inset-inline-end: -60px;
+	inline-size: 220px;
+	block-size: 220px;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, .12);
+	pointer-events: none;
+}
+.drw-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.drw-hero-label { font-size: 14px; opacity: .88; letter-spacing: .02em; }
+.drw-hero-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-size: 12px; font-weight: 600; }
+.drw-hero-amount { margin-block: 12px 6px; line-height: 1.1; }
+.drw-hero-value { font-size: clamp(32px, 6vw, 46px); font-weight: 800; letter-spacing: -.01em; }
+.drw-hero-code { font-size: 18px; font-weight: 600; opacity: .9; margin-inline-start: 4px; }
+.drw-hero-others { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 6px; }
+.drw-pill { padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .16); font-size: 13px; font-weight: 600; }
+.drw-hero-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 16px; }
+.drw-hero-foot { margin-block-start: 14px; font-size: 12px; opacity: .75; }
+
+/* Buttons */
+.drw-ui .drw-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-block-size: 42px;
+	padding: 10px 18px;
+	border-radius: 12px;
+	border: 1px solid transparent;
+	font-weight: 700;
+	font-size: 14px;
+	line-height: 1;
+	text-decoration: none;
+	cursor: pointer;
+	transition: transform .12s ease, filter .12s ease, background-color .12s ease;
+}
+.drw-ui .drw-btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.drw-ui .drw-btn:focus-visible { outline: 3px solid rgba(255, 255, 255, .7); outline-offset: 2px; }
+.drw-ui .drw-btn-light { background: #fff; color: var(--drw-accent); }
+.drw-ui .drw-btn-ghost { background: rgba(255, 255, 255, .12); color: #fff; border-color: rgba(255, 255, 255, .45); }
+.drw-ui .drw-btn-primary { background: linear-gradient(135deg, var(--drw-accent), var(--drw-accent-2)); color: #fff; }
+.drw-ui .drw-btn-primary:focus-visible { outline-color: var(--drw-accent); }
+
+/* Stats */
+.drw-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.drw-stat {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	grid-template-areas: "icon label" "icon value";
+	column-gap: 12px;
+	align-items: center;
+	padding: 14px 16px;
+	border-radius: 14px;
+	background: var(--drw-surface);
+	border: 1px solid var(--drw-border);
+}
+.drw-stat .drw-icon { grid-area: icon; inline-size: 36px; block-size: 36px; padding: 8px; border-radius: 10px; background: var(--drw-surface); color: var(--drw-accent); }
+.drw-stat-label { grid-area: label; font-size: 12px; color: var(--drw-muted); }
+.drw-stat strong { grid-area: value; font-size: 17px; }
+.drw-stat.is-warn .drw-icon { color: var(--drw-warn); }
+
+/* Cards and lists */
+.drw-card { padding: 18px 20px; border-radius: var(--drw-radius); background: var(--drw-surface); border: 1px solid var(--drw-border); }
+.drw-ui .drw-card-title, .drw-card h3 { margin: 0 0 12px; font-size: 16px; font-weight: 700; }
+.drw-ui .drw-list { list-style: none; margin: 0; padding: 0; }
+.drw-row { display: flex; align-items: center; gap: 12px; padding-block: 12px; border-block-end: 1px solid var(--drw-border); }
+.drw-row:last-child { border-block-end: 0; }
+.drw-row-main { display: flex; flex-direction: column; gap: 3px; min-inline-size: 0; flex: 1; }
+.drw-row-title { font-weight: 600; overflow-wrap: anywhere; }
+.drw-row-sub { font-size: 12px; color: var(--drw-muted); }
+.drw-amount { font-weight: 700; white-space: nowrap; }
+.drw-tx .is-in .drw-amount { color: var(--drw-pos); }
+.drw-tx .is-out .drw-amount { color: var(--drw-neg); }
+.drw-tx-icon { display: inline-grid; place-items: center; flex: none; inline-size: 34px; block-size: 34px; border-radius: 50%; font-weight: 800; background: var(--drw-surface); }
+.drw-tx .is-in .drw-tx-icon { color: var(--drw-pos); background: rgba(22, 163, 74, .14); }
+.drw-tx .is-out .drw-tx-icon { color: var(--drw-neg); background: rgba(220, 38, 38, .14); }
+.drw-badge { align-self: flex-start; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--drw-surface); border: 1px solid var(--drw-border); }
+.drw-badge.is-warn, .drw-badge.is-pending { color: var(--drw-warn); border-color: rgba(217, 119, 6, .4); background: rgba(217, 119, 6, .1); }
+.drw-badge.is-danger, .drw-badge.is-rejected { color: var(--drw-neg); border-color: rgba(220, 38, 38, .4); background: rgba(220, 38, 38, .1); }
+.drw-badge.is-approved { color: var(--drw-pos); border-color: rgba(22, 163, 74, .4); background: rgba(22, 163, 74, .1); }
+.drw-empty { margin: 0; color: var(--drw-muted); }
+
+/* Withdrawal form layout */
+.drw-card .dr-wallet-withdraw p { margin-block: 0 12px; }
+.drw-card .dr-wallet-withdraw label { display: inline-flex; flex-direction: column; gap: 4px; margin-inline-end: 12px; font-weight: 600; }
+.drw-card .dr-wallet-withdraw .description { font-size: 12px; color: var(--drw-muted); }
+
+/* Redeem */
+.drw-redeem { max-inline-size: 640px; }
+.drw-redeem-card { padding: 26px; border-radius: var(--drw-radius); background: var(--drw-surface); border: 1px solid var(--drw-border); }
+.drw-redeem-head { display: flex; gap: 16px; align-items: flex-start; margin-block-end: 20px; }
+.drw-redeem-badge { display: inline-grid; place-items: center; flex: none; inline-size: 56px; block-size: 56px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, var(--drw-accent), var(--drw-accent-2)); box-shadow: 0 10px 24px -10px var(--drw-accent); }
+.drw-redeem-badge .drw-icon { inline-size: 28px; block-size: 28px; }
+.drw-ui .drw-redeem-title { margin: 0 0 6px; font-size: 22px; font-weight: 800; }
+.drw-redeem-sub { margin: 0; color: var(--drw-muted); font-size: 14px; line-height: 1.6; }
+.drw-redeem-form { display: flex; flex-wrap: wrap; gap: 10px; }
+.drw-ui .drw-code-input {
+	flex: 1 1 260px;
+	min-block-size: 52px;
+	padding: 12px 16px;
+	border-radius: 12px;
+	border: 2px solid var(--drw-border);
+	background: transparent;
+	color: inherit;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 20px;
+	letter-spacing: .14em;
+	text-transform: uppercase;
+	text-align: center;
+}
+.drw-ui .drw-code-input:focus { outline: none; border-color: var(--drw-accent); box-shadow: 0 0 0 4px rgba(124, 58, 237, .2); }
+.drw-redeem-form .drw-btn { min-block-size: 52px; padding-inline: 26px; font-size: 15px; }
+.drw-redeem-note { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; font-weight: 600; color: var(--drw-pos); background: rgba(22, 163, 74, .1); }
+.drw-redeem-tip { margin: 14px 0 0; font-size: 12px; color: var(--drw-muted); }
+
+/* Amounts always read left to right (also on Arabic pages): "+85.50 EGP". */
+.drw-amount, .drw-hero-amount, .drw-pill, .drw-stat strong, .drw-num { direction: ltr; unicode-bidi: isolate; }
+[dir="rtl"] .drw-row-title.drw-num { text-align: end; }
+
+/* Text only for screen readers (when the theme does not define it). */
+.drw-ui .screen-reader-text { position: absolute !important; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(1px, 1px, 1px, 1px); clip-path: inset(50%); white-space: nowrap; }
+
+/* Notes and the withdrawal form inside a card */
+.drw-card > .description { margin: 0 0 12px; font-size: 13px; color: var(--drw-muted); }
+.drw-card .dr-wallet-withdraw select, .drw-card .dr-wallet-withdraw input[type="text"] {
+	min-block-size: 42px;
+	min-inline-size: 140px;
+	padding: 8px 12px;
+	border-radius: 10px;
+	border: 1px solid var(--drw-border);
+	background: transparent;
+	color: inherit;
+	font: inherit;
+}
+.drw-card .dr-wallet-withdraw select option { color: #111; }
+.drw-card .dr-wallet-withdraw input[type="text"]:focus, .drw-card .dr-wallet-withdraw select:focus { outline: none; border-color: var(--drw-accent); }
+.drw-card .dr-wallet-withdraw .button {
+	min-block-size: 42px;
+	padding: 10px 20px;
+	border: 0;
+	border-radius: 12px;
+	color: #fff;
+	font-weight: 700;
+	background: linear-gradient(135deg, var(--drw-accent), var(--drw-accent-2));
+	cursor: pointer;
+}
+
+@media (max-width: 600px) {
+	.drw-hero { padding: 20px; }
+	.drw-hero-actions .drw-btn, .drw-redeem-form .drw-btn { flex: 1 1 100%; }
+	.drw-row { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.drw-ui .drw-btn { transition: none; }
+	.drw-ui .drw-btn:hover { transform: none; }
+}

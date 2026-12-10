@@ -2913,3 +2913,76 @@ msgstr "شاشة المحافظ: الفلاتر والترتيب"
 
 msgid "The Wallets tab gets filters (status, role, balance, deposits and spent ranges, cashback, expiring balance, pending withdrawal, registration and last activity dates), sorting on every column, a page size choice, and Registered / Last activity columns."
 msgstr "تحصل شاشة المحافظ على فلاتر (الحالة، الدور، نطاقات الرصيد والإيداعات والمصروف، الكاش باك، الرصيد الذي ينتهي قريبًا، طلب سحب معلّق، تاريخ التسجيل وآخر نشاط)، وترتيب لكل عمود، واختيار عدد الصفوف في الصفحة، وعمودي تاريخ التسجيل وآخر نشاط."
+
+msgid "Designed wallet and redeem pages"
+msgstr "تصميم صفحتي المحفظة وشحن الأكواد"
+
+msgid "My wallet and Redeem a code in My Account get a card design: balance card, cashback and expiry summary, coloured transaction list, and a large code box. Off: plain tables and form. Follows the theme colours (light or dark)."
+msgstr "صفحتا «محفظتي» و«شحن كود» في حساب العميل تأخذان تصميم البطاقات: بطاقة الرصيد، وملخص الكاش باك والانتهاء، وقائمة معاملات ملوّنة، وخانة كبيرة للكود. عند الإيقاف: جداول ونموذج عاديان. يتبع ألوان القالب (فاتح أو داكن)."
+
+msgid "Redeem a code"
+msgstr "شحن كود"
+
+msgid "Enter a gift card, wallet credit or discount code. Wallet credit is added to your balance at once; a discount code is kept for your next checkout."
+msgstr "أدخل كود بطاقة هدية أو رصيد محفظة أو خصم. رصيد المحفظة يُضاف إلى رصيدك فورًا، وكود الخصم يُحفظ لطلبك القادم."
+
+msgid "XXXX-XXXX-XXXX"
+msgstr "XXXX-XXXX-XXXX"
+
+msgid "Codes are not case-sensitive; spaces and dashes are fine."
+msgstr "لا يهم حجم الحروف في الكود، والمسافات والشرطات مقبولة."
+
+msgid "Refund"
+msgstr "استرجاع"
+
+msgid "Added by the store"
+msgstr "أضافه المتجر"
+
+msgid "Transfer"
+msgstr "تحويل"
+
+msgid "Returned withdrawal"
+msgstr "سحب مُعاد"
+
+msgid "Welcome bonus"
+msgstr "مكافأة ترحيب"
+
+msgid "Review reward"
+msgstr "مكافأة مراجعة"
+
+msgid "Visit reward"
+msgstr "مكافأة زيارة"
+
+msgid "Referral reward"
+msgstr "مكافأة دعوة"
+
+msgid "Previous balance"
+msgstr "رصيد سابق"
+
+msgid "Balance"
+msgstr "رصيد"
+
+msgid "Available balance"
+msgstr "الرصيد المتاح"
+
+msgid "Top up"
+msgstr "شحن الرصيد"
+
+#. translators: %s: date and time.
+#, php-format
+msgid "Updated %s"
+msgstr "آخر تحديث %s"
+
+msgid "Expiring within 30 days"
+msgstr "ينتهي خلال 30 يومًا"
+
+msgid "No expiry"
+msgstr "بدون انتهاء"
+
+msgid "Expires today"
+msgstr "ينتهي اليوم"
+
+#. translators: %d: days left.
+#, php-format
+msgid "Expires in %d days"
+msgstr "ينتهي خلال %d يوم"

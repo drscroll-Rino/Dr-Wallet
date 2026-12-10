@@ -150,6 +150,10 @@ class Redeem {
 			echo '<p>' . esc_html__( 'Codes are not available right now.', 'dr-wallet' ) . '</p>';
 			return;
 		}
+		if ( \DrWallet\Features::enabled( 'account_design' ) ) {
+			$this->render_redeem_modern();
+			return;
+		}
 		echo '<form method="post" class="dr-wallet-redeem-form">';
 		wp_nonce_field( self::ACTION, self::NONCE );
 		echo '<input type="hidden" name="dr_wallet_redeem_action" value="1" />';
@@ -159,6 +163,26 @@ class Redeem {
 		if ( function_exists( 'WC' ) && WC()->session && WC()->session->get( self::SESSION_CODE ) ) {
 			echo '<p>' . esc_html__( 'A discount code is saved for your next checkout.', 'dr-wallet' ) . '</p>';
 		}
+	}
+
+	/** Designed redeem page (feature `account_design`): same form fields and handler as the plain one. */
+	private function render_redeem_modern(): void {
+		$icon = \DrWallet\AccountWallet::icon( 'ticket' );
+		echo '<div class="drw-ui drw-redeem"><section class="drw-redeem-card">';
+		echo '<div class="drw-redeem-head"><span class="drw-redeem-badge">' . $icon . '</span><div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
+		echo '<h2 class="drw-redeem-title">' . esc_html__( 'Redeem a code', 'dr-wallet' ) . '</h2>';
+		echo '<p class="drw-redeem-sub">' . esc_html__( 'Enter a gift card, wallet credit or discount code. Wallet credit is added to your balance at once; a discount code is kept for your next checkout.', 'dr-wallet' ) . '</p></div></div>';
+		echo '<form method="post" class="dr-wallet-redeem-form drw-redeem-form">';
+		wp_nonce_field( self::ACTION, self::NONCE );
+		echo '<input type="hidden" name="dr_wallet_redeem_action" value="1" />';
+		echo '<label class="screen-reader-text" for="dr_wallet_code">' . esc_html__( 'Code', 'dr-wallet' ) . '</label>';
+		echo '<input type="text" name="code" id="dr_wallet_code" class="drw-code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" required placeholder="' . esc_attr__( 'XXXX-XXXX-XXXX', 'dr-wallet' ) . '" />';
+		echo '<button type="submit" class="drw-btn drw-btn-primary">' . esc_html__( 'Redeem', 'dr-wallet' ) . '</button></form>';
+		if ( function_exists( 'WC' ) && WC()->session && WC()->session->get( self::SESSION_CODE ) ) {
+			echo '<p class="drw-redeem-note">' . esc_html__( 'A discount code is saved for your next checkout.', 'dr-wallet' ) . '</p>';
+		}
+		echo '<p class="drw-redeem-tip">' . esc_html__( 'Codes are not case-sensitive; spaces and dashes are fine.', 'dr-wallet' ) . '</p>';
+		echo '</section></div>';
 	}
 
 	public function handle_redeem(): void {
