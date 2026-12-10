@@ -129,7 +129,17 @@
 		}
 	}
 
+	// "Expires at" date box: shown only while the date choice is ticked.
+	function expiry(wrap) {
+		var date = wrap.querySelector('[data-drw-expiry-date]'), on = wrap.querySelector('input[type="radio"][value="date"]');
+		if (date) { date.classList.toggle('drw-hidden', !(on && on.checked)); }
+	}
+
 	function init() {
+		[].forEach.call(document.querySelectorAll('[data-drw-expiry]'), function (wrap) {
+			expiry(wrap);
+			wrap.addEventListener('change', function () { expiry(wrap); });
+		});
 		[].forEach.call(document.querySelectorAll('[data-drw-picker]'), panes);
 		repeatButtons(document);
 		document.addEventListener('click', function (e) {

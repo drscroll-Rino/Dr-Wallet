@@ -73,7 +73,8 @@ final class ProductPicker {
 	 * @param int[] $ids Selected ids.
 	 */
 	public static function productsSelect( string $name, array $ids, bool $multiple, string $extra = '' ): string {
-		$out = '<select class="wc-product-search" ' . ( $multiple ? 'multiple="multiple" name="' . esc_attr( $name ) . '[]"' : 'name="' . esc_attr( $name ) . '" data-allow_clear="true"' )
+		// Multiple: the list stays open after a pick (data-close-on-select), so several products are ticked in one search.
+		$out = '<select class="wc-product-search" ' . ( $multiple ? 'multiple="multiple" data-close-on-select="false" name="' . esc_attr( $name ) . '[]"' : 'name="' . esc_attr( $name ) . '" data-allow_clear="true"' )
 			. ' data-placeholder="' . esc_attr__( 'Search products or variations…', 'dr-wallet' ) . '" data-action="woocommerce_json_search_products_and_variations"' . $extra . '>';
 		if ( ! $multiple ) {
 			$out .= '<option value=""></option>';

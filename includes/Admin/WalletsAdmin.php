@@ -150,7 +150,8 @@ class WalletsAdmin {
 		$base   = array( 'page' => self::SLUG, 'tab' => 'wallets' );
 		$keep   = WalletFilters::args( $f );
 		$url    = static function ( array $extra ) use ( $base, $keep ): string {
-			return add_query_arg( array_merge( $base, $keep, $extra ), admin_url( 'admin.php' ) );
+			// add_query_arg() does not encode values: a search "#12", "a&b" or "x+y@z" would break the link.
+			return add_query_arg( array_map( 'rawurlencode', array_merge( $base, $keep, $extra ) ), admin_url( 'admin.php' ) );
 		};
 		$th     = static function ( string $label, string $key ) use ( $f, $url ): string {
 			$asc  = $key . '_asc';
@@ -237,7 +238,7 @@ class WalletsAdmin {
 			$r    = WalletRows::format( $raw, $codes );
 			$cust = add_query_arg( array( 'page' => self::SLUG, 'tab' => 'customers', 'user_q' => (string) $r['id'] ), admin_url( 'admin.php' ) );
 			$reg  = ! empty( $raw['user_registered'] ) ? get_date_from_gmt( (string) $raw['user_registered'], 'Y-m-d' ) : '';
-			$act  = ! empty( $raw['last_at'] ) ? substr( (string) $raw['last_at'], 0, 16 ) : '';
+			$act  = ! empty( $raw['last_at'] ) ? get_date_from_gmt( (string) $raw['last_at'], 'Y-m-d H:i' ) : ''; // UTC in the query, local on screen.
 			echo '<tr><td><a href="' . esc_url( $cust ) . '">' . esc_html( $r['username'] ) . '</a> <small>#' . (int) $r['id'] . '</small></td><td>' . esc_html( $r['email'] ) . '</td>';
 			foreach ( $codes as $code ) {
 				echo '<td>' . esc_html( ( isset( $r['balances'][ $code ] ) ? $r['balances'][ $code ] : '0.00' ) . ' ' . $code ) . '</td>';

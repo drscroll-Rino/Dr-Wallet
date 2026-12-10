@@ -201,7 +201,8 @@ final class WalletFilters {
 		// Last activity: newest history row or batch.
 		$aSrc = 'SELECT user_id, created_at AS at FROM ' . $ctx['batches'];
 		if ( '' !== $ctx['tx'] && in_array( 'date', $ctx['tx_cols'], true ) ) {
-			$aSrc .= ' UNION ALL SELECT user_id, date AS at FROM ' . $ctx['tx'] . ' WHERE 1=1' . $ctx['tx_where'];
+			// `date` is a TIMESTAMP read in the session time zone; batches hold UTC text. Bring both to UTC.
+			$aSrc .= " UNION ALL SELECT user_id, COALESCE(CONVERT_TZ(date, @@session.time_zone, '+00:00'), date) AS at FROM " . $ctx['tx'] . ' WHERE 1=1' . $ctx['tx_where'];
 		}
 		$aJoin = ' LEFT JOIN (SELECT user_id, MAX(at) AS last_at FROM (' . $aSrc . ') x GROUP BY user_id) a ON a.user_id = u.ID';
 

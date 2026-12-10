@@ -41,7 +41,9 @@ class Admin {
 
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'menu' ) );
-		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
+		// Priority 20: WooCommerce registers wc-enhanced-select (product / category search boxes) on admin_enqueue_scripts
+		// at priority 10, from a hook added on `init`, i.e. after ours; at the same priority ours ran first and found nothing.
+		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ), 20 );
 		foreach ( array( 'adjust', 'settings', 'withdraw', 'migrate', 'reconcile', 'settings_export', 'settings_import' ) as $a ) {
 			add_action( 'admin_post_dr_wallet_' . $a, array( $this, 'handle_' . $a ) );
 		}
@@ -658,9 +660,11 @@ class Admin {
 		echo '<div class="drw-row"><label for="drw-reason">' . esc_html__( 'Reason (required)', 'dr-wallet' ) . '</label><textarea id="drw-reason" name="reason" rows="2" required>' . esc_textarea( $v( 'reason' ) ) . '</textarea>' . $e( 'reason' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 
 		echo '<div class="drw-row"><label>' . esc_html__( 'Expiry (when adding)', 'dr-wallet' ) . '</label>';
-		echo '<label><input type="radio" name="expiry_mode" value="open"' . checked( $v( 'expiry_mode', 'open' ), 'open', false ) . ' /> ' . esc_html__( 'Open (never expires)', 'dr-wallet' ) . '</label> ';
-		echo '<label><input type="radio" name="expiry_mode" value="date"' . checked( $v( 'expiry_mode' ), 'date', false ) . ' /> ' . esc_html__( 'Expires at', 'dr-wallet' ) . '</label> ';
-		echo '<input type="datetime-local" name="expires_at" value="' . esc_attr( $v( 'expires_at' ) ) . '" />' . $e( 'expiry_mode' ) . $e( 'expires_at' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		// The date box sits right after "Expires at" and shows only while that choice is ticked (picker.js; without JS it stays visible).
+		echo '<span class="drw-expiry" data-drw-expiry>';
+		echo '<label><input type="radio" name="expiry_mode" value="open"' . checked( $v( 'expiry_mode', 'open' ), 'open', false ) . ' /> ' . esc_html__( 'Open (never expires)', 'dr-wallet' ) . '</label>';
+		echo '<label><input type="radio" name="expiry_mode" value="date"' . checked( $v( 'expiry_mode' ), 'date', false ) . ' /> ' . esc_html__( 'Expires at', 'dr-wallet' ) . '</label>';
+		echo '<input type="datetime-local" name="expires_at" value="' . esc_attr( $v( 'expires_at' ) ) . '" data-drw-expiry-date /></span>' . $e( 'expiry_mode' ) . $e( 'expires_at' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 
 		$state  = PickerInput::state( $old, 'scope' );
 		$target = $v( 'scope_target' );

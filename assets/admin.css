@@ -91,3 +91,5 @@
 .drw-filters .drw-inline { gap: 12px; }
 .drw-filter { display: inline-flex; align-items: center; gap: 4px; }
 .drw-filter > span { font-weight: 600; }
+.drw-expiry { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.drw-expiry input[type="datetime-local"] { max-width: 240px; }
