@@ -3011,3 +3011,15 @@ msgstr ""
 #, php-format
 msgid "Expires in %d days"
 msgstr ""
+
+msgid "Your new code"
+msgstr ""
+
+msgid "New code"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Copied"
+msgstr ""

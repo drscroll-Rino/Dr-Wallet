@@ -93,3 +93,10 @@
 .drw-filter > span { font-weight: 600; }
 .drw-expiry { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .drw-expiry input[type="datetime-local"] { max-width: 240px; }
+.drw-newcode { border-inline-start: 4px solid #00a32a; }
+.drw-newcode .drw-newcode-title { margin: 0 0 12px; font-size: 16px; }
+.drw-newcode-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin-block-end: 10px; }
+.drw-newcode-value { flex: 1 1 360px; max-inline-size: 640px; min-block-size: 46px; padding: 8px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 20px; letter-spacing: .08em; text-align: center; direction: ltr; background: #f6f7f7; border: 1px dashed #8c8f94; border-radius: 8px; }
+.drw-newcode .drw-copy { min-block-size: 46px; padding-inline: 22px; font-size: 14px; }
+.drw-newcode .drw-copy.is-copied { background: #00a32a; border-color: #00a32a; }
+.drw-newcode-warn { margin: 0; color: #996800; font-weight: 600; }

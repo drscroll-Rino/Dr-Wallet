@@ -417,19 +417,21 @@ class CodesAdmin {
 		foreach ( self::$errors as $e ) {
 			printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( $e ) );
 		}
-		if ( ! empty( self::$created ) ) {
-			echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'Copy the code now. It is shown only this once and cannot be recovered; only a hash is stored.', 'dr-wallet' ) . '</strong></p>';
-			foreach ( self::$created as $c ) {
-				echo '<p><input type="text" readonly size="48" class="drw-code" value="' . esc_attr( $c ) . '" onfocus="this.select()" /></p>';
-			}
-			echo '</div>';
-		}
 		if ( ! FeatureGate::codesAllowed( Features::all() ) ) {
 			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Codes are switched OFF (Settings > Features). Customers cannot redeem or apply codes and new codes cannot be created. Existing codes are kept; you can still review and disable them.', 'dr-wallet' ) . '</p></div>';
 		}
 		$view = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : 'list'; // phpcs:ignore WordPress.Security.NonceVerification
 		$id   = isset( $_GET['code'] ) ? absint( $_GET['code'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
 		echo '<p class="drw-subnav"><a href="' . esc_url( $this->url() ) . '" class="' . esc_attr( 'list' === $view && ! $id ? 'is-active' : '' ) . '">' . esc_html__( 'All codes', 'dr-wallet' ) . '</a><a href="' . esc_url( $this->url( array( 'view' => 'new' ) ) ) . '" class="' . esc_attr( 'new' === $view ? 'is-active' : '' ) . '">' . esc_html__( 'Create codes', 'dr-wallet' ) . '</a></p>';
+		if ( ! empty( self::$created ) ) {
+			// A card, not a WordPress `.notice` (those are moved to the top of the screen by WordPress' own script).
+			echo '<div class="drw-card drw-newcode" role="status"><h2 class="drw-newcode-title">' . esc_html__( 'Your new code', 'dr-wallet' ) . '</h2>';
+			foreach ( self::$created as $c ) {
+				echo '<div class="drw-newcode-row"><input type="text" readonly class="drw-newcode-value" value="' . esc_attr( $c ) . '" onfocus="this.select()" aria-label="' . esc_attr__( 'New code', 'dr-wallet' ) . '" />'
+					. '<button type="button" class="button button-primary drw-copy" data-drw-copy="' . esc_attr( $c ) . '" data-drw-copied="' . esc_attr__( 'Copied', 'dr-wallet' ) . '">' . esc_html__( 'Copy', 'dr-wallet' ) . '</button></div>';
+			}
+			echo '<p class="drw-newcode-warn">' . esc_html__( 'Copy the code now. It is shown only this once and cannot be recovered; only a hash is stored.', 'dr-wallet' ) . '</p></div>';
+		}
 		if ( $id > 0 ) {
 			$this->detail( $id );
 		} elseif ( 'new' === $view || ! empty( self::$errors ) ) {

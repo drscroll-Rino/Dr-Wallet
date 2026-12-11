@@ -135,7 +135,31 @@
 		if (date) { date.classList.toggle('drw-hidden', !(on && on.checked)); }
 	}
 
+	// "Copy" next to a new code: clipboard API, or select + execCommand on older browsers / plain http.
+	function copy(btn) {
+		var text = btn.getAttribute('data-drw-copy') || '', done = function () {
+			var label = btn.getAttribute('data-drw-label') || btn.textContent;
+			btn.setAttribute('data-drw-label', label);
+			btn.textContent = btn.getAttribute('data-drw-copied') || label;
+			btn.classList.add('is-copied');
+			setTimeout(function () { btn.textContent = label; btn.classList.remove('is-copied'); }, 2000);
+		}, fallback = function () {
+			var input = btn.parentNode ? btn.parentNode.querySelector('input') : null;
+			if (input) { input.focus(); input.select(); }
+			try { if (document.execCommand('copy')) { done(); } } catch (e) { /* The code stays selected for Ctrl+C. */ }
+		};
+		if (navigator.clipboard && window.isSecureContext) {
+			navigator.clipboard.writeText(text).then(done, fallback);
+		} else {
+			fallback();
+		}
+	}
+
 	function init() {
+		document.addEventListener('click', function (e) {
+			var btn = e.target && e.target.closest ? e.target.closest('[data-drw-copy]') : null;
+			if (btn) { e.preventDefault(); copy(btn); }
+		});
 		[].forEach.call(document.querySelectorAll('[data-drw-expiry]'), function (wrap) {
 			expiry(wrap);
 			wrap.addEventListener('change', function () { expiry(wrap); });

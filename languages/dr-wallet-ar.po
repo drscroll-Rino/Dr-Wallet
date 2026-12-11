@@ -2986,3 +2986,15 @@ msgstr "ينتهي اليوم"
 #, php-format
 msgid "Expires in %d days"
 msgstr "ينتهي خلال %d يوم"
+
+msgid "Your new code"
+msgstr "الكود الجديد"
+
+msgid "New code"
+msgstr "كود جديد"
+
+msgid "Copy"
+msgstr "نسخ"
+
+msgid "Copied"
+msgstr "تم النسخ"
