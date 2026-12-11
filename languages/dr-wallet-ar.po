@@ -2998,3 +2998,6 @@ msgstr "نسخ"
 
 msgid "Copied"
 msgstr "تم النسخ"
+
+msgid "Code Voucher (DR Wallet)"
+msgstr "قسيمة كود (DR Wallet)"

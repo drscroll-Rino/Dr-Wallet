@@ -33,6 +33,8 @@ class Redeem {
 	const META_RELEASED  = '_dr_wallet_code_released';
 	const META_GIFT      = '_dr_wallet_gift_code';
 	const META_GIFT_DONE = '_dr_wallet_gift_done';
+	/** Payment method id written on an order paid by a gift card code (no real gateway; shown by its title). */
+	const VOUCHER_METHOD = 'dr_wallet_code_voucher';
 
 	/** Reasons that make a remembered code useless for good (the session forgets it). */
 	const PERMANENT = array( 'status', 'expired', 'used_up', 'locked', 'user_limit', 'type' );
@@ -67,6 +69,8 @@ class Redeem {
 		add_filter( 'woocommerce_cancel_unpaid_order', array( $this, 'keep_gift_orders' ), 10, 2 );
 		add_action( 'woocommerce_payment_complete', array( $this, 'forget_paid_code' ), 10, 1 );
 		add_action( 'woocommerce_thankyou', array( $this, 'forget_paid_code' ), 10, 1 );
+		// Gift card orders made before the payment method was written show it too (display only, nothing is saved).
+		add_filter( 'woocommerce_order_get_payment_method_title', array( $this, 'voucher_method_title' ), 10, 2 );
 		// A gift order leaves `pending` only through handle_redeem() (which consumes the code), never via a payment path.
 		add_filter( 'woocommerce_valid_order_statuses_for_payment', array( $this, 'block_gift_payment' ), 99, 2 );
 		add_filter( 'woocommerce_valid_order_statuses_for_payment_complete', array( $this, 'block_gift_payment' ), 99, 2 );
@@ -534,6 +538,8 @@ class Redeem {
 			$order->set_billing_last_name( (string) get_user_meta( $uid, 'billing_last_name', true ) );
 			$order->set_billing_phone( (string) get_user_meta( $uid, 'billing_phone', true ) );
 			$order->update_meta_data( self::META_GIFT, (int) $code['id'] );
+			$order->set_payment_method( self::VOUCHER_METHOD );
+			$order->set_payment_method_title( self::voucherTitle() );
 			$order->calculate_totals( false );
 			$total = Money::fromNumeric( (string) $order->get_total() );
 			if ( $total->isPositive() ) {
@@ -551,6 +557,25 @@ class Redeem {
 			throw $e;
 		}
 		return (int) $order->get_id();
+	}
+
+	/** Payment method shown on gift card orders. */
+	public static function voucherTitle(): string {
+		return __( 'Code Voucher (DR Wallet)', 'dr-wallet' );
+	}
+
+	/**
+	 * `woocommerce_order_get_payment_method_title`: an order this plugin made for a gift card code, with no title stored
+	 * (made before the title was written), reads as "Code Voucher (DR Wallet)".
+	 *
+	 * @param mixed     $title Stored title.
+	 * @param \WC_Order $order Order.
+	 */
+	public function voucher_method_title( $title, $order ) {
+		if ( '' !== trim( (string) $title ) || ! $order instanceof \WC_Order || 'dr-wallet-gift' !== $order->get_created_via() || ! $order->get_meta( self::META_GIFT ) ) {
+			return $title;
+		}
+		return self::voucherTitle();
 	}
 
 	/**
