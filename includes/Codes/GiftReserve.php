@@ -19,7 +19,7 @@ use DrWallet\Money;
 
 final class GiftReserve {
 
-	const META_FROM  = '_dr_wallet_gift_from_order'; // On the reserved order: the buyer's (paid) order id.
+	const META_FROM  = '_dr_wallet_gift_reserved_from'; // On the reserved order: the buyer's (paid) order id.
 	const META_BUYER = '_dr_wallet_gift_buyer';      // On the reserved order: the buyer's user id.
 	const ORDER_MAP  = '_dr_wallet_gift_reserved';   // On the buyer's order: code id => reserved order id.
 	const OPTION     = 'dr_wallet_gift_reserved_';   // + code id => reserved order id (lookup at redemption).

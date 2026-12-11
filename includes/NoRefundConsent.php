@@ -82,6 +82,10 @@ final class NoRefundConsent {
 		add_action( 'woocommerce_before_pay_action', array( $this, 'validate_pay' ), 10, 1 );
 		// Admin order screen.
 		add_action( 'woocommerce_admin_order_data_after_order_details', array( $this, 'admin_order_line' ), 20, 1 );
+		// No return from the customer side: the My Account "Cancel" action (and its handler) is not offered for gift or
+		// code orders; a refund is only ever made by hand by the shop (WC 9.4.0: wc_get_account_orders_actions(),
+		// WC_Form_Handler::cancel_order()).
+		add_filter( 'woocommerce_valid_order_statuses_for_cancel', array( $this, 'no_customer_cancel' ), 20, 2 );
 	}
 
 	/* ---------------- product option ---------------- */
@@ -134,6 +138,20 @@ final class NoRefundConsent {
 			}
 		}
 		return $lines;
+	}
+
+	/**
+	 * @param string[]       $statuses Statuses the customer may cancel from.
+	 * @param \WC_Order|null $order    Order.
+	 */
+	public function no_customer_cancel( $statuses, $order = null ) {
+		if ( ! self::enabled() || ! $order instanceof \WC_Order ) {
+			return $statuses;
+		}
+		if ( self::needed( self::orderLines( $order ) ) || $order->get_meta( Codes\Redeem::META_GIFT ) || $order->get_meta( Codes\BuyAsGift::RECIPIENT_META ) ) {
+			return array();
+		}
+		return $statuses;
 	}
 
 	/** @param \WC_Order $order @return array[] The order as signature() / needed() lines. */
