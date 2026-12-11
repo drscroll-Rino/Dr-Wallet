@@ -2800,10 +2800,10 @@ msgstr ""
 msgid "A gift in your cart must be added again: remove it, then send it to an email address and confirm the warning."
 msgstr ""
 
-msgid "I understand that once I pay, the code or gift cannot be refunded and its value cannot be returned."
+msgid "I understand that once I place the order and receive the code, the code or gift cannot be refunded or exchanged in any way."
 msgstr ""
 
-msgid "Please accept the notice: once paid, the code or gift cannot be refunded and its value cannot be returned."
+msgid "Please accept the notice: once the order is placed and the code is received, the code or gift cannot be refunded or exchanged in any way."
 msgstr ""
 
 msgid "Code product: no refund once paid"
@@ -3025,4 +3025,7 @@ msgid "Copied"
 msgstr ""
 
 msgid "Code Voucher (DR Wallet)"
+msgstr ""
+
+msgid "Once you place the order and receive the code, the gift cannot be refunded or exchanged in any way."
 msgstr ""

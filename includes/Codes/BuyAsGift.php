@@ -297,6 +297,10 @@ final class BuyAsGift {
 		} else {
 			echo '<p><label>' . esc_html__( 'Their email, or the phone number on their account', 'dr-wallet' ) . ' <input type="text" name="dr_wallet_gift_to" autocomplete="off" /></label></p>';
 		}
+		if ( Features::enabled( 'no_refund_consent' ) ) {
+			// Said before the cart and again at checkout (where the customer must tick it before paying).
+			echo '<p class="dr-wallet-gift-warning dr-wallet-gift-final"><strong>' . esc_html__( 'Important:', 'dr-wallet' ) . '</strong> ' . esc_html__( 'Once you place the order and receive the code, the gift cannot be refunded or exchanged in any way.', 'dr-wallet' ) . '</p>';
+		}
 		echo '<p><button type="submit" class="button">' . esc_html__( 'Add gift to cart', 'dr-wallet' ) . '</button></p></form></div>';
 	}
 

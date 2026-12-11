@@ -56,11 +56,11 @@ final class NoRefundConsent {
 	}
 
 	public static function label(): string {
-		return __( 'I understand that once I pay, the code or gift cannot be refunded and its value cannot be returned.', 'dr-wallet' );
+		return __( 'I understand that once I place the order and receive the code, the code or gift cannot be refunded or exchanged in any way.', 'dr-wallet' );
 	}
 
 	public static function refusal(): string {
-		return __( 'Please accept the notice: once paid, the code or gift cannot be refunded and its value cannot be returned.', 'dr-wallet' );
+		return __( 'Please accept the notice: once the order is placed and the code is received, the code or gift cannot be refunded or exchanged in any way.', 'dr-wallet' );
 	}
 
 	public function register(): void {

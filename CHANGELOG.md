@@ -2,6 +2,7 @@
 
 ## Unreleased - Feature switches
 
+- No-refund consent: new wording "once I place the order and receive the code, the code or gift cannot be refunded or exchanged in any way" (checkout, classic and block); with the switch on, the Buy-as-a-gift box on the product page shows the same warning before the gift is added to the cart. Site language (translated).
 - Gift card code orders now carry the payment method "Code Voucher (DR Wallet)" (id `dr_wallet_code_voucher`); older ones show the same title through `woocommerce_order_get_payment_method_title` (display only). The one-time new code is shown in a card under the Codes sub-tabs with a Copy button.
 - **My wallet is on by default** (`wallet_page` default changed to on, owner's choice): customers see My Account > My wallet without a switch to turn on. A shop that turned it off keeps it off.
 - **Designed My wallet and Redeem a code pages** (feature `account_design`, on by default, owner's choice; off = the plain tables and form). Balance card with the shop-currency balance, other currencies, Top up / Redeem buttons; cashback, expiring-within-30-days and pending-withdrawal tiles; balance by expiry with source and expiry badges; coloured transaction list; withdrawal form and requests as cards; a large code box on the redeem page. Follows the theme's text colour (light or dark), right-to-left ready, phone friendly; accent via the `dr_wallet_account_accent` filter or `--drw-accent`. `assets/account.css`, loaded on My Account only.

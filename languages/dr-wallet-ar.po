@@ -2775,11 +2775,11 @@ msgstr "لم نتمكن من استخدام هذا البريد الإلكترو
 msgid "A gift in your cart must be added again: remove it, then send it to an email address and confirm the warning."
 msgstr "يجب إضافة هدية في سلتك من جديد: احذفها، ثم أرسلها إلى بريد إلكتروني وأكد التحذير."
 
-msgid "I understand that once I pay, the code or gift cannot be refunded and its value cannot be returned."
-msgstr "أفهم أنه بمجرد الدفع لا يمكن استرجاع الكود أو الهدية ولا استرداد قيمتها."
+msgid "I understand that once I place the order and receive the code, the code or gift cannot be refunded or exchanged in any way."
+msgstr "أُقرّ بأنه بمجرد إتمام الطلب واستلام الكود، لا يمكن استرجاع الكود أو الهدية أو استبدالهما نهائيًا."
 
-msgid "Please accept the notice: once paid, the code or gift cannot be refunded and its value cannot be returned."
-msgstr "برجاء الموافقة على التنبيه: بمجرد الدفع لا يمكن استرجاع الكود أو الهدية ولا استرداد قيمتها."
+msgid "Please accept the notice: once the order is placed and the code is received, the code or gift cannot be refunded or exchanged in any way."
+msgstr "برجاء الموافقة على التنبيه: بمجرد إتمام الطلب واستلام الكود، لا يمكن استرجاع الكود أو الهدية أو استبدالهما نهائيًا."
 
 msgid "Code product: no refund once paid"
 msgstr "منتج كود: لا استرجاع بعد الدفع"
@@ -3001,3 +3001,6 @@ msgstr "تم النسخ"
 
 msgid "Code Voucher (DR Wallet)"
 msgstr "قسيمة كود (DR Wallet)"
+
+msgid "Once you place the order and receive the code, the gift cannot be refunded or exchanged in any way."
+msgstr "بمجرد إتمام الطلب واستلام الكود، لا يمكن استرجاع الهدية أو استبدالها نهائيًا."
