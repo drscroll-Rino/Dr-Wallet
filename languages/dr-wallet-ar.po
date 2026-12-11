@@ -3004,3 +3004,35 @@ msgstr "قسيمة كود (DR Wallet)"
 
 msgid "Once you place the order and receive the code, the gift cannot be refunded or exchanged in any way."
 msgstr "بمجرد إتمام الطلب واستلام الكود، لا يمكن استرجاع الهدية أو استبدالها نهائيًا."
+
+msgid "Gift orders ready at payment"
+msgstr "أوردرات الهدايا جاهزة وقت الدفع"
+
+msgid "When a gift is bought as a code, the game order is created as soon as the gift is paid, so you can prepare it. It shows in no customer account (Pending payment, under the buyer's name with a note) until the code is redeemed; then it moves to the account that redeemed it and goes to Processing. If someone else redeems it, the buyer gets a note that the gift was redeemed. Stock is taken once, by the purchase."
+msgstr "عند شراء هدية ككود، يُنشأ أوردر اللعبة بمجرد دفع الهدية لتتمكن من تجهيزه. لا يظهر في حساب أي عميل (بانتظار الدفع، باسم المشتري مع ملاحظة) حتى يُشحن الكود؛ ثم ينتقل إلى الحساب الذي شحنه ويصبح قيد التنفيذ. إذا شحنه شخص آخر، يصل للمشتري تنبيه بأن الهدية تم شحنها. يُخصم المخزون مرة واحدة فقط مع الشراء."
+
+#. translators: 1: purchase order number, 2: buyer name.
+#, php-format
+msgid "Gift bought in order #%1$s by %2$s. Waiting for the code to be redeemed; it moves to the account that redeems it."
+msgstr "هدية مشتراة في الطلب #%1$s بواسطة %2$s. بانتظار شحن الكود؛ ينتقل الطلب إلى الحساب الذي يشحنه."
+
+#. translators: %s: order numbers.
+#, php-format
+msgid "Buy as a gift: gift order(s) %s prepared, waiting for the code to be redeemed."
+msgstr "شراء كهدية: تم تجهيز طلب (طلبات) الهدية %s، بانتظار شحن الكود."
+
+#. translators: %s: customer name.
+#, php-format
+msgid "Gift code redeemed by %s."
+msgstr "تم شحن كود الهدية بواسطة %s."
+
+msgid "Your gift was redeemed. Thank you!"
+msgstr "تم شحن هديتك. شكرًا لك!"
+
+#. translators: 1: gift order number, 2: customer name.
+#, php-format
+msgid "Buy as a gift: gift order #%1$s was redeemed by %2$s."
+msgstr "شراء كهدية: تم شحن طلب الهدية #%1$s بواسطة %2$s."
+
+msgid "The gift purchase was refunded or cancelled; the code was disabled."
+msgstr "تم استرجاع أو إلغاء شراء الهدية؛ وتم إيقاف الكود."

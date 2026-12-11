@@ -646,6 +646,13 @@ final class BuyAsGift {
 			error_log( 'Dr Wallet: gift issuing failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 			return;
 		}
+		if ( GiftIssuer::ISSUED === $res['status'] && ! empty( $res['codes'] ) && GiftReserve::enabled() ) {
+			try {
+				GiftReserve::reserve( $order, $res['codes'] ); // Each code's game order is ready at once (dashboard only).
+			} catch ( \Throwable $e ) {
+				error_log( 'Dr Wallet: gift orders could not be prepared for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			}
+		}
 		if ( GiftIssuer::UNPAID === $res['status'] && 'unpaid_gateway' === $res['reason'] && self::payLater() ) {
 			if ( 'yes' !== $order->get_meta( self::ORDER_WAITING ) ) {
 				$order->update_meta_data( self::ORDER_WAITING, 'yes' );
@@ -683,6 +690,7 @@ final class BuyAsGift {
 		try {
 			$done = \DrWallet\Plugin::codes()->revokeUnused( (int) $order->get_user_id(), $ids, 'order ' . $order->get_status() );
 			$order->update_meta_data( self::ORDER_REVOKED, 'yes' );
+			GiftReserve::cancel_waiting( $order ); // Prepared gift orders of codes no one redeemed.
 			if ( ! empty( $ids ) ) {
 				/* translators: 1: number of codes disabled, 2: number of codes issued for the order. */
 				$order->add_order_note( sprintf( __( 'Buy as a gift: %1$d unused code(s) of %2$d were disabled. Codes already used are not affected.', 'dr-wallet' ), count( $done ), count( array_unique( $ids ) ) ) );

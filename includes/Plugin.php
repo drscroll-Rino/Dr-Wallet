@@ -59,6 +59,7 @@ final class Plugin {
 		( new AccountWallet( self::ledger(), self::store(), new Api\WpdbTransactionReader(), new WpdbWithdrawalReader() ) )->register();
 		( new Codes\Redeem( self::codes() ) )->register();
 		( new Codes\BuyAsGift() )->register();
+		( new Codes\GiftReserve() )->register();
 		( new NoRefundConsent() )->register();
 		( new ActionHooks( new ActionCredits( self::ledger() ) ) )->register();
 		( new SellContentView( new SellContent( self::ledger(), new WpdbUnlockStore() ), self::ledger() ) )->register();

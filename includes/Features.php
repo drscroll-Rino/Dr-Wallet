@@ -38,6 +38,7 @@ final class Features {
 			'buy_as_gift'          => false, // Game product option: buy as a gift, code shown or sent to a registered customer (needs `codes_gift_cards`).
 			'no_refund_consent'    => false, // Gift / code carts need a "no refund once paid" consent before payment (product option for codes).
 			'gift_email_only'      => false, // Gifts are sent by email only, with a warning and a required confirmation (needs `buy_as_gift`).
+			'gift_order_upfront'   => false, // Gift codes ("Show me the code" / by email) get their game order at payment, hidden from accounts until redeemed (needs `buy_as_gift`).
 			'gift_pay_later'       => false, // Gift orders may wait for payment: kept pending with the gift details, issued once an admin confirms (needs `buy_as_gift`).
 			'codes_wallet_credit'  => true,  // Wallet-credit codes only (needs `codes`).
 			'codes_cart_discount'  => true,  // Cart-discount codes only (needs `codes`).

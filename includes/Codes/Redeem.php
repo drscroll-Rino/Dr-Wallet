@@ -502,6 +502,12 @@ class Redeem {
 	 * @return int Order id.
 	 */
 	private function create_gift_order( array $code, int $uid ): int {
+		// A gift bought with the order already prepared (GiftReserve): that order moves to this account.
+		$claimed = GiftReserve::claim( (int) $code['id'], $uid );
+		if ( null !== $claimed ) {
+			$this->svc->recordGiftOrder( (int) $code['id'], $uid, (int) $claimed->get_id() );
+			return (int) $claimed->get_id();
+		}
 		// The legacy (posts) order storage ignores `meta_query` in wc_get_orders(): filter on `created_via` (supported by
 		// both storages) and check the code on each order, so an unrelated pending order is never picked up.
 		$existing = wc_get_orders(
@@ -643,7 +649,9 @@ class Redeem {
 			// The code was NOT consumed (refused, or the transaction rolled back): the order made for it must not stay
 			// open on the customer's account. Cancelled, not deleted: the code's usage log points at it.
 			try {
-				if ( $order->has_status( 'pending' ) ) {
+				if ( $order->get_meta( GiftReserve::META_FROM ) ) {
+					GiftReserve::unclaim( $order ); // A prepared gift order stays prepared for the next try.
+				} elseif ( $order->has_status( 'pending' ) ) {
 					$order->update_status( 'cancelled', __( 'The gift code could not be used, order cancelled.', 'dr-wallet' ) );
 				}
 			} catch ( \Throwable $inner ) {
@@ -657,5 +665,6 @@ class Redeem {
 		}
 		$order->update_meta_data( self::META_GIFT_DONE, 'yes' );
 		$order->save();
+		GiftReserve::done( $order, (int) $order->get_user_id() );
 	}
 }
