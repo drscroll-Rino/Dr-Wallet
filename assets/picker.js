@@ -155,7 +155,19 @@
 		}
 	}
 
+	// A settings card shown only while its feature switch is ticked.
+	function showIf() {
+		[].forEach.call(document.querySelectorAll('[data-drw-show-if]'), function (card) {
+			var box = document.querySelector('input[type="checkbox"][name="' + card.getAttribute('data-drw-show-if') + '"]');
+			if (!box) { return; }
+			var sync = function () { card.classList.toggle('drw-hidden', !box.checked); };
+			sync();
+			box.addEventListener('change', sync);
+		});
+	}
+
 	function init() {
+		showIf();
 		document.addEventListener('click', function (e) {
 			var btn = e.target && e.target.closest ? e.target.closest('[data-drw-copy]') : null;
 			if (btn) { e.preventDefault(); copy(btn); }

@@ -402,6 +402,17 @@ class Checkout {
 		if ( ! is_array( $alloc ) ) {
 			return;
 		}
+		if ( 'yes' === $order->get_meta( Codes\OrderGift::META_MOVED ) && 'yes' !== $order->get_meta( '_dr_wallet_moved_noted' ) ) {
+			// The order now belongs to someone else (sent as a gift): the wallet money is never returned to the new owner
+			// automatically. Refunds of such orders are made by hand.
+			$order->update_meta_data( '_dr_wallet_moved_noted', 'yes' );
+			$order->save();
+			$order->add_order_note( __( 'Wallet part NOT returned automatically: this order was sent as a gift to another account. Refund it by hand if needed.', 'dr-wallet' ) );
+			return;
+		}
+		if ( 'yes' === $order->get_meta( Codes\OrderGift::META_MOVED ) ) {
+			return;
+		}
 		try {
 			$attempt = (int) $order->get_meta( self::META_ATTEMPT );
 			$plan    = json_decode( (string) $order->get_meta( self::META_REVERSE_PLAN ), true );

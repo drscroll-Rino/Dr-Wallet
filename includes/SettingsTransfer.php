@@ -19,7 +19,7 @@ final class SettingsTransfer {
 	const MAX_BYTES = 200000;
 
 	/** Form fields that are never exported nor imported (site-specific customer lists). */
-	const EXCLUDED = array( 'topup_users', 'withdraw_users' );
+	const EXCLUDED = array( 'topup_users', 'withdraw_users', 'order_gift_products', 'order_gift_categories' ); // Product / category ids belong to this site.
 
 	/** Fields that are maps / lists (one level, scalar values). Every other field is a scalar. */
 	const LIST_FIELDS = array( 'features', 'rule_types', 'topup_gateways', 'gateway_kinds', 'rates' );

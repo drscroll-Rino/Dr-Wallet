@@ -188,6 +188,20 @@
 	cursor: pointer;
 }
 
+/* Send a completed order as a gift */
+.drw-ogift { margin-block: 24px; }
+.drw-ogift-details > summary { list-style: none; display: inline-flex; }
+.drw-ogift-details > summary::-webkit-details-marker { display: none; }
+.drw-ogift-details[open] > summary { margin-block-end: 14px; }
+.drw-ogift-warning { padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(217, 119, 6, .45); background: rgba(217, 119, 6, .1); line-height: 1.6; margin-block-end: 14px; }
+.drw-ogift-form { display: grid; gap: 12px; justify-items: start; }
+.drw-ogift-accept { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
+.drw-ogift-code { display: flex; flex-wrap: wrap; gap: 10px; }
+.drw-ogift-code .drw-code-input { flex: 1 1 280px; }
+.drw-ogift-warn { margin: 12px 0 0; font-weight: 600; color: var(--drw-warn); }
+.drw-ogift-pending { margin: 0; }
+.drw-ui .drw-btn.is-copied { background: var(--drw-pos); }
+
 @media (max-width: 600px) {
 	.drw-hero { padding: 20px; }
 	.drw-hero-actions .drw-btn, .drw-redeem-form .drw-btn { flex: 1 1 100%; }

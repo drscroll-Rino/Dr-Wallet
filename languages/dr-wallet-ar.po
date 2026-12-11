@@ -3036,3 +3036,146 @@ msgstr "شراء كهدية: تم شحن طلب الهدية #%1$s بواسطة 
 
 msgid "The gift purchase was refunded or cancelled; the code was disabled."
 msgstr "تم استرجاع أو إلغاء شراء الهدية؛ وتم إيقاف الكود."
+
+msgid "Days must be a whole number from 0 to 3650."
+msgstr "عدد الأيام يجب أن يكون رقمًا صحيحًا من 0 إلى 3650."
+
+msgid "Send a completed order as a gift"
+msgstr "إرسال طلب مكتمل كهدية"
+
+msgid "Choose the products and / or categories whose completed orders may be sent. Nothing chosen = every product. An order is offered only when all its products are allowed."
+msgstr "اختر المنتجات و/أو الأقسام التي يمكن إرسال طلباتها المكتملة. عدم اختيار شيء = كل المنتجات. يظهر الخيار للطلب فقط إذا كانت كل منتجاته مسموحة."
+
+msgid "Search by name or SKU (3 letters); tick as many as you need."
+msgstr "ابحث بالاسم أو SKU (3 حروف)، واختر ما تحتاجه."
+
+msgid "Sub-categories are included."
+msgstr "الأقسام الفرعية مشمولة."
+
+msgid "Waiting period (days)"
+msgstr "مدة الانتظار (بالأيام)"
+
+msgid "An order can be sent only this many days after its owner got it (purchase or gift received). Default 10; 0 = no wait. One order can be exempted from the order screen (Order actions)."
+msgstr "لا يمكن إرسال الطلب إلا بعد مرور هذا العدد من الأيام من حصول مالكه عليه (الشراء أو استلام الهدية). الافتراضي 10؛ 0 = بدون انتظار. يمكن استثناء طلب معيّن من شاشة الطلب (إجراءات الطلب)."
+
+msgid "Customers can send a completed order (only the products or categories you choose below) to another account with a one-time code: after a warning and a tick, the code is shown once; whoever redeems it on Redeem Code gets the order, with all its details and its original date, and it leaves the sender's account. The code cannot be cancelled or refunded by the customer. The order screen shows the full ownership history."
+msgstr "يستطيع العملاء إرسال طلب مكتمل (للمنتجات أو الأقسام التي تختارها بالأسفل فقط) إلى حساب آخر بكود يُستخدم مرة واحدة: بعد تحذير وموافقة، يظهر الكود مرة واحدة؛ ومن يشحنه في صفحة شحن الكود يحصل على الطلب بكل تفاصيله وبتاريخه الأصلي، ويختفي من حساب المُرسِل. لا يستطيع العميل إلغاء الكود أو استرجاعه. تعرض شاشة الطلب سجل الملكية كاملًا."
+
+msgid "Send as a gift"
+msgstr "إرسال كهدية"
+
+msgid "Please tick the box to confirm that you understand the gift code cannot be cancelled or refunded."
+msgstr "برجاء التأشير على المربع لتأكيد أنك تفهم أن كود الهدية لا يمكن إلغاؤه أو استرجاعه."
+
+msgid "This order cannot be sent as a gift."
+msgstr "لا يمكن إرسال هذا الطلب كهدية."
+
+msgid "Order gift: the customer created a gift code for this order (not redeemed yet)."
+msgstr "هدية طلب: أنشأ العميل كود هدية لهذا الطلب (لم يُشحن بعد)."
+
+msgid "Could not create the gift code. Please try again."
+msgstr "تعذّر إنشاء كود الهدية. حاول مرة أخرى."
+
+msgid "Gift code"
+msgstr "كود الهدية"
+
+msgid "This code is shown only once and only you know it. Whoever redeems it gets this order, and it leaves your account. It cannot be cancelled or refunded."
+msgstr "هذا الكود يظهر مرة واحدة فقط ولا يعرفه غيرك. من يشحنه يحصل على هذا الطلب ويختفي من حسابك. لا يمكن إلغاؤه أو استرجاعه."
+
+#. translators: %s: date and time.
+#, php-format
+msgid "A gift code was created for this order on %s. The order stays in your account until the code is redeemed. The code cannot be cancelled."
+msgstr "تم إنشاء كود هدية لهذا الطلب في %s. يبقى الطلب في حسابك حتى يُشحن الكود. لا يمكن إلغاء الكود."
+
+msgid "Send this order to a friend"
+msgstr "أرسل هذا الطلب لصديق"
+
+#. translators: 1: waiting period in days, 2: days left, 3: date and time.
+#, php-format
+msgid "An order can be sent as a gift only %1$d days after you got it. %2$d day(s) left: available from %3$s."
+msgstr "لا يمكن إرسال الطلب كهدية إلا بعد %1$d يوم من حصولك عليه. متبقٍ %2$d يوم: متاح ابتداءً من %3$s."
+
+msgid "You will get a gift code that only you know. Whoever redeems it on their account gets this order: it moves to their account with all its details and disappears from yours, and you lose any access to it. The code cannot be cancelled and the order cannot be refunded."
+msgstr "ستحصل على كود هدية لا يعرفه غيرك. من يشحنه على حسابه يحصل على هذا الطلب: ينتقل إلى حسابه بكل تفاصيله ويختفي من حسابك، وتفقد أي وصول أو صلاحية عليه. لا يمكن إلغاء الكود ولا استرجاع الطلب."
+
+msgid "I understand: the code cannot be cancelled or refunded, and I lose this order once the code is redeemed."
+msgstr "أفهم أن الكود لا يمكن إلغاؤه أو استرجاعه، وأنني أفقد هذا الطلب بمجرد شحن الكود."
+
+msgid "Create gift code"
+msgstr "إنشاء كود الهدية"
+
+msgid "Ownership history"
+msgstr "سجل الملكية"
+
+msgid "Purchased"
+msgstr "تم الشراء"
+
+msgid "Sent as a gift to a new owner"
+msgstr "أُرسل كهدية إلى مالك جديد"
+
+msgid "This gift is being redeemed right now. Please try again in a moment."
+msgstr "يتم شحن هذه الهدية الآن. حاول مرة أخرى بعد لحظات."
+
+msgid "This gift can no longer be redeemed."
+msgstr "لم يعد بالإمكان شحن هذه الهدية."
+
+msgid "This order is already in your account."
+msgstr "هذا الطلب موجود بالفعل في حسابك."
+
+#. translators: 1: previous owner, 2: new owner.
+#, php-format
+msgid "Order gift: ownership moved from %1$s to %2$s (gift code redeemed)."
+msgstr "هدية طلب: انتقلت الملكية من %1$s إلى %2$s (تم شحن كود الهدية)."
+
+#. translators: %s: order number.
+#, php-format
+msgid "Your gift (order #%s) was redeemed"
+msgstr "تم شحن هديتك (الطلب #%s)"
+
+#. translators: 1: customer name, 2: order number, 3: site name.
+#, php-format
+msgid "Hello %1$s,\n\nThe gift code of order #%2$s was redeemed. The order is now in the new owner's account and no longer in yours.\n\n%3$s"
+msgstr "مرحبًا %1$s،\n\nتم شحن كود الهدية للطلب #%2$s. الطلب الآن في حساب المالك الجديد ولم يعد في حسابك.\n\n%3$s"
+
+msgid "Order gift: the unused gift code was disabled."
+msgstr "هدية طلب: تم إيقاف كود الهدية غير المستخدم."
+
+msgid "Exception: this order may be sent as a gift without the waiting period."
+msgstr "استثناء: يمكن إرسال هذا الطلب كهدية بدون مدة الانتظار."
+
+#. translators: %s: date and time.
+#, php-format
+msgid "Gift code created on %s, not redeemed yet."
+msgstr "تم إنشاء كود الهدية في %s، ولم يُشحن بعد."
+
+msgid "From"
+msgstr "من"
+
+msgid "To"
+msgstr "إلى"
+
+msgid "Gift redeemed"
+msgstr "تم شحن الهدية"
+
+msgid "Order gift: disable the unused gift code"
+msgstr "هدية طلب: إيقاف كود الهدية غير المستخدم"
+
+msgid "Order gift: apply the waiting period again"
+msgstr "هدية طلب: تطبيق مدة الانتظار مرة أخرى"
+
+msgid "Order gift: allow sending now (skip the waiting period)"
+msgstr "هدية طلب: السماح بالإرسال الآن (تخطي مدة الانتظار)"
+
+msgid "Order gift: this order may be sent as a gift now (waiting period skipped)."
+msgstr "هدية طلب: يمكن إرسال هذا الطلب كهدية الآن (تم تخطي مدة الانتظار)."
+
+msgid "Order gift: the waiting period applies to this order again."
+msgstr "هدية طلب: مدة الانتظار تنطبق على هذا الطلب مرة أخرى."
+
+#. translators: %s: order number.
+#, php-format
+msgid "Gift received: order #%s is now in your account."
+msgstr "تم استلام الهدية: الطلب #%s أصبح الآن في حسابك."
+
+msgid "Wallet part NOT returned automatically: this order was sent as a gift to another account. Refund it by hand if needed."
+msgstr "لم يُرجَع جزء المحفظة تلقائيًا: تم إرسال هذا الطلب كهدية إلى حساب آخر. قم بالاسترجاع يدويًا إذا لزم الأمر."

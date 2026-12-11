@@ -211,7 +211,7 @@ final class ProductPicker {
 	}
 
 	/** @param int[] $selected */
-	private static function categoriesSelect( string $name, array $selected ): string {
+	public static function categoriesSelect( string $name, array $selected ): string {
 		$cats = self::categoryLabels();
 		$out  = '<select class="wc-enhanced-select" multiple="multiple" name="' . esc_attr( $name ) . '[]" data-placeholder="' . esc_attr__( 'Search categories…', 'dr-wallet' ) . '">';
 		foreach ( $cats as $id => $label ) {

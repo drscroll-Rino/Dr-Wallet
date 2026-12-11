@@ -39,6 +39,9 @@ final class Settings {
 			'dr_wallet_code_attempts_max'       => 10,
 			'dr_wallet_phone_digits'            => 10,
 			'dr_wallet_platform_cashback_days'  => 30,
+			'dr_wallet_order_gift_days'         => 10,
+			'dr_wallet_order_gift_products'     => array(),
+			'dr_wallet_order_gift_categories'   => array(),
 			'dr_wallet_rule_types'              => array(),
 			'dr_wallet_api_rate_limit'          => 120,
 		) + ActionSettings::defaults();

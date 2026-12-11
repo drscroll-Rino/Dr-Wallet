@@ -218,6 +218,19 @@ class Redeem {
 			$throttle->recordFailure( $ip, $uid ); // Unknown, expired, used up, locked...: one generic message, one counted failure.
 			wc_add_notice( __( 'Invalid code', 'dr-wallet' ), 'error' );
 		};
+		// A code made by "send a completed order as a gift" (OrderGift): the order moves to this account.
+		$gift = OrderGift::redeem( $this->post( 'code' ), $uid );
+		if ( null !== $gift ) {
+			if ( ! $gift['ok'] ) {
+				wc_add_notice( $gift['message'], 'error' );
+				return;
+			}
+			$moved = wc_get_order( (int) $gift['order'] );
+			/* translators: %s: order number. */
+			wc_add_notice( sprintf( __( 'Gift received: order #%s is now in your account.', 'dr-wallet' ), $moved ? $moved->get_order_number() : (string) $gift['order'] ), 'success' );
+			wp_safe_redirect( $moved ? $moved->get_view_order_url() : wc_get_account_endpoint_url( 'orders' ) );
+			exit;
+		}
 		try {
 			$row = $this->svc->lookupUsable( $this->post( 'code' ), $uid );
 		} catch ( \Throwable $e ) {

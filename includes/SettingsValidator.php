@@ -326,6 +326,20 @@ final class SettingsValidator {
 		}
 		$v['dr_wallet_platform_cashback_days'] = $pcDays;
 
+		$ogDays = self::int( self::str( $in, 'order_gift_days', '10' ), 0 );
+		if ( null === $ogDays || $ogDays > 3650 ) {
+			$err['order_gift_days'] = 'Days must be a whole number from 0 to 3650.';
+			$ogDays                 = 10;
+		}
+		$v['dr_wallet_order_gift_days'] = $ogDays;
+		foreach ( array( 'order_gift_products' => 'dr_wallet_order_gift_products', 'order_gift_categories' => 'dr_wallet_order_gift_categories' ) as $field => $opt ) {
+			$raw       = isset( $in[ $field ] ) && is_array( $in[ $field ] ) ? $in[ $field ] : array();
+			$ids       = array_values( array_unique( array_filter( array_map( 'intval', array_filter( $raw, 'is_scalar' ) ), static function ( $i ) {
+				return $i > 0;
+			} ) ) );
+			$v[ $opt ] = $ids;
+		}
+
 		$apiRate = self::int( self::str( $in, 'api_rate_limit', '120' ), 1 );
 		if ( null === $apiRate || $apiRate > 10000 ) {
 			$err['api_rate_limit'] = 'Requests per minute must be a whole number from 1 to 10000.';

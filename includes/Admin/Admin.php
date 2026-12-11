@@ -226,6 +226,7 @@ class Admin {
 			'A feature switch must be 0 or 1.'                       => __( 'A feature switch must be 0 or 1.', 'dr-wallet' ),
 			'Phone digits must be a whole number from 6 to 15.'      => __( 'Phone digits must be a whole number from 6 to 15.', 'dr-wallet' ),
 			'Days must be a whole number from 1 to 3650.'            => __( 'Days must be a whole number from 1 to 3650.', 'dr-wallet' ),
+			'Days must be a whole number from 0 to 3650.'            => __( 'Days must be a whole number from 0 to 3650.', 'dr-wallet' ),
 			'Invalid withdrawal mode.'                               => __( 'Invalid withdrawal mode.', 'dr-wallet' ),
 			'The amount must be 0 or more.'                          => __( 'The amount must be 0 or more.', 'dr-wallet' ),
 			'An enabled action needs an amount greater than 0.'      => __( 'An enabled action needs an amount greater than 0.', 'dr-wallet' ),
@@ -729,6 +730,7 @@ class Admin {
 			'currencies'          => implode( ', ', Currency::all() ),
 			'phone_digits'        => (string) Settings::phone_digits(),
 			'platform_cashback_days' => (string) Settings::platform_cashback_days(),
+			'order_gift_days'     => (string) \DrWallet\Codes\OrderGift::days(),
 			'api_rate_limit'      => (string) Settings::api_rate_limit(),
 		);
 		foreach ( array( 'signup', 'review', 'visit' ) as $a ) {
@@ -787,6 +789,9 @@ class Admin {
 			$form['rule_types'][ $t ] = $on ? '1' : '0';
 		}
 		$form['rule_types_form']    = '1';
+		// Site-specific ids: never exported, but kept as they are when settings are imported (SettingsTransfer::EXCLUDED).
+		$form['order_gift_products']   = array_map( 'strval', (array) get_option( \DrWallet\Codes\OrderGift::OPT_PRODUCTS, array() ) );
+		$form['order_gift_categories'] = array_map( 'strval', (array) get_option( \DrWallet\Codes\OrderGift::OPT_CATEGORIES, array() ) );
 		$form['rates']              = array_diff_key( Settings::manual_rates(), array( Currency::base() => true ) );
 		$form['topup_gateways']     = Settings::topup_gateways();
 		$form['gateway_kinds']      = Gateways::overrides();
@@ -915,6 +920,17 @@ class Admin {
 		$row( __( 'Failed code attempts allowed (per IP and per user, 15 minutes)', 'dr-wallet' ), 'code_attempts_max', $text( 'code_attempts_max' ), __( 'Default 10.', 'dr-wallet' ) );
 		$row( __( 'Digits that identify a phone number', 'dr-wallet' ), 'phone_digits', $text( 'phone_digits' ), __( 'A gift sent by phone number finds the account whose phone ends with these last digits, whatever the country code or formatting. Default 10 (Egypt); 9 for Saudi Arabia or the UAE. From 6 to 15.', 'dr-wallet' ) );
 		echo '</div>';
+		// Shown while the "Send a completed order as a gift" switch is ticked (picker.js: data-drw-show-if).
+		$ogIds = static function ( string $field, string $option ) use ( $old ): array {
+			$raw = null !== $old ? ( isset( $old[ $field ] ) ? $old[ $field ] : array() ) : get_option( $option, array() );
+			return is_array( $raw ) ? array_values( array_filter( array_map( 'intval', $raw ) ) ) : array();
+		};
+		echo '<div class="drw-card" data-drw-show-if="features[order_gift]"><h2>' . esc_html__( 'Send a completed order as a gift', 'dr-wallet' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'Choose the products and / or categories whose completed orders may be sent. Nothing chosen = every product. An order is offered only when all its products are allowed.', 'dr-wallet' ) . '</p>';
+		$row( __( 'Products', 'dr-wallet' ), 'order_gift_products', ProductPicker::productsSelect( 'order_gift_products', $ogIds( 'order_gift_products', \DrWallet\Codes\OrderGift::OPT_PRODUCTS ), true ), __( 'Search by name or SKU (3 letters); tick as many as you need.', 'dr-wallet' ) );
+		$row( __( 'Categories', 'dr-wallet' ), 'order_gift_categories', ProductPicker::categoriesSelect( 'order_gift_categories', $ogIds( 'order_gift_categories', \DrWallet\Codes\OrderGift::OPT_CATEGORIES ) ), __( 'Sub-categories are included.', 'dr-wallet' ) );
+		$row( __( 'Waiting period (days)', 'dr-wallet' ), 'order_gift_days', $text( 'order_gift_days' ), __( 'An order can be sent only this many days after its owner got it (purchase or gift received). Default 10; 0 = no wait. One order can be exempted from the order screen (Order actions).', 'dr-wallet' ) );
+		echo '</div>';
 		echo '<div class="drw-card"><h2>' . esc_html__( 'Application API', 'dr-wallet' ) . '</h2>';
 		$row( __( 'Requests per minute per key', 'dr-wallet' ), 'api_rate_limit', $text( 'api_rate_limit' ), __( 'Default 120. Keys are managed under the API tab.', 'dr-wallet' ) );
 		echo '</div><p><button class="button button-primary">' . esc_html__( 'Save settings', 'dr-wallet' ) . '</button></p></form>';
@@ -1002,6 +1018,7 @@ class Admin {
 				$f( 'buy_as_gift', __( 'Buy as a gift', 'dr-wallet' ), __( 'A game option: the buyer gets a gift code to show, or sends it to a registered customer.', 'dr-wallet' ) ),
 				$f( 'no_refund_consent', __( 'No-refund consent before payment', 'dr-wallet' ), __( 'A cart with a gift, or with a product marked "Code product: no refund once paid", can only be paid after the customer accepts that the code or gift cannot be refunded once paid. Works in the classic checkout and the Checkout block; the time of the consent is kept on the order.', 'dr-wallet' ) ),
 				$f( 'gift_email_only', __( 'Send gifts by email only', 'dr-wallet' ), __( 'The buyer can only type an email address (no phone number), sees a warning that a wrong address sends the gift to someone else with no refund or cancellation once it is sent, and must tick a confirmation before adding the gift to the cart.', 'dr-wallet' ) ),
+				$f( 'order_gift', __( 'Send a completed order as a gift', 'dr-wallet' ), __( 'Customers can send a completed order (only the products or categories you choose below) to another account with a one-time code: after a warning and a tick, the code is shown once; whoever redeems it on Redeem Code gets the order, with all its details and its original date, and it leaves the sender\'s account. The code cannot be cancelled or refunded by the customer. The order screen shows the full ownership history.', 'dr-wallet' ) ),
 				$f( 'gift_order_upfront', __( 'Gift orders ready at payment', 'dr-wallet' ), __( 'When a gift is bought as a code, the game order is created as soon as the gift is paid, so you can prepare it. It shows in no customer account (Pending payment, under the buyer\'s name with a note) until the code is redeemed; then it moves to the account that redeemed it and goes to Processing. If someone else redeems it, the buyer gets a note that the gift was redeemed. Stock is taken once, by the purchase.', 'dr-wallet' ) ),
 				$f( 'gift_pay_later', __( 'Gift orders wait for payment', 'dr-wallet' ), __( 'Any payment method may pay for a gift. An order that is not paid online waits unpaid (Pending payment, or On hold for cash on delivery), with the gift details written on it, and is never cancelled automatically. The gift is issued once you confirm the money: change the status to Processing by hand, or use the order action "Buy as a gift: payment received, issue the gift".', 'dr-wallet' ) ),
 			),

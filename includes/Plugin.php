@@ -60,6 +60,7 @@ final class Plugin {
 		( new Codes\Redeem( self::codes() ) )->register();
 		( new Codes\BuyAsGift() )->register();
 		( new Codes\GiftReserve() )->register();
+		( new Codes\OrderGift() )->register();
 		( new NoRefundConsent() )->register();
 		( new ActionHooks( new ActionCredits( self::ledger() ) ) )->register();
 		( new SellContentView( new SellContent( self::ledger(), new WpdbUnlockStore() ), self::ledger() ) )->register();
