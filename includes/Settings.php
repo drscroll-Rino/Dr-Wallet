@@ -44,7 +44,7 @@ final class Settings {
 			'dr_wallet_order_gift_categories'   => array(),
 			'dr_wallet_rule_types'              => array(),
 			'dr_wallet_api_rate_limit'          => 120,
-			'dr_wallet_connector_mode'          => 'read',
+			'dr_wallet_connector_mode'          => 'control',
 			'dr_wallet_connector_mute_emails'   => 0,
 		) + ActionSettings::defaults();
 	}
@@ -225,9 +225,9 @@ final class Settings {
 		return max( 1, min( 3650, (int) get_option( 'dr_wallet_platform_cashback_days', 30 ) ) );
 	}
 
-	/** Connector access: 'read' (read only) or 'control' (read and change). */
+	/** Connector access: 'control' (read and change, the default) or 'read' (read only). */
 	public static function connector_mode(): string {
-		return 'control' === get_option( 'dr_wallet_connector_mode', 'read' ) ? 'control' : 'read';
+		return 'read' === get_option( 'dr_wallet_connector_mode', 'control' ) ? 'read' : 'control';
 	}
 
 	/** True when the connector is on and Social sends the customer messages instead of the wallet's own emails. */

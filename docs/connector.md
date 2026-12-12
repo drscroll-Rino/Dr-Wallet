@@ -13,7 +13,7 @@ their own switch ("Platform cashback").
 | Setting (Dr Wallet > Settings) | Default | Effect |
 |---|---|---|
 | Features > Integrations > **Connector (Social)** | off | Off: every function below answers `feature_disabled`, except `drwallet_connector_status()`, and no event is fired. The site works exactly as before. |
-| Connector (Social) > **Connector access** | Read only | `read`: reads only; every write answers `read_only`. `control`: reads and writes. |
+| Connector (Social) > **Connector access** | Read and control | `read`: reads only; every write answers `read_only`. `control`: reads and writes. |
 | Connector (Social) > **Customer emails** | not ticked | Ticked: the wallet stops its automatic customer emails while the connector is on, and Social sends its own messages from the events. |
 
 What "Customer emails" mutes:
@@ -31,7 +31,7 @@ What still goes out, because the admin asked for it or because there is no other
 
 Every **write** needs:
 
-1. Connector access = **Read and control**.
+1. Connector access = **Read and control** (the default).
 2. A current WordPress user who can `manage_woocommerce`. This is the connector's service user: call
    `wp_set_current_user()` before the call.
 3. `actor` = `{"platform": "social", "id": "12", "name": "Mohamed Kassem"}`. This is the person in Social.

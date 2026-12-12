@@ -347,10 +347,10 @@ final class SettingsValidator {
 		}
 		$v['dr_wallet_api_rate_limit'] = $apiRate;
 
-		$connMode = self::str( $in, 'connector_mode', 'read' );
+		$connMode = self::str( $in, 'connector_mode', 'control' );
 		if ( ! in_array( $connMode, array( 'read', 'control' ), true ) ) {
 			$err['connector_mode'] = 'Choose read only or read and control.';
-			$connMode              = 'read';
+			$connMode              = 'control';
 		}
 		$v['dr_wallet_connector_mode']        = $connMode;
 		$v['dr_wallet_connector_mute_emails'] = self::flag( $in, 'connector_mute_emails' );

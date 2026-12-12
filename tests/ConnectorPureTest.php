@@ -184,7 +184,7 @@ final class ConnectorPureTest extends TestCase {
 		$this->assertSame( 'control', $ok['values']['dr_wallet_connector_mode'] );
 		$this->assertSame( 1, $ok['values']['dr_wallet_connector_mute_emails'] );
 		$def = \DrWallet\SettingsValidator::validate( array(), $lookup );
-		$this->assertSame( 'read', $def['values']['dr_wallet_connector_mode'] );
+		$this->assertSame( 'control', $def['values']['dr_wallet_connector_mode'] );
 		$this->assertSame( 0, $def['values']['dr_wallet_connector_mute_emails'] );
 		$bad = \DrWallet\SettingsValidator::validate( array( 'connector_mode' => 'admin' ), $lookup );
 		$this->assertArrayHasKey( 'connector_mode', $bad['errors'] );
