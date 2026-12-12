@@ -3282,3 +3282,36 @@ msgstr ""
 
 msgid "Email each customer their own code (in their language). The codes are also shown here once."
 msgstr ""
+
+msgid "Connector (Social)"
+msgstr ""
+
+msgid "A connector plugin on this site shows the wallet in Social and acts on it through the drwallet_* functions. It runs as a WordPress user that can manage WooCommerce, and names the person in Social who acted; the audit log keeps that name."
+msgstr ""
+
+msgid "Read only"
+msgstr ""
+
+msgid "Read and control"
+msgstr ""
+
+msgid "Connector access"
+msgstr ""
+
+msgid "Read only: Social can see everything but change nothing. Read and control: Social can also credit, debit, create codes, decide withdrawals, change settings and act for customers."
+msgstr ""
+
+msgid "Customer emails"
+msgstr ""
+
+msgid "Social sends the customer messages"
+msgstr ""
+
+msgid "When ticked, the wallet stops its automatic customer emails (expiry notices, gift notices) and Social sends its own messages from the events. Emails you send on purpose (Notify the customer, Email the codes) still go out. A gift code bought for someone without an account is still emailed: it is the only way the code reaches them."
+msgstr ""
+
+msgid "A connector plugin on this site can read and, if you allow it below, change everything in the wallet for Social: wallets, history, totals, codes, gifts, withdrawals, rules and settings, and act for customers. The wallet also announces every saved change to it. Off: the connector functions answer feature_disabled and nothing is announced; the site works exactly as before."
+msgstr ""
+
+msgid "Choose read only or read and control."
+msgstr ""

@@ -43,19 +43,23 @@ class WpdbStore implements BatchStore {
 		}
 		$this->inTx    = true;
 		$this->touched = array();
+		Connector\Events::begin();
 	}
 
 	public function commit(): void {
 		$this->inTx = false;
 		if ( false === $this->db()->query( 'COMMIT' ) ) {
+			Connector\Events::rollback();
 			$this->fail( 'commit' );
 		}
 		$this->touched = array();
+		Connector\Events::commit(); // Connector events of this transaction, now that it is saved.
 	}
 
 	public function rollback(): void {
 		$this->inTx = false;
 		$this->db()->query( 'ROLLBACK' );
+		Connector\Events::rollback();
 		// update_user_meta wrote to the object cache; drop what the rolled-back transaction cached.
 		foreach ( $this->touched as $uid ) {
 			wp_cache_delete( $uid, 'user_meta' );
@@ -175,7 +179,11 @@ class WpdbStore implements BatchStore {
 		if ( false === $this->db()->insert( Tables::legacy_transactions(), $row ) ) {
 			$this->fail( 'insert transaction' );
 		}
-		return (int) $this->db()->insert_id;
+		$id = (int) $this->db()->insert_id;
+		if ( Connector\Events::active() ) {
+			Connector\Events::transaction( Connector\Views::newTransaction( $id, $data ) );
+		}
+		return $id;
 	}
 
 	public function dueBatches( string $now, int $limit, ?string $source = null ): array {
@@ -281,10 +289,17 @@ class WpdbStore implements BatchStore {
 	}
 
 	public function insertAudit( array $row ): void {
+		if ( null !== Connector\Context::$via && is_array( $row['payload'] ) ) {
+			$row['payload']['via'] = Connector\Context::$via; // The person in Social behind a connector call.
+		}
+		$event          = $row;
 		$row['payload'] = wp_json_encode( $row['payload'] );
 		$row['ip']      = Util::client_ip();
 		if ( false === $this->db()->insert( Tables::audit(), $row ) ) {
 			$this->fail( 'insert audit' );
+		}
+		if ( Connector\Events::active() ) {
+			Connector\Events::audit( Connector\Views::audit( (int) $this->db()->insert_id, $event ) );
 		}
 	}
 

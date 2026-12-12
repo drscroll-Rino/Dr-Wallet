@@ -326,7 +326,7 @@ class CodesAdmin {
 			if ( '1' === $this->s( $raw, 'customers_email' ) ) {
 				self::$mailed = array( 'sent' => 0, 'failed' => 0 );
 				foreach ( self::$createdFor as $c ) {
-					++self::$mailed[ $this->emailCode( $c['user'], $c['code'], $v['spec'] ) ? 'sent' : 'failed' ];
+					++self::$mailed[ self::emailCode( $c['user'], $c['code'], $v['spec'] ) ? 'sent' : 'failed' ];
 				}
 			}
 			return;
@@ -343,7 +343,7 @@ class CodesAdmin {
 	 *
 	 * @param array $spec The created spec (type, value, currency).
 	 */
-	private function emailCode( int $userId, string $code, array $spec ): bool {
+	public static function emailCode( int $userId, string $code, array $spec ): bool {
 		$u = get_userdata( $userId );
 		if ( ! $u || ! is_email( $u->user_email ) ) {
 			return false;

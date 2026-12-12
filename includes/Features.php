@@ -39,6 +39,7 @@ final class Features {
 			'no_refund_consent'    => false, // Gift / code carts need a "no refund once paid" consent before payment (product option for codes).
 			'gift_email_only'      => false, // Gifts are sent by email only, with a warning and a required confirmation (needs `buy_as_gift`).
 			'order_gift'           => false, // A completed order (chosen products / categories) can be sent to another account with a one-time code.
+			'connector'            => false, // Connector plugin on this site (Social): the drwallet_* functions beyond cashback, and drwallet_event actions.
 			'codes_customers'      => false, // Codes for chosen customers: one code shared by a list, or a separate code for each (Create codes).
 			'gift_order_upfront'   => false, // Gift codes ("Show me the code" / by email) get their game order at payment, hidden from accounts until redeemed (needs `buy_as_gift`).
 			'gift_pay_later'       => false, // Gift orders may wait for payment: kept pending with the gift details, issued once an admin confirms (needs `buy_as_gift`).

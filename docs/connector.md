@@ -1,0 +1,463 @@
+# Dr Wallet connector functions (Social)
+
+Contract version **1.0** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
+site**: no HTTP and no API. The connector calls these PHP functions directly and listens to the wallet's WordPress
+actions. Only the connector talks to Social.
+
+The four platform cashback functions (`drwallet_credit`, `drwallet_credit_cancel`, `drwallet_credits`,
+`drwallet_get_balance`) are described in [platform-cashback.md](platform-cashback.md). They are unchanged and keep
+their own switch ("Platform cashback").
+
+## 1. Switch and access
+
+| Setting (Dr Wallet > Settings) | Default | Effect |
+|---|---|---|
+| Features > Integrations > **Connector (Social)** | off | Off: every function below answers `feature_disabled`, except `drwallet_connector_status()`, and no event is fired. The site works exactly as before. |
+| Connector (Social) > **Connector access** | Read only | `read`: reads only; every write answers `read_only`. `control`: reads and writes. |
+| Connector (Social) > **Customer emails** | not ticked | Ticked: the wallet stops its automatic customer emails while the connector is on, and Social sends its own messages from the events. |
+
+What "Customer emails" mutes:
+
+- Expiry notices. The credit still counts as notified, and `credit.expiring` is fired.
+- "A game gift order was placed for you".
+- "Your gift (order) was redeemed" to the previous owner.
+- The "Your gift was redeemed" order note becomes a private note.
+
+What still goes out, because the admin asked for it or because there is no other way:
+
+- "Notify the customer" on a manual adjustment.
+- "Email the codes".
+- A gift code bought for someone without an account. Email is the only way it reaches them.
+
+Every **write** needs:
+
+1. Connector access = **Read and control**.
+2. A current WordPress user who can `manage_woocommerce`. This is the connector's service user: call
+   `wp_set_current_user()` before the call.
+3. `actor` = `{"platform": "social", "id": "12", "name": "Mohamed Kassem"}`. This is the person in Social.
+   - `platform` is `a-z 0-9 _ -`, 1-20 characters. `id` is 1-64 characters of `A-Za-z0-9_.:@-`. `name` is cut to
+     100 characters.
+   - Every audit row written by the call carries `via: "social:12 Mohamed Kassem"`.
+   - The wallet checks only the service user's WordPress capability. Who in Social may do what is decided by Social.
+
+Customer actions (redeem a code, send an order as a gift, ask for a withdrawal) run **for** the given customer, with
+every rule of the website. The service user and the actor are still required.
+
+## 2. Answers
+
+Every function returns an array and never throws:
+
+```php
+array( 'ok' => true, ... )
+array( 'ok' => false, 'error' => 'invalid_amount', 'message' => 'English text for logs only', ... )
+```
+
+Show your own text for each `error` code. The `message` is not translated.
+
+| Rule | Detail |
+|---|---|
+| Amounts | Decimal **strings** with 2 decimals (`"12.50"`). Send amounts as strings too; floats are refused. |
+| Dates | ISO 8601 UTC (`"2026-12-12T10:00:00Z"`). Send dates with their zone (`Z` or `+02:00`); a date-time without a zone is refused. Rule windows (`starts_at`, `ends_at`) are the exception: they are site time, `"Y-m-d H:i:s"`. |
+| Customers | `user` takes a WordPress user id (`5`), `{"id":5}`, `{"email":"..."}` (account or billing email) or `{"phone":"..."}` (billing phone). More than one match gives `user_not_found`: send the id. |
+| `ref` | 1-100 printable characters, no spaces. A repeat with the same input answers the first result with `duplicate: true` and changes nothing. A repeat with other input gives `ref_conflict`. A call still running gives `busy`. |
+| Lists | `cursor` + `limit` (1-100, default 20): send back `next_cursor` to get the next, older, page. `null` means the end. Screen-like lists use `page` + `per_page`. |
+
+Error codes:
+
+| Code | Meaning |
+|---|---|
+| `feature_disabled` | The connector, or the part of the wallet this call needs, is off. |
+| `unavailable` | Dr Wallet is not running. |
+| `read_only` | Connector access is "Read only". |
+| `not_allowed` | The current user cannot manage WooCommerce. |
+| `invalid_actor` | `actor` is missing or malformed. |
+| `invalid_input` | See `fields` (setting => message) or `errors` (list). |
+| `invalid_user`, `user_not_found` | The customer could not be found. |
+| `invalid_amount`, `invalid_currency`, `invalid_expires_at`, `invalid_ref` | That argument is invalid. |
+| `ref_conflict`, `busy` | See `ref` above. |
+| `insufficient_balance` | Nothing was changed. |
+| `not_found` | No such id. |
+| `conflict` | The state does not allow it, e.g. a withdrawal that is not pending. |
+| `invalid_code`, `too_many_attempts` | Comes with `retry_after` seconds. The same attempt throttle as the website. |
+| `codes_disabled`, `checkout_only` | A discount code is only used in the website cart. |
+| `gift_not_redeemable` | The gift code can no longer be redeemed. |
+| `withdrawals_closed`, `below_minimum` | The withdrawal is refused by the settings. |
+| `warning_not_accepted`, `waiting_period`, `not_eligible` | The order cannot be sent as a gift. `waiting_period` comes with `wait_seconds` and `wait_days`. |
+| `internal_error` | Nothing was changed; the reason is in the PHP error log. |
+
+## 3. Transaction types
+
+Every history row has a stable `type`:
+
+| Type | Meaning |
+|---|---|
+| `topup` | Top-up |
+| `cashback`, `cashback_cancel` | Cashback and its cancellation. Platform cashback is also `cashback`; the `transaction.created` event gives `source: platform_cashback`, and so do the credits of `drwallet_wallet()`. |
+| `purchase` | Paid an order, fully or partly |
+| `refund` | Returned to the wallet |
+| `transfer_in`, `transfer_out` | Transfer between customers |
+| `withdrawal_hold`, `withdrawal_refund` | Held for a withdrawal, or returned when it was rejected |
+| `expiry` | Expired balance |
+| `admin_credit`, `admin_debit` | Manual adjustment |
+| `content_unlock` | Paid to unlock content |
+| `migration` | Moved from the old wallet |
+| `code_credit` | Wallet-credit code |
+| `gift_card` | Gift card |
+| `signup`, `review`, `visit`, `referral` | Rewards |
+| `other_credit`, `other_debit` | Old rows of an unknown kind |
+
+Credits (`source`): `topup`, `admin`, `refund`, `cashback`, `platform_cashback`, `transfer_in`, `gift_card`, `coupon`,
+`withdrawal_refund`, `signup`, `review`, `visit`, `referral`, `legacy_migration`.
+
+## 4. Functions
+
+### Health
+
+**`drwallet_connector_status()`** works while the connector is off.
+
+```
+{ok, version, contract, running, connector (bool), mode ("read"|"control"|"off"), mute_customer_emails, can_write,
+ features {key: bool}, currencies, base_currency, timezone, transaction_types, event_types}
+```
+
+### Phase 1: wallets, history, totals, credit and debit
+
+**`drwallet_wallet( $user )`**
+
+```
+{ok, user {id, name, email, registered}, user_id,
+ balances {CUR: {balance, cashback, withdrawable}},
+ credits [{id, source, currency, amount, remaining, expires_at, limited, ref, created_at}],
+ withdrawals [{id, user_id, currency, amount, status, created_at, processed_at, ...}],
+ can_withdraw}
+```
+
+- `credits` are in spending order: soonest expiry first.
+- `ref` is the platform reference of a platform cashback credit.
+- `limited` = only for some products.
+
+**`drwallet_wallets( $args )`** is the Wallets screen.
+
+Arguments:
+
+| Argument | Values |
+|---|---|
+| `q` | Login, email, name or `#id` |
+| `status` | `active` or `empty` |
+| `currency` | The currency the amount filters use |
+| `balance_min`, `balance_max` | Amount |
+| `deposits_min`, `deposits_max` | Amount |
+| `spent_min`, `spent_max` | Amount |
+| `cashback` | `yes` or `no` |
+| `expiring` | `7`, `30` or `90` |
+| `withdrawal` | `pending` |
+| `role` | A role slug |
+| `registered_from`, `registered_to`, `active_from`, `active_to` | `Y-m-d`, site time |
+| `sort` | One of the returned `sorts`, e.g. `usd_desc`, `dep_egp_asc`, `activity_desc`, `registered_asc` |
+| `page` | Page number |
+| `per_page` | `20`, `50`, `100` or `200` |
+
+Answer:
+
+```
+{ok, page, per_page, total, sort, sorts,
+ items [{user_id, login, name, email, registered, last_activity, active,
+         balances {CUR}, deposits {CUR}, spent {CUR}, has_cashback, expiring_soon}]}
+```
+
+**`drwallet_transactions( $args )`** takes `user` (optional; without it, every customer), `cursor` and `limit`. Newest
+first.
+
+```
+{ok, items [{id, user_id, type, direction (credit|debit), amount, currency, note, created_at}], next_cursor}
+```
+
+**`drwallet_totals()`**
+
+```
+{ok, as_of, day_starts_at, wallets_with_balance,
+ currencies {CUR: {balance, cashback_open, expiring_30_days, topup_today, credited_today, spent_today,
+                   withdrawals_pending, withdrawals_pending_amount}}}
+```
+
+"Today" starts at midnight in the site's time zone; `day_starts_at` gives that moment in UTC.
+
+**`drwallet_adjust( $args )`** is a write: a manual credit or debit, once per `ref`.
+
+```php
+drwallet_adjust( array(
+	'user' => 5, 'op' => 'credit', 'amount' => '50.00', 'currency' => 'EGP',
+	'expires_at' => '2027-01-31T23:59:59+02:00', // credit only; absent = never expires
+	'reason' => 'Compensation for order 123', 'ref' => 'social-adj-981',
+	'actor' => array( 'platform' => 'social', 'id' => '12', 'name' => 'Mohamed Kassem' ),
+) );
+// {ok, duplicate, op, user_id, currency, amount, transaction_id, balance}
+```
+
+- A debit takes the soonest-expiring balance first.
+- No email is sent.
+
+### Phase 2: codes
+
+**`drwallet_codes( $args )`** takes `search`, `type`, `status`, `page` and `per_page`.
+
+```
+{ok, page, per_page, total, items [code]}
+```
+
+A `code` is:
+
+```
+{id, name, type, status, value, discount_kind, currency, max_uses, used_count, valid_from, valid_until,
+ locked_user_id, customers, rules, notes, created_at, created_by}
+```
+
+- The plaintext code is never stored, so it is never in a code.
+- `type` is `wallet_credit`, `cart_discount` or `gift_card_game`.
+- `status` is `active`, `disabled` or `used_up`.
+
+**`drwallet_code( $id )`**
+
+```
+{ok, code, summary {uses, customers, totals {CUR}}, usages [{kind, user_id, order_id, amount, currency, created_at}]}
+```
+
+**`drwallet_code_create( $args )`** is a write, with the same fields as Create codes:
+
+| Field | Value |
+|---|---|
+| `type` | Code type |
+| `value` | Not for a gift card |
+| `currency` | Currency |
+| `discount_kind` | `percent` or `fixed` |
+| `product_id` | Gift card: the product or variation id |
+| `max_uses` | Default 1; 0 = unlimited |
+| `valid_from`, `valid_until` | ISO 8601 with zone |
+| `name`, `notes` | Text |
+| `count` | 1-500 |
+| `locked_user` | A user |
+| `rules` | `usage_limit_per_user`, `batch_expiry_days`, `app_only`, and for a discount: `target`, `apply_to`, `mode`, `ids`, `variations`, `groups`, `min_amount`, `max_amount`, `min_items`, `max_items`, `order_rule`, `nth`, `ordinals` |
+| `customers_mode` | `none`, `shared` or `each`; needs the "Codes for chosen customers" switch |
+| `customers` | User ids |
+| `email_customers` | `each` only |
+| `ref` | Optional |
+| `actor` | The Social person |
+
+Answer:
+
+```
+{ok, duplicate, ids, items [{id, code, user_id}], emails {sent, failed}|null}
+```
+
+- **The plaintext codes are in this answer only.** A repeat with the same `ref` answers the ids, with `items` empty.
+- `shared`: one code that only the listed customers can use. Each customer may use it `usage_limit_per_user` times,
+  default 1.
+- `each`: one code per customer, locked to them; `count` is ignored.
+
+**`drwallet_code_update( $args )`** is a write. It takes `id` and any of `name`, `valid_until` (null = never), `max_uses`
+and `value` (only before the first use), plus `actor`.
+
+```
+{ok, changed, code}
+```
+
+**`drwallet_code_status( $args )`** is a write. It takes `id`, `enable` (bool) and `actor`.
+
+```
+{ok, id, status}
+```
+
+### Phase 2: withdrawals
+
+**`drwallet_withdrawals( $args )`** takes `status` (`pending` by default, `approved`, `rejected` or `all`), `page` and
+`per_page`.
+
+```
+{ok, page, per_page, total, items [{id, user_id, name, email, currency, amount, status, note, admin_note, created_at, processed_at}]}
+```
+
+**`drwallet_withdrawal_decide( $args )`** is a write. It takes `id`, `decision` (`approve` or `reject`), `note` and
+`actor`.
+
+```
+{ok, id, status, transaction_id}
+```
+
+- Rejecting returns the amount to the wallet.
+- Deciding again the same way answers the same result; deciding the other way gives `conflict`.
+- The payout itself is made outside the plugin.
+
+### Phase 2: for a customer
+
+**`drwallet_redeem_code( $args )`** is a write. It takes `user`, `code`, `ref` (optional) and `actor`.
+
+| Kind of code | Answer |
+|---|---|
+| Wallet credit | `{ok, kind: "wallet_credit", amount, currency}` |
+| Gift card | `{ok, kind: "gift_card", order_id}`: the order is made and goes to Processing. |
+| Order gift | `{ok, kind: "order_gift", order_id}`: the order moves to this customer. |
+
+- App-only codes are accepted here. Discount codes answer `checkout_only`.
+- Failures count against the website's attempt throttle (`too_many_attempts`, `retry_after`).
+
+**`drwallet_withdrawal_request( $args )`** is a write. It takes `user`, `amount`, `currency`, `note`, `ref` and `actor`.
+
+```
+{ok, duplicate, id, transaction_id, status: "pending"}
+```
+
+- The amount is held at once.
+- The withdrawal gate of Settings applies: `withdrawals_closed`, `below_minimum`.
+- Cashback that is for purchases only is never withdrawn (`insufficient_balance`).
+
+### Phase 2: order gifts
+
+**`drwallet_order_gift( $order_id )`** gives the gift state of one order:
+
+```
+{ok, order_id, number, owner_id, status, offered, eligible, wait_seconds, wait_days, code_pending, code_created_at,
+ no_wait, transferred, history [{type (purchase|gift), at, from {id,name,email}, to {id,name,email}}]}
+```
+
+**`drwallet_order_gifts( $user )`** gives the customer's completed orders that are offered as a gift, with the
+waiting time left, or that hold an unused code.
+
+```
+{ok, user_id, enabled, items [as above]}
+```
+
+**`drwallet_order_gift_send( $args )`** is a write. It takes `user`, `order_id`, `accept_warning` (must be `true`),
+`ref` and `actor`.
+
+```
+{ok, order_id, code}
+```
+
+- Show the customer the warning first: the code cannot be cancelled or refunded, the order leaves their account, and
+  they lose access to it.
+- **The code is in this answer only.** A repeat with the same `ref` answers `code: null`.
+- Possible errors: `waiting_period`, `not_eligible`, `warning_not_accepted`, `not_found` (not this customer's order).
+
+**`drwallet_order_gift_disable( $args )`** is a write. It takes `order_id` and `actor`.
+
+```
+{ok, order_id, disabled}
+```
+
+**`drwallet_order_gift_no_wait( $args )`** is a write. It takes `order_id`, `no_wait` (bool) and `actor`, and answers
+the gift state above. This is the per-order exception from the waiting period.
+
+### Phase 3: settings, rules, audit log
+
+**`drwallet_settings()`**
+
+```
+{ok, settings {field: value}, feature_keys}
+```
+
+- These are the fields of the Settings screen, e.g. `withdraw_mode`, `withdraw_users`, `topup_min`,
+  `platform_cashback_days`, `order_gift_days`, `connector_mode`, `features {key: "0"|"1"}`, `rule_types {type: "0"|"1"}`,
+  `rates {CUR: rate}`.
+- Values are strings, the way the form holds them.
+
+**`drwallet_settings_update( $args )`** is a write. It takes `changes` (field => value) and `actor`.
+
+```php
+drwallet_settings_update( array(
+	'changes' => array( 'order_gift_days' => '7', 'features' => array( 'withdrawals' => true ) ),
+	'actor'   => $actor,
+) );
+// {ok, changed [option names]}   or   {ok:false, error:"invalid_input", fields {field: message}}
+```
+
+- Only the fields sent change.
+- Everything is checked like the Settings screen. Nothing is saved when one field is wrong.
+- `features`, `rule_types`, `rates` and `gateway_kinds` merge key by key.
+- The connector can turn its own switch off.
+
+**`drwallet_rules( $args )`** takes `type` (optional).
+
+```
+{ok, types, enabled_types, items [rule]}
+```
+
+A rule is:
+
+```
+{id, name, type, enabled, priority, starts_at, ends_at, days_of_week, time_from, time_to, config, created_at, ...}
+```
+
+**`drwallet_rule( $id )`**
+
+```
+{ok, rule}
+```
+
+**`drwallet_rule_save( $args )`** is a write. It takes `id` (absent = new rule), `input` and `actor`.
+
+```
+{ok, rule}
+```
+
+- `input` has the fields of a rule: `name`, `type`, `priority`, `enabled`, `starts_at`, `ends_at`, `days_of_week`,
+  `time_from`, `time_to` and `config`.
+- The easiest way to change a rule: read it, change fields, send it back.
+- The type of an existing rule never changes.
+- The checks are those of the Rules screen (`errors`).
+
+**`drwallet_rule_status( $args )`** is a write. It takes `id`, `enable` and `actor`.
+
+**`drwallet_rule_delete( $args )`** is a write. It takes `id` and `actor`.
+
+**`drwallet_audit( $args )`** takes `cursor`, `limit`, `action` and `user`. Newest first.
+
+```
+{ok, items [{id, action, user_id, actor_id, via, data, created_at}], next_cursor}
+```
+
+## 5. Events
+
+```php
+add_action( 'drwallet_event', function ( string $type, array $data ) { /* write to the outbox */ }, 10, 2 );
+// or one type: add_action( 'drwallet_event_transaction_created', function ( array $data ) { ... } );
+```
+
+When events fire:
+
+- Only while the connector switch is on.
+- Only **after the change is saved**. A change that is rolled back is never announced.
+- A listener that throws is logged and ignored: it never breaks the wallet.
+- Every `$data` has `type` and `at` (ISO UTC).
+- No plaintext code is ever in an event.
+
+| Type | When | Data |
+|---|---|---|
+| `transaction.created` | Any history row | `id, user_id, type, direction, amount, currency, source (credits), note, created_at` |
+| `balance.changed` | After the transactions of one save, once per customer | `user_id, balances {CUR: {balance, cashback, withdrawable}}` |
+| `credit.expiring` | Expiry notice time (Settings: notice hours) | `user_id, credit {id, source, currency, remaining, expires_at, ref, ...}` |
+| `credit.expired` | A credit expired | audit data: `batch_id, currency, expired_amount, expires_at` |
+| `wallet.adjusted` | Manual credit or debit (screen, API or connector) | audit data |
+| `code.created`, `code.updated`, `code.used` | Codes | audit data: `code_id`, ... |
+| `withdrawal.requested`, `withdrawal.decided` | Withdrawals | audit data: `withdrawal_id, currency, amount, ...` |
+| `rule.changed` | Discount rules | audit data |
+| `platform_credit.added`, `platform_credit.cancelled` | Platform cashback | audit data |
+| `settings.changed` | Settings saved (screen, import or connector) | `changed [option names], actor_id, via` |
+| `gift.redeemed` | A gift bought as a code was redeemed | `order_id, purchase_order_id, buyer_id, user_id` |
+| `order_gift.code_created`, `order_gift.code_disabled` | Order gift codes | `order_id, user_id` |
+| `order_gift.transferred` | An order changed owner | `order_id, from_user_id, to_user_id` |
+| `audit` | Any other audit row | `id, action, user_id, actor_id, via, data, created_at` |
+
+"Audit data" events have the shape `{id, action, user_id, actor_id, via, data {…}, created_at}`.
+
+Earlier history is not sent as events; read it with `drwallet_transactions()`.
+
+## 6. Test on staging
+
+`bin/staging-connector-test.php` calls every function against the real database.
+
+```bash
+wp --path=/path/to/wordpress eval-file staging-connector-test.php
+```
+
+- It uses two throw-away customers and puts the settings back when it finishes.
+- It refuses to run unless the site URL contains "staging".

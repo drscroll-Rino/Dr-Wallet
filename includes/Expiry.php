@@ -112,6 +112,13 @@ class Expiry {
 			if ( call_user_func( $this->notifier, $b ) ) {
 				$this->store->markNotified( (int) $b['id'], $now );
 				++$sent;
+				Connector\Events::raise(
+					'credit.expiring',
+					array(
+						'user_id'    => (int) $b['user_id'],
+						'credit'     => Connector\Views::credit( $b ),
+					)
+				);
 			}
 		}
 		return $sent;

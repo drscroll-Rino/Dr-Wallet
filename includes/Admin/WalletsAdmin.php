@@ -107,11 +107,14 @@ class WalletsAdmin {
 	}
 
 	/** Wallets tab with filters, sorting on every column and the page size (feature `wallets_filters`). */
-	private function render_filtered(): void {
+	/**
+	 * One page of the filtered wallets list (the Wallets screen and the connector).
+	 *
+	 * @param array $f From WalletFilters::parse().
+	 * @return array{rows:array[],total:int,error:bool}
+	 */
+	public function filtered( array $f, int $page ): array {
 		$codes = Currency::all();
-		$roles = array_keys( function_exists( 'wp_roles' ) ? wp_roles()->get_names() : array() );
-		$f     = WalletFilters::parse( wp_unslash( $_GET ), $codes, $roles ); // phpcs:ignore WordPress.Security.NonceVerification -- read-only list.
-		$page  = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification
 		$db    = $this->db();
 		$cols  = $this->legacy_columns();
 		$day   = static function ( string $d, bool $end ): string {
@@ -143,7 +146,18 @@ class WalletsAdmin {
 		$q     = WalletFilters::query( $f, $ctx, $page );
 		$total = (int) $db->get_var( $db->prepare( $q['count_sql'], $q['count_args'] ) );
 		$rows  = (array) $db->get_results( $db->prepare( $q['sql'], $q['args'] ), ARRAY_A );
-		if ( '' !== $db->last_error ) {
+		return array( 'rows' => $rows, 'total' => $total, 'error' => '' !== $db->last_error );
+	}
+
+	private function render_filtered(): void {
+		$codes = Currency::all();
+		$roles = array_keys( function_exists( 'wp_roles' ) ? wp_roles()->get_names() : array() );
+		$f     = WalletFilters::parse( wp_unslash( $_GET ), $codes, $roles ); // phpcs:ignore WordPress.Security.NonceVerification -- read-only list.
+		$page  = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification
+		$res   = $this->filtered( $f, $page );
+		$total = $res['total'];
+		$rows  = $res['rows'];
+		if ( $res['error'] ) {
 			echo '<div class="notice notice-error"><p>' . esc_html__( 'The wallets list could not be loaded. Clear the filters and try again.', 'dr-wallet' ) . '</p></div>';
 		}
 

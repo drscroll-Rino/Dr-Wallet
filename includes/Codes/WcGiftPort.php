@@ -213,7 +213,9 @@ final class WcGiftPort implements GiftPort {
 		$body .= sprintf( __( 'Your order #%1$s is now processing, and we are working on it. We will send you the delivery details on this order.', 'dr-wallet' ), $order->get_order_number() ) . "\n\n"
 			/* translators: %1$s: link to the order. */
 			. sprintf( __( 'You can see it in your account: %1$s', 'dr-wallet' ), $order->get_view_order_url() ) . "\n";
-		wp_mail( $user->user_email, __( 'A game gift order was placed for you', 'dr-wallet' ), $body );
+		if ( ! \DrWallet\Settings::mute_customer_emails() ) { // Social sends its own message from the events.
+			wp_mail( $user->user_email, __( 'A game gift order was placed for you', 'dr-wallet' ), $body );
+		}
 	}
 
 	/**

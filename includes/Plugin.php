@@ -48,6 +48,7 @@ final class Plugin {
 
 		Installer::maybe_upgrade();
 		self::$ready = true;
+		Connector\Events::$balanceFn = array( Connector\Connector::class, 'balanceOf' );
 		add_action( 'admin_notices', array( __CLASS__, 'notice_legacy_currency' ) );
 
 		add_filter( 'woocommerce_payment_gateways', array( __CLASS__, 'register_gateway' ) );
@@ -103,6 +104,17 @@ final class Plugin {
 	/** True once boot() has wired the wallet on this request. */
 	public static function ready(): bool {
 		return self::$ready;
+	}
+
+	/** @var Connector\Connector|null */
+	private static $connector = null;
+
+	/** Everything else for the connector (drwallet_wallet() and friends). */
+	public static function connector(): Connector\Connector {
+		if ( null === self::$connector ) {
+			self::$connector = new Connector\Connector();
+		}
+		return self::$connector;
 	}
 
 	/** Connector functions for platform cashback (drwallet_credit() and friends). */
@@ -296,6 +308,9 @@ final class Plugin {
 	 * @param array $batch Batch row.
 	 */
 	public static function send_expiry_notice( array $batch ): bool {
+		if ( Settings::mute_customer_emails() ) {
+			return true; // Social sends the message (event credit.expiring); the batch counts as notified.
+		}
 		$user = get_userdata( (int) $batch['user_id'] );
 		if ( ! $user || ! is_email( $user->user_email ) ) {
 			return false;

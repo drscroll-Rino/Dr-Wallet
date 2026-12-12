@@ -44,6 +44,8 @@ final class Settings {
 			'dr_wallet_order_gift_categories'   => array(),
 			'dr_wallet_rule_types'              => array(),
 			'dr_wallet_api_rate_limit'          => 120,
+			'dr_wallet_connector_mode'          => 'read',
+			'dr_wallet_connector_mute_emails'   => 0,
 		) + ActionSettings::defaults();
 	}
 
@@ -221,6 +223,16 @@ final class Settings {
 	/** Life of platform cashback sent without its own expiry date (days, 1-3650, default 30). */
 	public static function platform_cashback_days(): int {
 		return max( 1, min( 3650, (int) get_option( 'dr_wallet_platform_cashback_days', 30 ) ) );
+	}
+
+	/** Connector access: 'read' (read only) or 'control' (read and change). */
+	public static function connector_mode(): string {
+		return 'control' === get_option( 'dr_wallet_connector_mode', 'read' ) ? 'control' : 'read';
+	}
+
+	/** True when the connector is on and Social sends the customer messages instead of the wallet's own emails. */
+	public static function mute_customer_emails(): bool {
+		return Features::enabled( 'connector' ) && 1 === (int) get_option( 'dr_wallet_connector_mute_emails', 0 );
 	}
 
 	public static function phone_digits(): int {

@@ -57,3 +57,205 @@ if ( ! function_exists( 'drwallet_get_balance' ) ) {
 		return \DrWallet\Plugin::platform()->balance( $user );
 	}
 }
+
+/* ---------------------------------------------------------------------- */
+/* Connector (Social): everything else. Behind the `connector` switch.     */
+/* Contract: docs/connector.md. Writes need "Read and control", a service  */
+/* user who can manage WooCommerce and actor = {platform, id, name}.       */
+/* ---------------------------------------------------------------------- */
+
+if ( ! function_exists( 'drwallet_connector_status' ) ) {
+	/** Health and contract info: version, connector on/off, mode (read|control|off), can_write, features, currencies, time zone, type codes. Works while the connector is off. */
+	function drwallet_connector_status(): array {
+		return \DrWallet\Plugin::connector()->status();
+	}
+}
+
+if ( ! function_exists( 'drwallet_wallet' ) ) {
+	/** One customer's wallet: balances per currency (balance, cashback, withdrawable), credits in spending order, withdrawals. */
+	function drwallet_wallet( $user ): array {
+		return \DrWallet\Plugin::connector()->wallet( $user );
+	}
+}
+
+if ( ! function_exists( 'drwallet_wallets' ) ) {
+	/** The Wallets screen list with its filters and sort (page by page). */
+	function drwallet_wallets( array $args = array() ): array {
+		return \DrWallet\Plugin::connector()->wallets( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_transactions' ) ) {
+	/** History newest first by cursor: one customer (user) or all customers. */
+	function drwallet_transactions( array $args = array() ): array {
+		return \DrWallet\Plugin::connector()->transactions( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_totals' ) ) {
+	/** Figures for the wallet page: balances, wallets with a balance, open cashback, expiring in 30 days, today, pending withdrawals. */
+	function drwallet_totals(): array {
+		return \DrWallet\Plugin::connector()->totals();
+	}
+}
+
+if ( ! function_exists( 'drwallet_adjust' ) ) {
+	/** Credit or debit by hand, once per ref (write). */
+	function drwallet_adjust( array $args ): array {
+		return \DrWallet\Plugin::connector()->adjust( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_codes' ) ) {
+	/** Codes list (search, type, status, page). */
+	function drwallet_codes( array $args = array() ): array {
+		return \DrWallet\Plugin::connector()->codes( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_code' ) ) {
+	/** One code with its uses. */
+	function drwallet_code( $id ): array {
+		return \DrWallet\Plugin::connector()->code( $id );
+	}
+}
+
+if ( ! function_exists( 'drwallet_code_create' ) ) {
+	/** Create codes; the plaintext codes are in this answer only (write). */
+	function drwallet_code_create( array $args ): array {
+		return \DrWallet\Plugin::connector()->codeCreate( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_code_update' ) ) {
+	/** Edit a code: name, valid_until, max_uses, value (write). */
+	function drwallet_code_update( array $args ): array {
+		return \DrWallet\Plugin::connector()->codeUpdate( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_code_status' ) ) {
+	/** Enable or disable a code (write). */
+	function drwallet_code_status( array $args ): array {
+		return \DrWallet\Plugin::connector()->codeStatus( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_withdrawals' ) ) {
+	/** Withdrawal requests (status, page). */
+	function drwallet_withdrawals( array $args = array() ): array {
+		return \DrWallet\Plugin::connector()->withdrawals( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_withdrawal_decide' ) ) {
+	/** Approve or reject a withdrawal (write). */
+	function drwallet_withdrawal_decide( array $args ): array {
+		return \DrWallet\Plugin::connector()->withdrawalDecide( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_withdrawal_request' ) ) {
+	/** Ask for a withdrawal for a customer, once per ref (write). */
+	function drwallet_withdrawal_request( array $args ): array {
+		return \DrWallet\Plugin::connector()->withdrawalRequest( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_redeem_code' ) ) {
+	/** Redeem a code for a customer (write). */
+	function drwallet_redeem_code( array $args ): array {
+		return \DrWallet\Plugin::connector()->redeem( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_order_gift' ) ) {
+	/** Gift state and ownership history of one order. */
+	function drwallet_order_gift( $order_id ): array {
+		return \DrWallet\Plugin::connector()->orderGift( $order_id );
+	}
+}
+
+if ( ! function_exists( 'drwallet_order_gifts' ) ) {
+	/** A customer's completed orders that can be sent as a gift, or hold an unused gift code. */
+	function drwallet_order_gifts( $user ): array {
+		return \DrWallet\Plugin::connector()->orderGifts( $user );
+	}
+}
+
+if ( ! function_exists( 'drwallet_order_gift_send' ) ) {
+	/** Make the one-time gift code of a customer's completed order (write). */
+	function drwallet_order_gift_send( array $args ): array {
+		return \DrWallet\Plugin::connector()->orderGiftSend( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_order_gift_disable' ) ) {
+	/** Disable an unused order gift code (write). */
+	function drwallet_order_gift_disable( array $args ): array {
+		return \DrWallet\Plugin::connector()->orderGiftDisable( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_order_gift_no_wait' ) ) {
+	/** Exempt one order from the gift waiting period, or apply it again (write). */
+	function drwallet_order_gift_no_wait( array $args ): array {
+		return \DrWallet\Plugin::connector()->orderGiftNoWait( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_settings' ) ) {
+	/** Every setting and switch. */
+	function drwallet_settings(): array {
+		return \DrWallet\Plugin::connector()->settings();
+	}
+}
+
+if ( ! function_exists( 'drwallet_settings_update' ) ) {
+	/** Change settings, validated like the Settings screen (write). */
+	function drwallet_settings_update( array $args ): array {
+		return \DrWallet\Plugin::connector()->settingsUpdate( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_rules' ) ) {
+	/** Discount rules. */
+	function drwallet_rules( array $args = array() ): array {
+		return \DrWallet\Plugin::connector()->rules( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_rule' ) ) {
+	/** One discount rule. */
+	function drwallet_rule( $id ): array {
+		return \DrWallet\Plugin::connector()->rule( $id );
+	}
+}
+
+if ( ! function_exists( 'drwallet_rule_save' ) ) {
+	/** Create or replace a discount rule (write). */
+	function drwallet_rule_save( array $args ): array {
+		return \DrWallet\Plugin::connector()->ruleSave( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_rule_status' ) ) {
+	/** Enable or disable a discount rule (write). */
+	function drwallet_rule_status( array $args ): array {
+		return \DrWallet\Plugin::connector()->ruleStatus( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_rule_delete' ) ) {
+	/** Delete a discount rule (write). */
+	function drwallet_rule_delete( array $args ): array {
+		return \DrWallet\Plugin::connector()->ruleDelete( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_audit' ) ) {
+	/** Audit log newest first by cursor (action, user). */
+	function drwallet_audit( array $args = array() ): array {
+		return \DrWallet\Plugin::connector()->audit( $args );
+	}
+}

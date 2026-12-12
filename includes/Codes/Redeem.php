@@ -189,6 +189,61 @@ class Redeem {
 		echo '</section></div>';
 	}
 
+	/**
+	 * Redeem a code for a customer from the connector (Social), with the website's rules: the same attempt throttle,
+	 * order-gift codes first, then wallet-credit and gift-card codes. Cart-discount codes only work in the website cart.
+	 * App-only codes are accepted here (Social is the app). Never throws.
+	 *
+	 * @return array{ok:bool,error?:string,kind?:string,amount?:string,currency?:string,order_id?:int,retry_after?:int}
+	 */
+	public function redeem_for( string $code, int $uid ): array {
+		if ( ! $this->allowed() ) {
+			return array( 'ok' => false, 'error' => 'codes_disabled' );
+		}
+		$throttle = $this->throttle();
+		$gate     = $throttle->check( null, $uid );
+		if ( ! $gate['allowed'] ) {
+			return array( 'ok' => false, 'error' => 'too_many_attempts', 'retry_after' => (int) $gate['retry_after'] );
+		}
+		$invalid = static function () use ( $throttle, $uid ): array {
+			$throttle->recordFailure( null, $uid );
+			return array( 'ok' => false, 'error' => 'invalid_code' );
+		};
+		$gift = OrderGift::redeem( $code, $uid );
+		if ( null !== $gift ) {
+			return $gift['ok']
+				? array( 'ok' => true, 'kind' => 'order_gift', 'order_id' => (int) $gift['order'] )
+				: array( 'ok' => false, 'error' => 'gift_not_redeemable', 'order_id' => (int) $gift['order'] );
+		}
+		try {
+			$row = $this->svc->lookupUsable( $code, $uid );
+			if ( null === $row || ! $this->allowed( (string) $row['type'] ) ) {
+				return $invalid();
+			}
+			switch ( $row['type'] ) {
+				case 'wallet_credit':
+					$res = $this->svc->redeemWallet( (int) $row['id'], $uid );
+					return array( 'ok' => true, 'kind' => 'wallet_credit', 'amount' => Money::fromDecimalString( (string) $res['amount'] )->toDecimalString( 2 ), 'currency' => (string) $res['currency'] );
+				case 'gift_card_game':
+					$orderId = $this->create_gift_order( $row, $uid );
+					$order   = wc_get_order( $orderId );
+					if ( ! $order ) {
+						throw new \RuntimeException( 'Gift order missing.' );
+					}
+					$this->finish_gift( $order, (int) $row['id'] );
+					return array( 'ok' => true, 'kind' => 'gift_card', 'order_id' => (int) $orderId );
+				case 'cart_discount':
+					return array( 'ok' => false, 'error' => 'checkout_only' );
+			}
+			return $invalid();
+		} catch ( CodeRejected $e ) {
+			return $invalid();
+		} catch ( \Throwable $e ) {
+			error_log( 'Dr Wallet: connector code redemption failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			return array( 'ok' => false, 'error' => 'internal_error' );
+		}
+	}
+
 	public function handle_redeem(): void {
 		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) || empty( $_POST['dr_wallet_redeem_action'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return;

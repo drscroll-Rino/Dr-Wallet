@@ -162,18 +162,32 @@ final class OrderGift {
 			wc_add_notice( __( 'Please tick the box to confirm that you understand the gift code cannot be cancelled or refunded.', 'dr-wallet' ), 'error' );
 			return;
 		}
-		$order = wc_get_order( $orderId );
-		$uid   = get_current_user_id();
-		$lock  = 'dr_wallet_ogift_lock_' . $orderId;
-		if ( ! $order || ! add_option( $lock, time(), '', false ) ) {
+		$res = self::make_code( $orderId, get_current_user_id() );
+		if ( $res['ok'] ) {
+			self::$made[ $orderId ] = $res['code'];
+		} elseif ( 'internal_error' === $res['error'] ) {
+			wc_add_notice( __( 'Could not create the gift code. Please try again.', 'dr-wallet' ), 'error' );
+		} else {
 			wc_add_notice( __( 'This order cannot be sent as a gift.', 'dr-wallet' ), 'error' );
-			return;
+		}
+	}
+
+	/**
+	 * Create the one-time gift code of an order for its owner (the order page and the connector). The customer must
+	 * already have accepted the warning. The code is returned here only and never stored (only its hash).
+	 *
+	 * @return array{ok:bool,code?:string,error?:string} error: not_allowed | internal_error.
+	 */
+	public static function make_code( int $orderId, int $uid ): array {
+		$order = wc_get_order( $orderId );
+		$lock  = 'dr_wallet_ogift_lock_' . $orderId;
+		if ( ! $order || $uid <= 0 || ! add_option( $lock, time(), '', false ) ) {
+			return array( 'ok' => false, 'error' => 'not_allowed' );
 		}
 		try {
 			$order = wc_get_order( $orderId ); // Fresh, inside the lock.
 			if ( ! $order || ! self::can_send( $order, $uid ) ) {
-				wc_add_notice( __( 'This order cannot be sent as a gift.', 'dr-wallet' ), 'error' );
-				return;
+				return array( 'ok' => false, 'error' => 'not_allowed' );
 			}
 			$plain = CodeHasher::generate();
 			$hash  = CodeHasher::hash( $plain, Secret::get() );
@@ -184,10 +198,11 @@ final class OrderGift {
 			$order->update_meta_data( self::META_AT, gmdate( 'Y-m-d H:i:s' ) );
 			$order->save();
 			$order->add_order_note( __( 'Order gift: the customer created a gift code for this order (not redeemed yet).', 'dr-wallet' ) );
-			self::$made[ $orderId ] = $plain;
+			\DrWallet\Connector\Events::raise( 'order_gift.code_created', array( 'order_id' => $orderId, 'user_id' => $uid ) );
+			return array( 'ok' => true, 'code' => $plain );
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: order gift code failed for order ' . $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
-			wc_add_notice( __( 'Could not create the gift code. Please try again.', 'dr-wallet' ), 'error' );
+			return array( 'ok' => false, 'error' => 'internal_error' );
 		} finally {
 			delete_option( $lock );
 		}
@@ -318,7 +333,10 @@ final class OrderGift {
 			delete_option( self::INDEX . $hash );
 			/* translators: 1: previous owner, 2: new owner. */
 			$order->add_order_note( sprintf( __( 'Order gift: ownership moved from %1$s to %2$s (gift code redeemed).', 'dr-wallet' ), $buyer['name'] . ' (#' . $from . ')', $to['name'] . ' (#' . $uid . ')' ) );
-			self::tell_old_owner( $buyer, $order );
+			if ( ! \DrWallet\Settings::mute_customer_emails() ) {
+				self::tell_old_owner( $buyer, $order );
+			}
+			\DrWallet\Connector\Events::raise( 'order_gift.transferred', array( 'order_id' => $orderId, 'from_user_id' => $from, 'to_user_id' => $uid ) );
 			return array( 'ok' => true, 'message' => '', 'order' => $orderId );
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: order gift redemption failed for order ' . $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
@@ -378,19 +396,75 @@ final class OrderGift {
 
 	/** A cancelled, refunded or failed order: its unused gift code stops working. */
 	public function drop_code( $orderId ): void {
-		$order = wc_get_order( (int) $orderId );
+		self::disable_code( (int) $orderId );
+	}
+
+	/** Disable the unused gift code of an order. @return bool True when there was one. */
+	public static function disable_code( int $orderId ): bool {
+		$order = wc_get_order( $orderId );
 		if ( ! $order ) {
-			return;
+			return false;
 		}
 		$hash = (string) $order->get_meta( self::META_HASH );
 		if ( '' === $hash ) {
-			return;
+			return false;
 		}
 		delete_option( self::INDEX . $hash );
 		$order->delete_meta_data( self::META_HASH );
 		$order->delete_meta_data( self::META_AT );
 		$order->save();
 		$order->add_order_note( __( 'Order gift: the unused gift code was disabled.', 'dr-wallet' ) );
+		\DrWallet\Connector\Events::raise( 'order_gift.code_disabled', array( 'order_id' => $orderId, 'user_id' => (int) $order->get_user_id() ) );
+		return true;
+	}
+
+	/** Exempt one order from the waiting period (true) or apply it again (false). */
+	public static function set_no_wait( \WC_Order $order, bool $on ): void {
+		if ( $on ) {
+			$order->update_meta_data( self::META_NOWAIT, 'yes' );
+		} else {
+			$order->delete_meta_data( self::META_NOWAIT );
+		}
+		$order->save();
+		$order->add_order_note( $on ? __( 'Order gift: this order may be sent as a gift now (waiting period skipped).', 'dr-wallet' ) : __( 'Order gift: the waiting period applies to this order again.', 'dr-wallet' ) );
+	}
+
+	/**
+	 * Gift state of an order for the connector: offer, waiting time, pending code, exception, ownership history.
+	 *
+	 * @return array
+	 */
+	public static function info( \WC_Order $order ): array {
+		$uid   = (int) $order->get_user_id();
+		$st    = self::state( $order, $uid );
+		$chain = $order->get_meta( self::META_CHAIN );
+		$iso   = static function ( $utc ): ?string {
+			return \DrWallet\Connector\Input::iso( $utc );
+		};
+		$history = array();
+		foreach ( is_array( $chain ) ? $chain : array() as $e ) {
+			$history[] = array(
+				'type' => isset( $e['type'] ) ? (string) $e['type'] : '',
+				'at'   => $iso( isset( $e['at'] ) ? $e['at'] : null ),
+				'from' => isset( $e['from'] ) && is_array( $e['from'] ) ? $e['from'] : null,
+				'to'   => isset( $e['to'] ) && is_array( $e['to'] ) ? $e['to'] : null,
+			);
+		}
+		return array(
+			'order_id'        => (int) $order->get_id(),
+			'number'          => (string) $order->get_order_number(),
+			'owner_id'        => $uid,
+			'status'          => (string) $order->get_status(),
+			'offered'         => $st['offered'],
+			'eligible'        => $st['eligible'],
+			'wait_seconds'    => (int) $st['wait'],
+			'wait_days'       => OrderGiftPolicy::daysLeft( (int) $st['wait'] ),
+			'code_pending'    => '' !== (string) $order->get_meta( self::META_HASH ),
+			'code_created_at' => $iso( (string) $order->get_meta( self::META_AT ) ),
+			'no_wait'         => 'yes' === $order->get_meta( self::META_NOWAIT ),
+			'transferred'     => 'yes' === $order->get_meta( self::META_MOVED ),
+			'history'         => $history,
+		);
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -453,14 +527,7 @@ final class OrderGift {
 		if ( ! $order instanceof \WC_Order || ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
-		$on = 'yes' !== $order->get_meta( self::META_NOWAIT );
-		if ( $on ) {
-			$order->update_meta_data( self::META_NOWAIT, 'yes' );
-		} else {
-			$order->delete_meta_data( self::META_NOWAIT );
-		}
-		$order->save();
-		$order->add_order_note( $on ? __( 'Order gift: this order may be sent as a gift now (waiting period skipped).', 'dr-wallet' ) : __( 'Order gift: the waiting period applies to this order again.', 'dr-wallet' ) );
+		self::set_no_wait( $order, 'yes' !== $order->get_meta( self::META_NOWAIT ) );
 	}
 
 	/** Manual only: an administrator disables a code nobody redeemed (the customer cannot). */

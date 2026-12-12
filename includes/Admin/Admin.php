@@ -219,6 +219,7 @@ class Admin {
 			'The expiry must be in the future.'                      => __( 'The expiry must be in the future.', 'dr-wallet' ),
 			'Attempts must be a whole number from 1 to 1000.'        => __( 'Attempts must be a whole number from 1 to 1000.', 'dr-wallet' ),
 			'Requests per minute must be a whole number from 1 to 10000.' => __( 'Requests per minute must be a whole number from 1 to 10000.', 'dr-wallet' ),
+			'Choose read only or read and control.'                      => __( 'Choose read only or read and control.', 'dr-wallet' ),
 			'The top-up minimum must be 0 or more.'                  => __( 'The top-up minimum must be 0 or more.', 'dr-wallet' ),
 			'The top-up minimum cannot be greater than the maximum.' => __( 'The top-up minimum cannot be greater than the maximum.', 'dr-wallet' ),
 			'The gateway charge percentage must be between 0 and 100.' => __( 'The gateway charge percentage must be between 0 and 100.', 'dr-wallet' ),
@@ -732,6 +733,8 @@ class Admin {
 			'platform_cashback_days' => (string) Settings::platform_cashback_days(),
 			'order_gift_days'     => (string) \DrWallet\Codes\OrderGift::days(),
 			'api_rate_limit'      => (string) Settings::api_rate_limit(),
+			'connector_mode'      => Settings::connector_mode(),
+			'connector_mute_emails' => 1 === (int) get_option( 'dr_wallet_connector_mute_emails', 0 ) ? '1' : '0',
 		);
 		foreach ( array( 'signup', 'review', 'visit' ) as $a ) {
 			$cur[ 'act_' . $a . '_amount' ]      = Settings::action( $a )['amount']->toPlainString() ?: '0';
@@ -931,6 +934,15 @@ class Admin {
 		$row( __( 'Categories', 'dr-wallet' ), 'order_gift_categories', ProductPicker::categoriesSelect( 'order_gift_categories', $ogIds( 'order_gift_categories', \DrWallet\Codes\OrderGift::OPT_CATEGORIES ) ), __( 'Sub-categories are included.', 'dr-wallet' ) );
 		$row( __( 'Waiting period (days)', 'dr-wallet' ), 'order_gift_days', $text( 'order_gift_days' ), __( 'An order can be sent only this many days after its owner got it (purchase or gift received). Default 10; 0 = no wait. One order can be exempted from the order screen (Order actions).', 'dr-wallet' ) );
 		echo '</div>';
+		echo '<div class="drw-card" data-drw-show-if="features[connector]"><h2>' . esc_html__( 'Connector (Social)', 'dr-wallet' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'A connector plugin on this site shows the wallet in Social and acts on it through the drwallet_* functions. It runs as a WordPress user that can manage WooCommerce, and names the person in Social who acted; the audit log keeps that name.', 'dr-wallet' ) . '</p>';
+		$cmSel = '<select name="connector_mode">';
+		foreach ( array( 'read' => __( 'Read only', 'dr-wallet' ), 'control' => __( 'Read and control', 'dr-wallet' ) ) as $k => $label ) {
+			$cmSel .= '<option value="' . esc_attr( $k ) . '"' . selected( $v( 'connector_mode' ), $k, false ) . '>' . esc_html( $label ) . '</option>';
+		}
+		$row( __( 'Connector access', 'dr-wallet' ), 'connector_mode', $cmSel . '</select>', __( 'Read only: Social can see everything but change nothing. Read and control: Social can also credit, debit, create codes, decide withdrawals, change settings and act for customers.', 'dr-wallet' ) );
+		$row( __( 'Customer emails', 'dr-wallet' ), 'connector_mute_emails', '<label><input type="checkbox" name="connector_mute_emails" value="1"' . checked( $flag( 'connector_mute_emails', 1 === (int) get_option( 'dr_wallet_connector_mute_emails', 0 ) ), true, false ) . ' /> ' . esc_html__( 'Social sends the customer messages', 'dr-wallet' ) . '</label>', __( 'When ticked, the wallet stops its automatic customer emails (expiry notices, gift notices) and Social sends its own messages from the events. Emails you send on purpose (Notify the customer, Email the codes) still go out. A gift code bought for someone without an account is still emailed: it is the only way the code reaches them.', 'dr-wallet' ) );
+		echo '</div>';
 		echo '<div class="drw-card"><h2>' . esc_html__( 'Application API', 'dr-wallet' ) . '</h2>';
 		$row( __( 'Requests per minute per key', 'dr-wallet' ), 'api_rate_limit', $text( 'api_rate_limit' ), __( 'Default 120. Keys are managed under the API tab.', 'dr-wallet' ) );
 		echo '</div><p><button class="button button-primary">' . esc_html__( 'Save settings', 'dr-wallet' ) . '</button></p></form>';
@@ -1037,6 +1049,7 @@ class Admin {
 				$types
 			),
 			__( 'Integrations', 'dr-wallet' )   => array(
+				$f( 'connector', __( 'Connector (Social)', 'dr-wallet' ), __( 'A connector plugin on this site can read and, if you allow it below, change everything in the wallet for Social: wallets, history, totals, codes, gifts, withdrawals, rules and settings, and act for customers. The wallet also announces every saved change to it. Off: the connector functions answer feature_disabled and nothing is announced; the site works exactly as before.', 'dr-wallet' ) ),
 				$f( 'api', __( 'Application API', 'dr-wallet' ), __( 'The signed REST API for the app connector (off by default; routes answer 503 while off).', 'dr-wallet' ) ),
 				$f( 'platform_cashback', __( 'Platform cashback', 'dr-wallet' ), __( 'Lets a connector plugin on this site add cashback sent by an outside platform (for example a reward for an approved review): once per reference, with an expiry date (default: "Platform cashback life" below), cancellable for the unspent part, and readable with its remaining amount. It can only pay for purchases: never withdrawn or transferred. Expired cashback is removed on its date with a line in the customer history.', 'dr-wallet' ) ),
 				$f( 'custom_currencies', __( 'Choose the wallet currencies', 'dr-wallet' ), __( 'Off: USD and EGP with one exchange rate, as before. On: set the currencies of this site and a rate for each one under "Exchange rate and expiry".', 'dr-wallet' ) ),
@@ -1287,7 +1300,7 @@ class Admin {
 	 * @param array<string,mixed> $in Form input.
 	 */
 	private function save_settings( array $in, string $okMessage ): void {
-		$res = SettingsValidator::validate( $in, array( $this, 'resolveUser' ), array_keys( $this->gateway_list() ), $this->currencies_in_use() );
+		$res = $this->apply_settings( $in, get_current_user_id() );
 		if ( ! empty( $res['errors'] ) ) {
 			set_transient( 'dr_wallet_setform_' . get_current_user_id(), array( 'input' => $in, 'errors' => $res['errors'] ), 300 );
 			$this->flash( 'error', __( 'Settings were NOT saved. Please fix the highlighted fields.', 'dr-wallet' ) );
@@ -1298,20 +1311,46 @@ class Admin {
 			}
 			$this->redirect( 'settings' );
 		}
-		if ( isset( $res['values']['dr_wallet_rule_types'] ) && $res['values']['dr_wallet_rule_types'] !== RuleTypes::enabledMap() ) {
-			try {
-				Plugin::rules()->recordTypes( get_current_user_id(), $res['values']['dr_wallet_rule_types'] ); // Same audit row as the Rules tab.
-			} catch ( \Throwable $e ) {
-				$this->flash( 'error', __( 'Settings were NOT saved.', 'dr-wallet' ) );
-				$this->redirect( 'settings' );
-			}
-		}
-		foreach ( $res['values'] as $name => $value ) {
-			update_option( $name, $value );
+		if ( ! $res['saved'] ) {
+			$this->flash( 'error', __( 'Settings were NOT saved.', 'dr-wallet' ) );
+			$this->redirect( 'settings' );
 		}
 		$this->flash( 'success', $okMessage );
 		$this->redirect( 'settings' );
 	}
+
+	/**
+	 * Validate the whole Settings form and save it (the screen, the import and the connector use this).
+	 *
+	 * @param array $in The form as posted (settings_form_state() keys).
+	 * @return array{errors:array<string,string>,saved:bool,changed:string[]} Errors are English literals keyed by field;
+	 *         changed lists the option names whose value changed.
+	 */
+	public function apply_settings( array $in, int $actor ): array {
+		$res = SettingsValidator::validate( $in, array( $this, 'resolveUser' ), array_keys( $this->gateway_list() ), $this->currencies_in_use() );
+		if ( ! empty( $res['errors'] ) ) {
+			return array( 'errors' => $res['errors'], 'saved' => false, 'changed' => array() );
+		}
+		if ( isset( $res['values']['dr_wallet_rule_types'] ) && $res['values']['dr_wallet_rule_types'] !== RuleTypes::enabledMap() ) {
+			try {
+				Plugin::rules()->recordTypes( $actor, $res['values']['dr_wallet_rule_types'] ); // Same audit row as the Rules tab.
+			} catch ( \Throwable $e ) {
+				return array( 'errors' => array(), 'saved' => false, 'changed' => array() );
+			}
+		}
+		$changed = array();
+		foreach ( $res['values'] as $name => $value ) {
+			if ( get_option( $name ) !== $value ) {
+				$changed[] = $name;
+			}
+			update_option( $name, $value );
+		}
+		if ( ! empty( $changed ) ) {
+			\DrWallet\Connector\Events::raise( 'settings.changed', array( 'changed' => $changed, 'actor_id' => $actor, 'via' => \DrWallet\Connector\Context::$via ) );
+		}
+		return array( 'errors' => array(), 'saved' => true, 'changed' => $changed );
+	}
+
 
 	public function handle_settings_export(): void {
 		$this->guard( 'dr_wallet_settings_export' );

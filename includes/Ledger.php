@@ -1426,6 +1426,7 @@ class Ledger {
 					'amount'            => $amount->toDecimalString(),
 					'currency'          => $p['currency'],
 					'mode'              => self::creditMode( $p['source'] ),
+					'source'            => $p['source'], // Not a column: only for the connector event (dropped by LegacyTx::shape).
 					'details'           => $p['details'],
 					'created_by'        => $p['actor'],
 					'original_amount'   => $amount->toDecimalString(),

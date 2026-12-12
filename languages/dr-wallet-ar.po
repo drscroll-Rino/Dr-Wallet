@@ -3257,3 +3257,36 @@ msgstr "إرسال الأكواد بالبريد"
 
 msgid "Email each customer their own code (in their language). The codes are also shown here once."
 msgstr "أرسل لكل عميل الكود الخاص به بالبريد (بلغته). وتظهر الأكواد هنا أيضًا مرة واحدة."
+
+msgid "Connector (Social)"
+msgstr "الربط مع Social (الكونكتور)"
+
+msgid "A connector plugin on this site shows the wallet in Social and acts on it through the drwallet_* functions. It runs as a WordPress user that can manage WooCommerce, and names the person in Social who acted; the audit log keeps that name."
+msgstr "بلجن ربط على هذا الموقع يعرض المحفظة في Social ويتعامل معها عبر دوال drwallet_*. يعمل باسم مستخدم ووردبريس يملك صلاحية إدارة ووكومرس، ويذكر الشخص الذي نفّذ العملية في Social؛ ويحتفظ سجل العمليات بهذا الاسم."
+
+msgid "Read only"
+msgstr "قراءة فقط"
+
+msgid "Read and control"
+msgstr "قراءة وتحكّم"
+
+msgid "Connector access"
+msgstr "صلاحية الربط"
+
+msgid "Read only: Social can see everything but change nothing. Read and control: Social can also credit, debit, create codes, decide withdrawals, change settings and act for customers."
+msgstr "قراءة فقط: يرى Social كل شيء ولا يغيّر شيئًا. قراءة وتحكّم: يستطيع Social أيضًا الإضافة والخصم، وإنشاء الأكواد، والبتّ في طلبات السحب، وتغيير الإعدادات، والتنفيذ نيابةً عن العملاء."
+
+msgid "Customer emails"
+msgstr "رسائل العملاء"
+
+msgid "Social sends the customer messages"
+msgstr "Social هو من يرسل رسائل العملاء"
+
+msgid "When ticked, the wallet stops its automatic customer emails (expiry notices, gift notices) and Social sends its own messages from the events. Emails you send on purpose (Notify the customer, Email the codes) still go out. A gift code bought for someone without an account is still emailed: it is the only way the code reaches them."
+msgstr "عند التفعيل، توقف المحفظة رسائلها التلقائية للعملاء (تنبيهات الانتهاء وتنبيهات الهدايا) ويرسل Social رسائله من الأحداث. الرسائل التي ترسلها بنفسك (إشعار العميل، إرسال الأكواد بالبريد) تظل تُرسل. وكود الهدية المشترى لشخص بلا حساب يظل يُرسل بالبريد، لأنه الطريقة الوحيدة لوصول الكود إليه."
+
+msgid "A connector plugin on this site can read and, if you allow it below, change everything in the wallet for Social: wallets, history, totals, codes, gifts, withdrawals, rules and settings, and act for customers. The wallet also announces every saved change to it. Off: the connector functions answer feature_disabled and nothing is announced; the site works exactly as before."
+msgstr "بلجن ربط على هذا الموقع يستطيع قراءة كل ما في المحفظة لصالح Social، وتغييره إن سمحت بذلك بالأسفل: المحافظ، والسجل، والإجماليات، والأكواد، والهدايا، والسحب، والقواعد، والإعدادات، والتنفيذ نيابةً عن العملاء. وتُبلغه المحفظة بكل تغيير بعد حفظه. عند الإيقاف: ترد دوال الربط بـ feature_disabled ولا يُبلَّغ بشيء، ويعمل الموقع كما كان تمامًا."
+
+msgid "Choose read only or read and control."
+msgstr "اختر قراءة فقط أو قراءة وتحكّم."

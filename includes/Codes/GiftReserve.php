@@ -159,9 +159,11 @@ final class GiftReserve {
 			return;
 		}
 		if ( $uid !== $buyer ) {
-			// A customer note: shown on the buyer's order and emailed by WooCommerce in the site language.
-			$purchase->add_order_note( __( 'Your gift was redeemed. Thank you!', 'dr-wallet' ), 1 );
+			// A customer note: shown on the buyer's order and emailed by WooCommerce in the site language. While Social
+			// sends the customer messages it stays a private note (no email).
+			$purchase->add_order_note( __( 'Your gift was redeemed. Thank you!', 'dr-wallet' ), \DrWallet\Settings::mute_customer_emails() ? 0 : 1 );
 		}
+		\DrWallet\Connector\Events::raise( 'gift.redeemed', array( 'order_id' => (int) $order->get_id(), 'purchase_order_id' => (int) $from, 'buyer_id' => $buyer, 'user_id' => $uid ) );
 		/* translators: 1: gift order number, 2: customer name. */
 		$purchase->add_order_note( sprintf( __( 'Buy as a gift: gift order #%1$s was redeemed by %2$s.', 'dr-wallet' ), $order->get_order_number(), $name ) );
 	}
