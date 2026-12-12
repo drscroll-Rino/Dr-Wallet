@@ -23,6 +23,9 @@
 .drw-form .description { color: var(--drw-muted); margin-block: 4px 0; }
 .drw-report { margin-block-start: 16px; padding-block-start: 8px; border-block-start: 1px dashed var(--drw-border); }
 .drw-hidden { display: none; }
+.drw-row.drw-who-off { display: none; }
+.drw-codes-for .drw-newcode-row { margin: 0; }
+.drw-codes-for td { vertical-align: middle; }
 .drw-pager { margin-block-start: 12px; }
 .drw-pager .page-numbers { padding-block: 4px; padding-inline: 8px; text-decoration: none; }
 @media (max-width: 782px) { .drw-row > label:first-child { flex-basis: 100%; } }

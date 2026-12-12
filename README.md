@@ -86,6 +86,7 @@ Settings > Features is one grouped panel with every on/off switch (stored in opt
 | `api` | off | Every `dr-wallet/v1` route answers 503. |
 | `platform_cashback` | off | `drwallet_credit()` / `drwallet_credit_cancel()` / `drwallet_credits()` / `drwallet_get_balance()` answer `feature_disabled` (see `docs/platform-cashback.md`). |
 | `wallets_filters` | off | Wallets tab as before: search by username/email, sort by remaining balance only. On: filters (status, role, balance / deposits / spent ranges in a chosen currency, cashback, expiring within 7/30/90 days, pending withdrawal, registration and last activity dates), sorting on every column, page size, Registered and Last activity columns. |
+| `codes_customers` | off | No customer choice on Create codes. On: one code for a list of customers, or a separate code for each (`includes/Codes/CodeCustomers.php`). |
 | `order_gift` | off | No "Send as a gift" on completed orders. On: chosen products / categories, waiting period, one-time code, ownership history (`includes/Codes/OrderGift.php`). |
 | `cashback_purchase_only` | off | Order cashback can be withdrawn and transferred like any balance (on: purchases only). Platform cashback is always purchase-only. |
 

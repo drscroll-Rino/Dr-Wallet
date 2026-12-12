@@ -1,6 +1,6 @@
 <?php
 /**
- * Pure validity rules of a code row (status, window, locked user, remaining uses).
+ * Pure validity rules of a code row (status, window, locked user, customer list, remaining uses).
  *
  * @package DrWallet
  */
@@ -25,6 +25,9 @@ final class CodeValidity {
 			return 'expired';
 		}
 		if ( ! empty( $code['locked_user_id'] ) && (int) $code['locked_user_id'] !== $userId ) {
+			return 'locked';
+		}
+		if ( CodeCustomers::refuses( $code, $userId ) ) { // A code for chosen customers only (rules.customers).
 			return 'locked';
 		}
 		if ( ! self::hasUsesLeft( $code ) ) {

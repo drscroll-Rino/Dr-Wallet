@@ -12,6 +12,7 @@
 
 namespace DrWallet\Admin;
 
+use DrWallet\Codes\CodeCustomers;
 use DrWallet\Codes\CodeRules;
 use DrWallet\Codes\CodeService;
 use DrWallet\Codes\GiftProduct;
@@ -33,6 +34,10 @@ class CodesAdmin {
 
 	/** @var string[] Plaintext codes of the request that just created them (never persisted). */
 	private static $created = array();
+	/** @var array[] "A code each": rows {user:int, code:string} of the request that just created them (never persisted). */
+	private static $createdFor = array();
+	/** @var array{sent:int,failed:int}|null Emails sent with "a code each". */
+	private static $mailed = null;
 	/** @var string[] */
 	private static $errors = array();
 	/** @var array Posted input to refill the form after an error. */
@@ -154,6 +159,9 @@ class CodesAdmin {
 			'Max uses cannot be below the number of uses already made.'   => __( 'Max uses cannot be below the number of uses already made.', 'dr-wallet' ),
 			'Unknown code.'                                               => __( 'This code does not exist.', 'dr-wallet' ),
 			'Invalid expiry.'                                             => __( 'Enter valid dates.', 'dr-wallet' ),
+			'Choose at least one customer.'                               => __( 'Choose at least one customer.', 'dr-wallet' ),
+			'Choose at most 500 customers.'                               => __( 'Choose at most 500 customers.', 'dr-wallet' ),
+			'Use either "Lock to customer" or the customer list, not both.' => __( 'Use either "Lock to customer" or the customer list, not both.', 'dr-wallet' ),
 		);
 		return isset( $map[ $msg ] ) ? $map[ $msg ] : $msg;
 	}
@@ -257,9 +265,31 @@ class CodesAdmin {
 				$in['locked_user_id'] = (string) $uid;
 			}
 		}
+		$who = array( 'mode' => 'none', 'ids' => array(), 'errors' => array() );
+		if ( Features::enabled( 'codes_customers' ) ) { // Off: the customer fields are ignored (old behaviour).
+			$who = CodeCustomers::parse(
+				$this->s( $raw, 'customers_mode', 'none' ),
+				isset( $raw['customers'] ) ? $raw['customers'] : array(),
+				$lock,
+				static function ( int $id ): bool {
+					return false !== get_userdata( $id );
+				}
+			);
+			foreach ( $who['errors'] as $we ) {
+				self::$fieldErrors['customers'] = $this->tr( $we );
+				$errors[]                       = $we;
+			}
+			if ( 'shared' === $who['mode'] ) {
+				$in['rules']['customers'] = $who['ids'];
+				if ( 'cart_discount' !== $in['type'] ) { // Discount codes already have "Uses per customer" in their own rules.
+					$in['rules']['usage_limit_per_user'] = $this->s( $raw, 'customers_limit', '1' );
+				}
+			}
+		}
+		$each  = 'each' === $who['mode'];
 		$count = $this->s( $raw, 'count', '1' );
-		$n     = ctype_digit( $count ) ? (int) $count : 0;
-		if ( $n < 1 || $n > CodeService::MAX_BATCH ) {
+		$n     = $each ? count( $who['ids'] ) : ( ctype_digit( $count ) ? (int) $count : 0 );
+		if ( ! $each && ( $n < 1 || $n > CodeService::MAX_BATCH ) ) {
 			self::$errors[] = sprintf(
 				/* translators: %d: maximum batch size. */
 				__( 'The number of codes must be between 1 and %d.', 'dr-wallet' ),
@@ -278,7 +308,7 @@ class CodesAdmin {
 		}
 		set_transient( 'dr_wallet_codetoken_' . $token, 1, DAY_IN_SECONDS );
 		try {
-			$res = $this->svc->create( get_current_user_id(), $v['spec'], $n );
+			$res = $this->svc->create( get_current_user_id(), $v['spec'], $n, false, $each ? $who['ids'] : array() );
 		} catch ( NotAuthorized $e ) {
 			$this->deny();
 			return;
@@ -289,10 +319,57 @@ class CodesAdmin {
 			return;
 		}
 		self::$old = array();
+		if ( $each ) { // Shown once on the page (customer, code, Copy); optionally emailed. Never kept.
+			foreach ( $res['codes'] as $i => $code ) {
+				self::$createdFor[] = array( 'user' => (int) $who['ids'][ $i ], 'code' => $code );
+			}
+			if ( '1' === $this->s( $raw, 'customers_email' ) ) {
+				self::$mailed = array( 'sent' => 0, 'failed' => 0 );
+				foreach ( self::$createdFor as $c ) {
+					++self::$mailed[ $this->emailCode( $c['user'], $c['code'], $v['spec'] ) ? 'sent' : 'failed' ];
+				}
+			}
+			return;
+		}
 		if ( $n > 1 ) {
 			$this->stream_csv( $res['ids'], $res['codes'] );
 		}
 		self::$created = $res['codes'];
+	}
+
+	/**
+	 * Email one customer their own code ("a code each"), in the customer's language. The code is in the email body
+	 * only (never logged or stored).
+	 *
+	 * @param array $spec The created spec (type, value, currency).
+	 */
+	private function emailCode( int $userId, string $code, array $spec ): bool {
+		$u = get_userdata( $userId );
+		if ( ! $u || ! is_email( $u->user_email ) ) {
+			return false;
+		}
+		$switched = function_exists( 'switch_to_user_locale' ) ? switch_to_user_locale( $userId ) : false;
+		$site     = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		$url      = function_exists( 'wc_get_account_endpoint_url' ) ? wc_get_account_endpoint_url( \DrWallet\Codes\Redeem::ENDPOINT ) : home_url( '/' );
+		/* translators: %s: site name. */
+		$subject = sprintf( __( 'Your code from %s', 'dr-wallet' ), $site );
+		$lines   = array(
+			/* translators: %s: customer name. */
+			sprintf( __( 'Hello %s,', 'dr-wallet' ), $u->display_name ),
+			'',
+			/* translators: %s: the code. */
+			sprintf( __( 'Here is your code: %s', 'dr-wallet' ), $code ),
+			'',
+			/* translators: %s: link to the Redeem Code page. */
+			sprintf( __( 'Use it from My account > Redeem Code: %s', 'dr-wallet' ), $url ),
+			__( 'This code works only on your account. Do not share it.', 'dr-wallet' ),
+		);
+		unset( $spec );
+		$ok = (bool) wp_mail( $u->user_email, $subject, implode( "\n", $lines ) );
+		if ( $switched ) {
+			restore_previous_locale();
+		}
+		return $ok;
 	}
 
 	/** @param array $raw @return string */
@@ -432,6 +509,9 @@ class CodesAdmin {
 			}
 			echo '<p class="drw-newcode-warn">' . esc_html__( 'Copy the code now. It is shown only this once and cannot be recovered; only a hash is stored.', 'dr-wallet' ) . '</p></div>';
 		}
+		if ( ! empty( self::$createdFor ) ) {
+			$this->createdForCard();
+		}
 		if ( $id > 0 ) {
 			$this->detail( $id );
 		} elseif ( 'new' === $view || ! empty( self::$errors ) ) {
@@ -439,6 +519,52 @@ class CodesAdmin {
 		} else {
 			$this->listing();
 		}
+	}
+
+	/** "A code each": one row per customer with their code and Copy, plus a CSV download built in the browser. */
+	private function createdForCard(): void {
+		echo '<div class="drw-card drw-newcode" role="status"><h2 class="drw-newcode-title">' . esc_html__( 'Codes for your customers', 'dr-wallet' ) . '</h2>';
+		if ( null !== self::$mailed ) {
+			/* translators: 1: emails sent, 2: emails that failed. */
+			echo '<p>' . esc_html( sprintf( __( 'Emails sent: %1$d. Failed: %2$d.', 'dr-wallet' ), self::$mailed['sent'], self::$mailed['failed'] ) ) . '</p>';
+		}
+		echo '<table class="widefat striped drw-table drw-codes-for"><thead><tr><th>' . esc_html__( 'Customer', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Email', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Code', 'dr-wallet' ) . '</th></tr></thead><tbody>';
+		foreach ( self::$createdFor as $c ) {
+			$u = get_userdata( $c['user'] );
+			echo '<tr data-drw-csv="' . esc_attr( wp_json_encode( array( $c['user'], $u ? $u->display_name : '', $u ? $u->user_email : '', $c['code'] ) ) ) . '"><td>' . esc_html( $this->userLabel( $c['user'] ) ) . '</td><td>' . esc_html( $u ? $u->user_email : '-' ) . '</td><td><div class="drw-newcode-row"><input type="text" readonly class="drw-newcode-value" value="' . esc_attr( $c['code'] ) . '" onfocus="this.select()" aria-label="' . esc_attr__( 'New code', 'dr-wallet' ) . '" />'
+				. '<button type="button" class="button drw-copy" data-drw-copy="' . esc_attr( $c['code'] ) . '" data-drw-copied="' . esc_attr__( 'Copied', 'dr-wallet' ) . '">' . esc_html__( 'Copy', 'dr-wallet' ) . '</button></div></td></tr>';
+		}
+		echo '</tbody></table>';
+		echo '<p><button type="button" class="button" data-drw-csv-download="dr-wallet-codes-' . esc_attr( gmdate( 'Ymd-His' ) ) . '.csv">' . esc_html__( 'Download as CSV', 'dr-wallet' ) . '</button></p>';
+		echo '<p class="drw-newcode-warn">' . esc_html__( 'Copy or download the codes now. They are shown only this once and cannot be recovered; only a hash is stored.', 'dr-wallet' ) . '</p></div>';
+		echo '<script>' . <<<'JS'
+(function () {
+	var b = document.querySelector('[data-drw-csv-download]');
+	if (!b) { return; }
+	b.addEventListener('click', function () {
+		var q = function (v) { v = String(v); if (/^[=+\-@]/.test(v)) { v = "'" + v; } return '"' + v.replace(/"/g, '""') + '"'; };
+		var lines = ['"customer_id","name","email","code"'];
+		[].forEach.call(document.querySelectorAll('[data-drw-csv]'), function (tr) {
+			lines.push(JSON.parse(tr.getAttribute('data-drw-csv')).map(q).join(','));
+		});
+		var a = document.createElement('a');
+		a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+		a.download = b.getAttribute('data-drw-csv-download');
+		document.body.appendChild(a); a.click(); a.remove();
+	});
+})();
+JS
+			. '</script>';
+	}
+
+	/** "Locked to" text: the one locked customer, or how many customers a shared code is for. */
+	private function lockedLabel( array $r ): string {
+		if ( ! empty( $r['locked_user_id'] ) ) {
+			return $this->userLabel( (int) $r['locked_user_id'] );
+		}
+		$list = CodeCustomers::of( $r );
+		/* translators: %d: number of customers. */
+		return empty( $list ) ? '-' : sprintf( __( '%d chosen customers', 'dr-wallet' ), count( $list ) );
 	}
 
 	private function listing(): void {
@@ -480,7 +606,7 @@ class CodesAdmin {
 				esc_html( $this->statusLabel( $r['status'] ) ),
 				esc_html( (int) $r['used_count'] . ' / ' . ( (int) $r['max_uses'] > 0 ? (int) $r['max_uses'] : '∞' ) ),
 				esc_html( empty( $r['valid_until'] ) ? __( 'Never', 'dr-wallet' ) : $this->local( $r['valid_until'] ) ),
-				esc_html( empty( $r['locked_user_id'] ) ? '-' : $this->userLabel( (int) $r['locked_user_id'] ) ),
+				esc_html( $this->lockedLabel( $r ) ),
 				esc_url( $this->url( array( 'code' => (int) $r['id'] ) ) ),
 				esc_html__( 'Open', 'dr-wallet' )
 			);
@@ -524,12 +650,19 @@ class CodesAdmin {
 			__( 'Uses', 'dr-wallet' )        => (int) $r['used_count'] . ' / ' . ( (int) $r['max_uses'] > 0 ? (int) $r['max_uses'] : '∞' ),
 			__( 'Valid from', 'dr-wallet' )  => empty( $r['valid_from'] ) ? __( 'Immediately', 'dr-wallet' ) : $this->local( $r['valid_from'] ),
 			__( 'Expires', 'dr-wallet' )     => empty( $r['valid_until'] ) ? __( 'Never', 'dr-wallet' ) : $this->local( $r['valid_until'] ),
-			__( 'Locked to', 'dr-wallet' )   => empty( $r['locked_user_id'] ) ? '-' : $this->userLabel( (int) $r['locked_user_id'] ),
+			__( 'Locked to', 'dr-wallet' )   => $this->lockedLabel( $r ),
 			__( 'Created', 'dr-wallet' )     => $this->local( $r['created_at'] ) . ' / ' . $this->userLabel( (int) $r['created_by'] ),
 			__( 'Name', 'dr-wallet' )        => (string) $r['name'],
 			__( 'Notes', 'dr-wallet' )       => (string) $r['notes'],
 			__( 'Rules', 'dr-wallet' )       => wp_json_encode( $r['rules'], JSON_UNESCAPED_UNICODE ),
 		);
+		$list = CodeCustomers::of( $r );
+		if ( ! empty( $list ) ) {
+			$names = array_map( array( $this, 'userLabel' ), array_slice( $list, 0, 50 ) );
+			/* translators: %d: number of more customers. */
+			$more = count( $list ) > 50 ? ' ' . sprintf( __( 'and %d more', 'dr-wallet' ), count( $list ) - 50 ) : '';
+			$rows[ __( 'Only these customers', 'dr-wallet' ) ] = implode( ', ', $names ) . $more;
+		}
 		if ( 'gift_card_game' === $r['type'] && function_exists( 'wc_get_product' ) ) {
 			$rows = array_merge( $rows, $this->giftDetailRows( $r['rules'] ) );
 		}
@@ -723,6 +856,30 @@ class CodesAdmin {
 		$row( 'valid_from', __( 'Valid from (empty = now)', 'dr-wallet' ), $text( 'valid_from', '', 'datetime-local' ) );
 		$row( 'valid_until', __( 'Expires at (empty = never)', 'dr-wallet' ), $text( 'valid_until', '', 'datetime-local' ) );
 		$row( 'locked_user', __( 'Lock to customer (id, login or email)', 'dr-wallet' ), $text( 'locked_user' ) );
+		if ( Features::enabled( 'codes_customers' ) ) {
+			$row( 'customers_mode', __( 'Customers', 'dr-wallet' ), function () use ( $sel, $v ) {
+				$sel( 'customers_mode', array(
+					'none'   => __( 'Any customer', 'dr-wallet' ),
+					'shared' => __( 'One code for the chosen customers', 'dr-wallet' ),
+					'each'   => __( 'A separate code for each chosen customer', 'dr-wallet' ),
+				), $v( 'customers_mode', 'none' ) );
+			}, __( 'One code: only the chosen customers can use it, each up to "Uses per customer" (Max uses still caps the total). A code each: every chosen customer gets their own code, locked to them; "Number of codes" is ignored.', 'dr-wallet' ) );
+			$picked = isset( $old['customers'] ) ? CodeCustomers::ids( $old['customers'] ) : array();
+			$row( 'customers', __( 'Choose customers', 'dr-wallet' ), function () use ( $picked ) {
+				echo '<select class="wc-customer-search" multiple="multiple" name="customers[]" style="width:100%" data-minimum_input_length="3" data-placeholder="' . esc_attr__( 'Search by name, email or ID (3 letters)', 'dr-wallet' ) . '">';
+				foreach ( $picked as $id ) {
+					$u = get_userdata( $id );
+					if ( $u ) {
+						printf( '<option value="%d" selected="selected">%s</option>', (int) $id, esc_html( sprintf( '%s (#%d - %s)', $u->display_name, $id, $u->user_email ) ) );
+					}
+				}
+				echo '</select>';
+			}, __( 'Type 3 letters, then pick as many customers as you need.', 'dr-wallet' ), array( 'drw-who' => 'shared each' ) );
+			$row( 'customers_limit', __( 'Uses per customer (0 = no limit)', 'dr-wallet' ), $text( 'customers_limit', '1' ), '', array( 'drw-who' => 'shared' ) );
+			$row( 'customers_email', __( 'Email the codes', 'dr-wallet' ), function () use ( $v ) {
+				echo '<label><input type="checkbox" name="customers_email" value="1"' . checked( '1', $v( 'customers_email' ), false ) . ' /> ' . esc_html__( 'Email each customer their own code (in their language). The codes are also shown here once.', 'dr-wallet' ) . '</label>';
+			}, '', array( 'drw-who' => 'each' ) );
+		}
 		$row( 'app_only', __( 'Mobile app only', 'dr-wallet' ), function () use ( $v ) {
 			echo '<label><input type="checkbox" name="app_only" value="1"' . checked( '1', $v( 'app_only' ), false ) . ' /> ' . esc_html__( 'Accept this code only in the mobile app. The website refuses it.', 'dr-wallet' ) . '</label>';
 		} );
@@ -802,6 +959,17 @@ class CodesAdmin {
 	}
 	[type, kind].forEach(function (c) { if (c) { c.addEventListener('change', refresh); } });
 	refresh();
+
+	var who = f.elements.customers_mode;
+	if (who) {
+		var whoEls = [].slice.call(f.querySelectorAll('[data-drw-who]')), countRow = f.querySelector('[name="count"]');
+		var whoRefresh = function () {
+			whoEls.forEach(function (el) { el.classList.toggle('drw-who-off', !has(el.getAttribute('data-drw-who'), who.value)); });
+			if (countRow) { countRow.closest('.drw-row').classList.toggle('drw-who-off', who.value === 'each'); }
+		};
+		who.addEventListener('change', whoRefresh);
+		whoRefresh();
+	}
 
 	var pick = f.querySelector('[data-drw-gift] select'), note = f.querySelector('[data-drw-stock]');
 	if (pick && note && window.jQuery) {

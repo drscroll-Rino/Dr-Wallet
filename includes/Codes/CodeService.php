@@ -193,16 +193,22 @@ class CodeService {
 	 * Create $n codes from one validated spec. Plaintext codes are returned ONLY to the caller (in memory):
 	 * they are not stored, not logged, not put in the audit row or the operation result.
 	 *
-	 * @param array $spec Output of validateSpec()['spec'] (must have no errors).
+	 * @param array $spec      Output of validateSpec()['spec'] (must have no errors).
+	 * @param int[] $lockUsers One code per customer (codes for chosen customers, "a code each"): code i is locked to
+	 *                         $lockUsers[i] and $n must equal their number. Empty = every code gets the spec's lock.
 	 * @return array{ids:int[],codes:string[]}
 	 * @throws NotAuthorized|InvalidOperation
 	 */
-	public function create( int $actor, array $spec, int $n, bool $system = false ): array {
+	public function create( int $actor, array $spec, int $n, bool $system = false, array $lockUsers = array() ): array {
 		if ( ! $system ) { // $system = the shop issues the code for an order (buy as a gift); the buyer id is then the lock user.
 			$this->requireCap( $actor );
 		}
 		if ( $n < 1 || $n > self::MAX_BATCH ) {
 			throw new InvalidOperation( 'Batch size must be between 1 and ' . self::MAX_BATCH . '.' );
+		}
+		$lockUsers = array_values( array_map( 'intval', $lockUsers ) );
+		if ( ! empty( $lockUsers ) && ( count( $lockUsers ) !== $n || min( $lockUsers ) <= 0 ) ) {
+			throw new InvalidOperation( 'One customer per code is needed.' );
 		}
 		$plain = array();
 		$ids   = array();
@@ -211,7 +217,7 @@ class CodeService {
 			$this->adminKey( 'create', 0 ),
 			'code_admin',
 			array( $actor ),
-			function () use ( $actor, $spec, $n, $now, &$plain, &$ids ) {
+			function () use ( $actor, $spec, $n, $now, $lockUsers, &$plain, &$ids ) {
 				for ( $i = 0; $i < $n; $i++ ) {
 					$code = CodeHasher::generate( $this->randomFn );
 					$id   = $this->codes->insertCode(
@@ -225,7 +231,7 @@ class CodeService {
 							'used_count'     => 0,
 							'valid_from'     => $spec['valid_from'],
 							'valid_until'    => $spec['valid_until'],
-							'locked_user_id' => $spec['locked_user_id'],
+							'locked_user_id' => empty( $lockUsers ) ? $spec['locked_user_id'] : $lockUsers[ $i ],
 							'status'         => 'active',
 							'created_at'     => $now,
 							'created_by'     => $actor,

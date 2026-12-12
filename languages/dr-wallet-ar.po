@@ -3179,3 +3179,81 @@ msgstr "تم استلام الهدية: الطلب #%s أصبح الآن في ح
 
 msgid "Wallet part NOT returned automatically: this order was sent as a gift to another account. Refund it by hand if needed."
 msgstr "لم يُرجَع جزء المحفظة تلقائيًا: تم إرسال هذا الطلب كهدية إلى حساب آخر. قم بالاسترجاع يدويًا إذا لزم الأمر."
+
+msgid "Codes for chosen customers"
+msgstr "أكواد لعملاء محددين"
+
+msgid "Create codes gets a customer search: one code that only the chosen customers can use (each up to \"Uses per customer\"), or a separate code for each chosen customer, locked to them, with an optional email to each. Every other customer is refused, on the website and in the app."
+msgstr "تظهر في «إنشاء الأكواد» خانة بحث عن العملاء: كود واحد لا يستخدمه إلا العملاء المختارون (كلٌّ منهم حتى «مرات الاستخدام لكل عميل»)، أو كود منفصل لكل عميل مختار مقفول عليه، مع إمكانية إرسال بريد لكل منهم. أي عميل آخر يُرفض، على الموقع وفي التطبيق."
+
+msgid "Choose at least one customer."
+msgstr "اختر عميلًا واحدًا على الأقل."
+
+msgid "Choose at most 500 customers."
+msgstr "اختر 500 عميل كحد أقصى."
+
+msgid "Use either \"Lock to customer\" or the customer list, not both."
+msgstr "استخدم إما «قفل على عميل» أو قائمة العملاء، وليس الاثنين معًا."
+
+msgid "Your code from %s"
+msgstr "الكود الخاص بك من %s"
+
+msgid "Hello %s,"
+msgstr "مرحبًا %s،"
+
+msgid "Here is your code: %s"
+msgstr "هذا هو الكود الخاص بك: %s"
+
+msgid "Use it from My account > Redeem Code: %s"
+msgstr "استخدمه من حسابي > شحن كود: %s"
+
+msgid "This code works only on your account. Do not share it."
+msgstr "هذا الكود يعمل على حسابك فقط. لا تشاركه مع أحد."
+
+msgid "Codes for your customers"
+msgstr "أكواد عملائك"
+
+msgid "Emails sent: %1$d. Failed: %2$d."
+msgstr "رسائل أُرسلت: %1$d. فشلت: %2$d."
+
+msgid "Download as CSV"
+msgstr "تنزيل كملف CSV"
+
+msgid "Copy or download the codes now. They are shown only this once and cannot be recovered; only a hash is stored."
+msgstr "انسخ الأكواد أو نزّلها الآن. تظهر هذه المرة فقط ولا يمكن استرجاعها؛ يُحفظ منها رمز مشفّر فقط."
+
+msgid "%d chosen customers"
+msgstr "%d عميل محدد"
+
+msgid "and %d more"
+msgstr "و%d آخرين"
+
+msgid "Only these customers"
+msgstr "لهؤلاء العملاء فقط"
+
+msgid "Any customer"
+msgstr "أي عميل"
+
+msgid "One code for the chosen customers"
+msgstr "كود واحد للعملاء المختارين"
+
+msgid "A separate code for each chosen customer"
+msgstr "كود منفصل لكل عميل مختار"
+
+msgid "One code: only the chosen customers can use it, each up to \"Uses per customer\" (Max uses still caps the total). A code each: every chosen customer gets their own code, locked to them; \"Number of codes\" is ignored."
+msgstr "كود واحد: لا يستخدمه إلا العملاء المختارون، كلٌّ منهم حتى «مرات الاستخدام لكل عميل» (ويظل «أقصى عدد استخدامات» حدًّا للإجمالي). كود لكل عميل: كل عميل مختار يأخذ كودًا خاصًا به مقفولًا عليه، ويُتجاهل «عدد الأكواد»."
+
+msgid "Choose customers"
+msgstr "اختر العملاء"
+
+msgid "Search by name, email or ID (3 letters)"
+msgstr "ابحث بالاسم أو البريد أو الرقم (3 أحرف)"
+
+msgid "Type 3 letters, then pick as many customers as you need."
+msgstr "اكتب 3 أحرف، ثم اختر العملاء الذين تريدهم."
+
+msgid "Email the codes"
+msgstr "إرسال الأكواد بالبريد"
+
+msgid "Email each customer their own code (in their language). The codes are also shown here once."
+msgstr "أرسل لكل عميل الكود الخاص به بالبريد (بلغته). وتظهر الأكواد هنا أيضًا مرة واحدة."

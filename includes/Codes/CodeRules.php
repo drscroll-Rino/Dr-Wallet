@@ -9,7 +9,7 @@
  * stored name => product ids, read as {"products":[ids]}), min_amount, max_amount, min_items, max_items,
  * order_rule (any|nth_order|specific_orders), nth, ordinals, product_id + variation_id (gift cards; variation_id 0 = plain
  * product, and codes made before it existed have none), app_only (bool: redeemable only through the mobile app API,
- * never on the website).
+ * never on the website), customers (int[]: only these customers may use the code; empty = anyone).
  *
  * @package DrWallet
  */
@@ -72,6 +72,7 @@ final class CodeRules {
 			'product_id'           => max( 0, (int) $get( 'product_id', 0 ) ),
 			'variation_id'         => max( 0, (int) $get( 'variation_id', 0 ) ),
 			'app_only'            => self::flag( $get( 'app_only', false ) ),
+			'customers'            => CodeCustomers::ids( $get( 'customers', array() ) ),
 		);
 	}
 

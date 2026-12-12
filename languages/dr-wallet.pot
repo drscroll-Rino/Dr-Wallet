@@ -3204,3 +3204,81 @@ msgstr ""
 
 msgid "Wallet part NOT returned automatically: this order was sent as a gift to another account. Refund it by hand if needed."
 msgstr ""
+
+msgid "Codes for chosen customers"
+msgstr ""
+
+msgid "Create codes gets a customer search: one code that only the chosen customers can use (each up to \"Uses per customer\"), or a separate code for each chosen customer, locked to them, with an optional email to each. Every other customer is refused, on the website and in the app."
+msgstr ""
+
+msgid "Choose at least one customer."
+msgstr ""
+
+msgid "Choose at most 500 customers."
+msgstr ""
+
+msgid "Use either \"Lock to customer\" or the customer list, not both."
+msgstr ""
+
+msgid "Your code from %s"
+msgstr ""
+
+msgid "Hello %s,"
+msgstr ""
+
+msgid "Here is your code: %s"
+msgstr ""
+
+msgid "Use it from My account > Redeem Code: %s"
+msgstr ""
+
+msgid "This code works only on your account. Do not share it."
+msgstr ""
+
+msgid "Codes for your customers"
+msgstr ""
+
+msgid "Emails sent: %1$d. Failed: %2$d."
+msgstr ""
+
+msgid "Download as CSV"
+msgstr ""
+
+msgid "Copy or download the codes now. They are shown only this once and cannot be recovered; only a hash is stored."
+msgstr ""
+
+msgid "%d chosen customers"
+msgstr ""
+
+msgid "and %d more"
+msgstr ""
+
+msgid "Only these customers"
+msgstr ""
+
+msgid "Any customer"
+msgstr ""
+
+msgid "One code for the chosen customers"
+msgstr ""
+
+msgid "A separate code for each chosen customer"
+msgstr ""
+
+msgid "One code: only the chosen customers can use it, each up to \"Uses per customer\" (Max uses still caps the total). A code each: every chosen customer gets their own code, locked to them; \"Number of codes\" is ignored."
+msgstr ""
+
+msgid "Choose customers"
+msgstr ""
+
+msgid "Search by name, email or ID (3 letters)"
+msgstr ""
+
+msgid "Type 3 letters, then pick as many customers as you need."
+msgstr ""
+
+msgid "Email the codes"
+msgstr ""
+
+msgid "Email each customer their own code (in their language). The codes are also shown here once."
+msgstr ""

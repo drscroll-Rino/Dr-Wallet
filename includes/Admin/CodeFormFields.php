@@ -13,9 +13,9 @@ namespace DrWallet\Admin;
 final class CodeFormFields {
 
 	/** Fields every type has. */
-	const COMMON = array( 'count', 'max_uses', 'valid_from', 'valid_until', 'locked_user', 'app_only', 'name', 'notes' );
+	const COMMON = array( 'count', 'max_uses', 'valid_from', 'valid_until', 'locked_user', 'customers_mode', 'customers', 'customers_email', 'app_only', 'name', 'notes' );
 
-	const WALLET = array( 'value', 'currency', 'batch_expiry_days' );
+	const WALLET = array( 'value', 'currency', 'batch_expiry_days', 'customers_limit' );
 
 	const DISCOUNT = array(
 		'discount_kind', 'value', 'currency', 'usage_limit_per_user', 'target', 'apply_to', 'mode',
@@ -24,7 +24,7 @@ final class CodeFormFields {
 		'min_amount', 'max_amount', 'min_items', 'max_items', 'order_rule', 'nth', 'ordinals',
 	);
 
-	const GIFT = array( 'product_id' );
+	const GIFT = array( 'product_id', 'customers_limit' );
 
 	/**
 	 * Fields of one type.
