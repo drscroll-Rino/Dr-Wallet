@@ -1,0 +1,245 @@
+<?php
+/**
+ * Cashback rules for chosen products / categories (feature `cashback_rules`). Pure.
+ *
+ * A rule: name, enabled, products (product or variation ids), categories (a product in a sub-category matches its parent
+ * category: the caller passes every ancestor), kind percent|fixed, value (percent of the line, or a fixed amount PER
+ * UNIT), max (cap of the rule on one order, 0 = none), days (life from the order date, 0 = none) and until (last day the
+ * cashback can be used, site date Y-m-d, '' = none). Both limits apply: the cashback ends at the EARLIER of the two.
+ *
+ * On one order each line gets the rule that pays the MOST for it (ties: the older rule). Lines no rule matches stay with
+ * the general cashback of Settings (never both).
+ *
+ * @package DrWallet
+ */
+
+namespace DrWallet;
+
+final class CashbackRules {
+
+	const OPTION = 'dr_wallet_cashback_rules';
+	const MAX_RULES = 200;
+
+	/** @return array[] The saved rules, normalised. */
+	public static function all(): array {
+		$v   = function_exists( 'get_option' ) ? get_option( self::OPTION, array() ) : array();
+		$out = array();
+		foreach ( is_array( $v ) ? $v : array() as $r ) {
+			$n = self::normalize( $r );
+			if ( $n['id'] > 0 ) {
+				$out[] = $n;
+			}
+		}
+		return $out;
+	}
+
+	/** @return array Rule with every key and safe values. */
+	public static function normalize( $raw ): array {
+		$raw = is_array( $raw ) ? $raw : array();
+		$get = static function ( string $k, $d ) use ( $raw ) {
+			return array_key_exists( $k, $raw ) ? $raw[ $k ] : $d;
+		};
+		return array(
+			'id'         => max( 0, (int) $get( 'id', 0 ) ),
+			'name'       => self::text( $get( 'name', '' ), 100 ),
+			'enabled'    => self::flag( $get( 'enabled', true ) ),
+			'products'   => self::ints( $get( 'products', array() ) ),
+			'categories' => self::ints( $get( 'categories', array() ) ),
+			'kind'       => 'fixed' === $get( 'kind', 'percent' ) ? 'fixed' : 'percent',
+			'value'      => self::amount( $get( 'value', '0' ) ),
+			'max'        => self::amount( $get( 'max', '0' ) ),
+			'days'       => max( 0, min( 3650, (int) $get( 'days', 0 ) ) ),
+			'until'      => self::date( $get( 'until', '' ) ),
+		);
+	}
+
+	/**
+	 * Check a rule from the form or the connector. Messages are English literals (translated by the screen).
+	 *
+	 * @param string $today Site date Y-m-d.
+	 * @return array{rule:array,errors:string[]}
+	 */
+	public static function validate( array $in, string $today ): array {
+		$r = self::normalize( $in );
+		$e = array();
+		if ( '' === $r['name'] ) {
+			$e[] = 'Give the cashback rule a name.';
+		}
+		if ( empty( $r['products'] ) && empty( $r['categories'] ) ) {
+			$e[] = 'Choose at least one product or category.';
+		}
+		$value = Money::fromDecimalString( $r['value'] );
+		if ( ! $value->isPositive() ) {
+			$e[] = 'Enter a cashback value greater than 0.';
+		} elseif ( 'percent' === $r['kind'] && $value->compare( Money::fromUnits( 100 * Money::UNIT ) ) > 0 ) {
+			$e[] = 'A percentage cannot exceed 100.';
+		}
+		$days = isset( $in['days'] ) ? trim( (string) $in['days'] ) : '0';
+		if ( '' !== $days && ( ! ctype_digit( $days ) || (int) $days > 3650 ) ) {
+			$e[] = 'Days must be a whole number from 0 to 3650.';
+		}
+		$until = isset( $in['until'] ) ? trim( (string) $in['until'] ) : '';
+		if ( '' !== $until && '' === $r['until'] ) {
+			$e[] = 'Enter a valid last day (YYYY-MM-DD).';
+		} elseif ( '' !== $r['until'] && strcmp( $r['until'], $today ) < 0 ) {
+			$e[] = 'The last day cannot be in the past.';
+		}
+		foreach ( array( 'value', 'max' ) as $k ) {
+			if ( isset( $in[ $k ] ) && '' !== trim( (string) $in[ $k ] ) && null === self::money( (string) $in[ $k ] ) ) {
+				$e[] = 'Amounts must be numbers with at most 2 decimals.';
+				break;
+			}
+		}
+		return array( 'rule' => $r, 'errors' => array_values( array_unique( $e ) ) );
+	}
+
+	/**
+	 * Does the rule cover this line?
+	 *
+	 * @param int[] $categoryIds The product's categories and all their ancestors.
+	 */
+	public static function matches( array $rule, int $productId, int $variationId, array $categoryIds ): bool {
+		if ( in_array( $productId, $rule['products'], true ) || ( $variationId > 0 && in_array( $variationId, $rule['products'], true ) ) ) {
+			return true;
+		}
+		return ! empty( array_intersect( array_map( 'intval', $categoryIds ), $rule['categories'] ) );
+	}
+
+	/**
+	 * Cashback of one order.
+	 *
+	 * @param array[] $lines   product_id, variation_id, category_ids (with ancestors), qty, total (line total, decimal string).
+	 * @param array[] $rules   Normalised rules (disabled ones are skipped).
+	 * @param array   $general type, value, max of Settings, and on (bool: the general cashback is switched on).
+	 * @param string  $paid    What the customer paid outside the wallet (the order total; 0 when the wallet paid it all).
+	 * @param string  $gross   What the order cost before the wallet part (paid + the wallet's partial payment).
+	 * @return array{rules:array<int,Money>,general:Money,covered:Money}
+	 */
+	public static function plan( array $lines, array $rules, array $general, string $paid, string $gross ): array {
+		$paidM  = Money::fromNumeric( $paid );
+		$grossM = Money::fromNumeric( $gross );
+		$out    = array( 'rules' => array(), 'general' => Money::zero(), 'covered' => Money::zero() );
+		if ( ! $paidM->isPositive() || ! $grossM->isPositive() ) {
+			return $out;
+		}
+		$byRule  = array();
+		$covered = Money::zero();
+		foreach ( $lines as $l ) {
+			$total = Money::fromNumeric( (string) $l['total'] );
+			$qty   = max( 0, (int) $l['qty'] );
+			if ( ! $total->isPositive() || $qty <= 0 ) {
+				continue;
+			}
+			$base = self::share( $total, $paidM, $grossM ); // Only the part paid outside the wallet earns cashback.
+			$best = null;
+			$bestAmount = Money::zero();
+			foreach ( $rules as $r ) {
+				if ( empty( $r['enabled'] ) || ! self::matches( $r, (int) $l['product_id'], (int) $l['variation_id'], (array) $l['category_ids'] ) ) {
+					continue;
+				}
+				$v = Money::fromDecimalString( $r['value'] );
+				$a = 'percent' === $r['kind'] ? $base->multiplyRounded( $v, 100 ) : Money::min( $v->multiplyRounded( Money::fromDecimalString( (string) $qty ), 1 ), $base );
+				if ( null === $best || $a->compare( $bestAmount ) > 0 || ( 0 === $a->compare( $bestAmount ) && (int) $r['id'] < (int) $best['id'] ) ) {
+					$best       = $r;
+					$bestAmount = $a;
+				}
+			}
+			if ( null === $best ) {
+				continue;
+			}
+			$covered = $covered->add( $base );
+			$id      = (int) $best['id'];
+			$byRule[ $id ] = isset( $byRule[ $id ] ) ? $byRule[ $id ]->add( $bestAmount ) : $bestAmount;
+		}
+		foreach ( $rules as $r ) {
+			$id = (int) $r['id'];
+			if ( ! isset( $byRule[ $id ] ) ) {
+				continue;
+			}
+			$max = Money::fromDecimalString( $r['max'] );
+			$a   = $max->isPositive() ? Money::min( $byRule[ $id ], $max ) : $byRule[ $id ];
+			if ( $a->isPositive() ) {
+				$out['rules'][ $id ] = $a->round2();
+			}
+		}
+		$out['covered'] = $covered;
+		if ( ! empty( $general['on'] ) ) {
+			$rest = $paidM->sub( Money::min( $covered, $paidM ) ); // Shipping, tax and the lines no rule covers.
+			if ( $rest->isPositive() ) {
+				$out['general'] = Cashback::compute( $rest, (string) $general['type'], (string) $general['value'], (string) $general['max'] );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * When the cashback stops working: the EARLIER of "days after the order" and "the end of the last day".
+	 *
+	 * @param string      $orderUtc  Order date, UTC Y-m-d H:i:s.
+	 * @param string|null $untilUtc  End of the last day in UTC (the caller converts the site date), null = none.
+	 * @return string|null UTC Y-m-d H:i:s, null = open.
+	 */
+	public static function expiresAt( string $orderUtc, int $days, ?string $untilUtc ): ?string {
+		$a = $days > 0 ? gmdate( 'Y-m-d H:i:s', strtotime( $orderUtc . ' UTC' ) + $days * 86400 ) : null;
+		if ( null === $a ) {
+			return $untilUtc;
+		}
+		if ( null === $untilUtc ) {
+			return $a;
+		}
+		return strcmp( $a, $untilUtc ) <= 0 ? $a : $untilUtc;
+	}
+
+	private static function share( Money $line, Money $paid, Money $gross ): Money {
+		if ( $paid->compare( $gross ) >= 0 ) {
+			return $line;
+		}
+		// line * paid / gross. The ratio (0..1) is taken to 8 decimals; Money rounds the product to 2 below.
+		$ratio = Money::fromDecimalString( sprintf( '%.8F', $paid->units() / max( 1, $gross->units() ) ) );
+		return $line->multiplyRounded( $ratio, 1 );
+	}
+
+	private static function flag( $v ): bool {
+		if ( is_bool( $v ) ) {
+			return $v;
+		}
+		return is_scalar( $v ) && in_array( strtolower( (string) $v ), array( '1', 'true', 'yes', 'on' ), true );
+	}
+
+	/** @return int[] */
+	private static function ints( $v ): array {
+		$out = array();
+		foreach ( is_array( $v ) ? $v : array() as $x ) {
+			if ( is_numeric( $x ) && (int) $x > 0 ) {
+				$out[ (int) $x ] = (int) $x;
+			}
+		}
+		return array_values( $out );
+	}
+
+	private static function money( string $v ): ?Money {
+		$v = trim( $v );
+		if ( ! preg_match( '/^\d{1,8}(\.\d{1,2})?$/D', $v ) ) {
+			return null;
+		}
+		return Money::fromDecimalString( $v );
+	}
+
+	private static function amount( $v ): string {
+		$m = is_scalar( $v ) ? self::money( (string) $v ) : null;
+		return null === $m ? '0' : $m->toDecimalString( 2 );
+	}
+
+	private static function date( $v ): string {
+		$v = is_string( $v ) ? trim( $v ) : '';
+		if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/D', $v, $m ) || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
+			return '';
+		}
+		return $v;
+	}
+
+	private static function text( $v, int $max ): string {
+		$v = is_string( $v ) ? trim( (string) preg_replace( '/[\x00-\x1F\x7F]+/u', ' ', $v ) ) : '';
+		return function_exists( 'mb_substr' ) ? mb_substr( $v, 0, $max, 'UTF-8' ) : substr( $v, 0, $max );
+	}
+}

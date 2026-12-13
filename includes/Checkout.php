@@ -499,6 +499,113 @@ class Checkout {
 	}
 
 	/**
+	 * Cashback with the rules for chosen products / categories on (feature `cashback_rules`): each line gets the rule that
+	 * pays the most for it; the general cashback of Settings (when on) pays on the rest. Each rule part ends at the earlier
+	 * of its days after the order and its last day. Once per order and part.
+	 */
+	private function award_rule_cashback( $orderId ): void {
+		$order = wc_get_order( $orderId );
+		if ( ! $order || ! self::earnsCashback( $order ) ) {
+			return;
+		}
+		$currency = strtoupper( (string) $order->get_currency() );
+		if ( ! Currency::isSupported( $currency ) ) {
+			return;
+		}
+		$lines = array();
+		foreach ( $order->get_items() as $item ) {
+			if ( ! $item instanceof \WC_Order_Item_Product ) {
+				continue;
+			}
+			$pid     = (int) $item->get_product_id();
+			$lines[] = array(
+				'product_id'   => $pid,
+				'variation_id' => (int) $item->get_variation_id(),
+				'category_ids' => self::categoriesWithParents( $pid ),
+				'qty'          => (int) $item->get_quantity(),
+				'total'        => (string) $item->get_total(),
+			);
+		}
+		$paid  = 'dr_wallet' === $order->get_payment_method() ? Money::zero() : Money::fromNumeric( (string) $order->get_total() );
+		$gross = $paid->add( self::walletPart( $order ) );
+		$cfg   = Settings::cashback();
+		$rules = CashbackRules::all();
+		$plan  = CashbackRules::plan( $lines, $rules, $cfg + array( 'on' => Features::enabled( 'cashback' ) ), $paid->toDecimalString( 8 ), $gross->toDecimalString( 8 ) );
+		$given = Money::zero();
+		try {
+			if ( $plan['general']->isPositive() ) {
+				$this->ledger->cashback( $order, $plan['general'], $currency, $cfg['expiry_days'] );
+				$given = $given->add( $plan['general'] );
+			}
+			$created  = $order->get_date_created();
+			$orderUtc = $created ? gmdate( 'Y-m-d H:i:s', $created->getTimestamp() ) : $this->ledger->now();
+			foreach ( $rules as $r ) {
+				$id = (int) $r['id'];
+				if ( ! isset( $plan['rules'][ $id ] ) ) {
+					continue;
+				}
+				$until   = '' === $r['until'] ? null : get_gmt_from_date( $r['until'] . ' 23:59:59' );
+				$expires = CashbackRules::expiresAt( $orderUtc, (int) $r['days'], $until );
+				if ( null !== $expires && strcmp( $expires, $this->ledger->now() ) <= 0 ) {
+					/* translators: %s: rule name. */
+					$order->add_order_note( sprintf( __( 'Cashback rule "%s": not given, its last day has passed.', 'dr-wallet' ), $r['name'] ) );
+					continue;
+				}
+				$this->ledger->orderCashback( $order, 'rule:' . $id, $plan['rules'][ $id ], $currency, $expires, 'Cashback for order #' . (int) $order->get_id() . ' (' . $r['name'] . ')' );
+				$given = $given->add( $plan['rules'][ $id ] );
+			}
+		} catch ( \Throwable $e ) {
+			error_log( 'Dr Wallet: cashback failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		}
+		if ( $given->isPositive() ) {
+			$order->update_meta_data( '_dr_wallet_cashback_amount', $given->toDecimalString( 2 ) . ' ' . $currency );
+			$order->save();
+		}
+	}
+
+	/** The part of an order the wallet paid (the partial payment), in the order currency. */
+	public static function walletPart( $order ): Money {
+		$alloc = json_decode( (string) $order->get_meta( self::META_ALLOC ), true );
+		if ( ! is_array( $alloc ) ) {
+			return Money::zero();
+		}
+		try {
+			return Allocation::fromArray( $alloc )->total();
+		} catch ( \Throwable $e ) {
+			return Money::zero();
+		}
+	}
+
+	/** $amount scaled to the part of the order paid outside the wallet (nothing when the wallet paid it all). */
+	public static function paidShare( $order, Money $amount ): Money {
+		if ( 'dr_wallet' === $order->get_payment_method() ) {
+			return Money::zero();
+		}
+		$paid   = Money::fromNumeric( (string) $order->get_total() );
+		$wallet = self::walletPart( $order );
+		if ( ! $paid->isPositive() ) {
+			return Money::zero();
+		}
+		if ( ! $wallet->isPositive() ) {
+			return $amount;
+		}
+		$ratio = Money::fromDecimalString( sprintf( '%.8F', $paid->units() / ( $paid->units() + $wallet->units() ) ) );
+		return $amount->multiplyRounded( $ratio, 1 );
+	}
+
+	/** @return int[] The product's categories and all their parents. */
+	private static function categoriesWithParents( int $productId ): array {
+		$out = array();
+		foreach ( (array) wc_get_product_cat_ids( $productId ) as $id ) {
+			$out[] = (int) $id;
+			foreach ( get_ancestors( (int) $id, 'product_cat', 'taxonomy' ) as $parent ) {
+				$out[] = (int) $parent;
+			}
+		}
+		return array_values( array_unique( $out ) );
+	}
+
+	/**
 	 * May this order earn cashback at all? Only an order of a registered customer who paid for it: not a wallet
 	 * top-up (loading the wallet earns nothing) and not a gift RECIPIENT order (the buyer paid, on the buyer's own
 	 * order, and earns the cashback there).
@@ -518,6 +625,10 @@ class Checkout {
 	 * full wallet payments (gateway dr_wallet) are subtracted here.
 	 */
 	public function award_cashback( $orderId ): void {
+		if ( Features::enabled( 'cashback_rules' ) ) {
+			$this->award_rule_cashback( $orderId ); // Rules for chosen products, the general cashback for the rest.
+			return;
+		}
 		if ( ! Features::enabled( 'cashback' ) ) {
 			return;
 		}

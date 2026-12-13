@@ -48,7 +48,7 @@ use DrWallet\WithdrawGate;
 final class Connector {
 
 	/** Version of this contract (docs/connector.md). */
-	const CONTRACT = '1.0';
+	const CONTRACT = '1.1';
 
 	/** Option prefix of the remembered answers of calls sent with a ref (codes, gift codes, redemptions). */
 	const REF_OPTION = 'dr_wallet_conn_ref_';
@@ -603,6 +603,9 @@ final class Connector {
 					return self::fail( 'invalid_ref', 'ref must be 1-100 printable characters, no spaces.' );
 				}
 				$rules = is_array( self::arg( $args, 'rules' ) ) ? $args['rules'] : array();
+				if ( ! Features::enabled( 'code_cashback' ) ) {
+					unset( $rules['cashback_kind'], $rules['cashback_value'], $rules['cashback_max'], $rules['cashback_days'], $rules['cashback_until'] );
+				}
 				$dates = array();
 				foreach ( array( 'valid_from', 'valid_until' ) as $k ) {
 					$dates[ $k ] = '';
@@ -1255,6 +1258,85 @@ final class Connector {
 				}
 				$last = end( $items );
 				return array( 'ok' => true, 'items' => $items, 'next_cursor' => $more && $last ? (int) $last['id'] : null );
+			}
+		);
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Cashback rules (products / categories)                              */
+	/* ------------------------------------------------------------------ */
+
+	/** Cashback rules and the general cashback settings. */
+	public function cashbackRules(): array {
+		return $this->read(
+			static function () {
+				$cfg = Settings::cashback();
+				return array(
+					'ok'      => true,
+					'enabled' => Features::enabled( 'cashback_rules' ),
+					'general' => array(
+						'enabled'     => Features::enabled( 'cashback' ),
+						'type'        => (string) $cfg['type'],
+						'value'       => Views::money( $cfg['value'] ),
+						'max'         => Views::money( $cfg['max'] ),
+						'expiry_days' => (int) $cfg['expiry_days'],
+					),
+					'items'   => \DrWallet\CashbackRules::all(),
+				);
+			}
+		);
+	}
+
+	/**
+	 * Create (no id) or replace a cashback rule.
+	 *
+	 * @param array $args id, name, enabled, products (ids), categories (ids), kind (percent|fixed per unit), value, max,
+	 *                    days (after the order, 0 = none), until (last day, site date Y-m-d, '' = none), actor.
+	 */
+	public function cashbackRuleSave( array $args ): array {
+		return $this->control(
+			self::arg( $args, 'actor' ),
+			static function () use ( $args ) {
+				if ( ! Features::enabled( 'cashback_rules' ) ) {
+					return self::fail( 'feature_disabled', 'Cashback rules are turned off in Dr Wallet settings.' );
+				}
+				$in = $args;
+				unset( $in['actor'] );
+				foreach ( array( 'value', 'max', 'days' ) as $k ) {
+					if ( isset( $in[ $k ] ) && is_scalar( $in[ $k ] ) ) {
+						$in[ $k ] = (string) $in[ $k ];
+					}
+				}
+				$res = \DrWallet\CashbackRuleStore::save( get_current_user_id(), $in );
+				if ( ! empty( $res['errors'] ) ) {
+					$code = in_array( 'Rule not found.', $res['errors'], true ) ? 'not_found' : 'invalid_input';
+					return self::fail( $code, $res['errors'][0], array( 'errors' => $res['errors'] ) );
+				}
+				return array( 'ok' => true, 'rule' => $res['rule'] );
+			}
+		);
+	}
+
+	/** @param array $args id, enable, actor. */
+	public function cashbackRuleStatus( array $args ): array {
+		return $this->control(
+			self::arg( $args, 'actor' ),
+			static function () use ( $args ) {
+				$r = \DrWallet\CashbackRuleStore::setEnabled( get_current_user_id(), (int) self::arg( $args, 'id', 0 ), Input::flag( self::arg( $args, 'enable', false ) ) );
+				return null === $r ? self::fail( 'not_found', 'No cashback rule has this id.' ) : array( 'ok' => true, 'rule' => $r );
+			}
+		);
+	}
+
+	/** @param array $args id, actor. */
+	public function cashbackRuleDelete( array $args ): array {
+		return $this->control(
+			self::arg( $args, 'actor' ),
+			static function () use ( $args ) {
+				$id = (int) self::arg( $args, 'id', 0 );
+				return \DrWallet\CashbackRuleStore::delete( get_current_user_id(), $id )
+					? array( 'ok' => true, 'id' => $id, 'deleted' => true )
+					: self::fail( 'not_found', 'No cashback rule has this id.' );
 			}
 		);
 	}

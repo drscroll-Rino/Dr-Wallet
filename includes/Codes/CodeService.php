@@ -102,7 +102,20 @@ class CodeService {
 		$value    = Money::zero();
 		$rawValue = isset( $in['value'] ) ? trim( (string) $in['value'] ) : '';
 
-		if ( 'gift_card_game' !== $type ) {
+		if ( 'cart_discount' !== $type ) { // Only a discount code (used on an order) can give cashback.
+			foreach ( array( 'cashback_kind' => '', 'cashback_value' => '0', 'cashback_max' => '0', 'cashback_days' => 0, 'cashback_until' => '' ) as $k => $d ) {
+				$rules[ $k ] = $d;
+			}
+		}
+		if ( 'fixed' === $rules['cashback_kind'] && ! Currency::isSupported( $currency ) ) {
+			$e[] = 'A fixed cashback needs a currency.';
+		}
+		// A discount code that gives cashback may give no discount at all (value empty or 0).
+		$cashbackOnly = 'cart_discount' === $type && CodeRules::hasCashback( $rules ) && in_array( $rawValue, array( '', '0', '0.0', '0.00' ), true );
+		if ( '' !== $rules['cashback_until'] && strcmp( $rules['cashback_until'], substr( $now, 0, 10 ) ) < 0 ) {
+			$e[] = 'The last day cannot be in the past.';
+		}
+		if ( 'gift_card_game' !== $type && ! $cashbackOnly ) {
 			try {
 				$value = Money::fromDecimalString( $rawValue );
 			} catch ( \InvalidArgumentException $x ) {
@@ -120,6 +133,9 @@ class CodeService {
 				$e[] = 'Currency must be USD or EGP.';
 			}
 		} elseif ( 'cart_discount' === $type ) {
+			if ( $cashbackOnly && ! in_array( $kind, CodeRules::KINDS, true ) ) {
+				$kind = 'percent'; // No discount: the kind does not matter (0 %), and percent needs no currency.
+			}
 			if ( ! in_array( $kind, CodeRules::KINDS, true ) ) {
 				$e[] = 'Choose percent or fixed.';
 			} elseif ( 'percent' === $kind ) {
@@ -741,8 +757,46 @@ class CodeService {
 		} catch ( RateNotConfigured $e ) {
 			return $fail( 'rate' );
 		}
-		$res = DiscountMath::compute( $lines, $rules, (string) $code['discount_kind'], $value, array( 'completed_orders' => $completedOrders ) );
+		$cashback = CodeRules::hasCashback( $rules );
+		$res      = DiscountMath::compute( $lines, $rules, (string) $code['discount_kind'], $value, array( 'completed_orders' => $completedOrders, 'allow_zero' => $cashback ) );
+		$res['cashback'] = null;
+		if ( $res['eligible'] && $cashback ) {
+			try {
+				$res['cashback'] = $this->codeCashback( $rules, $codeCurrency, $cartCurrency, $converter, $res['eligible_subtotal']->sub( Money::min( $res['amount'], $res['eligible_subtotal'] ) ) );
+			} catch ( RateNotConfigured $e ) {
+				$res['cashback'] = null; // The discount still applies; a cashback that cannot be valued is not promised.
+			}
+		}
 		return $res;
+	}
+
+	/**
+	 * The cashback a discount code promises on this cart, in the cart currency: what is left of the code's base after its
+	 * discount, at the code's percent or fixed amount, capped. Null when it comes to 0.
+	 *
+	 * @return array{amount:string,currency:string,days:int,until:string}|null
+	 */
+	private function codeCashback( array $rules, string $codeCurrency, string $cartCurrency, Converter $converter, Money $base ): ?array {
+		$value = Money::fromDecimalString( (string) $rules['cashback_value'] );
+		$max   = Money::fromDecimalString( (string) $rules['cashback_max'] );
+		if ( '' !== $codeCurrency && $codeCurrency !== $cartCurrency ) {
+			if ( 'fixed' === $rules['cashback_kind'] ) {
+				$value = $converter->convert( $value, $codeCurrency, $cartCurrency );
+			}
+			if ( $max->isPositive() ) {
+				$max = $converter->convert( $max, $codeCurrency, $cartCurrency );
+			}
+		}
+		$amount = \DrWallet\Cashback::compute( $base, (string) $rules['cashback_kind'], $value, $max );
+		if ( ! $amount->isPositive() ) {
+			return null;
+		}
+		return array(
+			'amount'   => $amount->toDecimalString( 2 ),
+			'currency' => $cartCurrency,
+			'days'     => (int) $rules['cashback_days'],
+			'until'    => (string) $rules['cashback_until'],
+		);
 	}
 
 	/** True when this order of this user holds a use of the code that was not given back. */

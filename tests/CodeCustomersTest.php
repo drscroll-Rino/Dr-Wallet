@@ -130,4 +130,23 @@ final class CodeCustomersTest extends TestCase {
 		$this->expectException( InvalidOperation::class );
 		$this->svc->create( 1, $this->spec(), 2, false, array( 7 ) );
 	}
+
+	public function test_discount_code_promises_cashback_on_what_is_left() {
+		$lines = array( array( 'key' => 'a', 'product_id' => 1, 'variation_id' => 0, 'category_ids' => array(), 'qty' => 1, 'unit_price' => '100.00', 'line_total' => '100.00' ) );
+		$spec  = $this->spec( array( 'type' => 'cart_discount', 'value' => '10', 'discount_kind' => 'percent', 'currency' => 'USD', 'max_uses' => '0', 'rules' => array( 'cashback_kind' => 'percent', 'cashback_value' => '10', 'cashback_max' => '8', 'cashback_days' => 14, 'cashback_until' => '2099-01-31' ) ) );
+		$r     = $this->svc->create( 1, $spec, 1 );
+		$ev    = $this->svc->evaluateDiscount( $this->svc->getCode( $r['ids'][0] ), 7, $lines, 'USD', new \DrWallet\Converter( null ), 0 );
+		$this->assertTrue( $ev['eligible'] );
+		$this->assertSame( '10.00', $ev['amount']->toDecimalString( 2 ) );
+		$this->assertSame( array( 'amount' => '8.00', 'currency' => 'USD', 'days' => 14, 'until' => '2099-01-31' ), $ev['cashback'], '10 % of 90, capped at 8' );
+
+		$only = $this->svc->create( 1, $this->spec( array( 'type' => 'cart_discount', 'value' => '', 'discount_kind' => '', 'max_uses' => '0', 'rules' => array( 'cashback_kind' => 'percent', 'cashback_value' => '5' ) ) ), 1 );
+		$ev2  = $this->svc->evaluateDiscount( $this->svc->getCode( $only['ids'][0] ), 7, $lines, 'USD', new \DrWallet\Converter( null ), 0 );
+		$this->assertTrue( $ev2['eligible'] );
+		$this->assertTrue( $ev2['amount']->isZero(), 'cashback only: no discount' );
+		$this->assertSame( '5.00', $ev2['cashback']['amount'] );
+
+		$plain = $this->svc->create( 1, $this->spec( array( 'type' => 'cart_discount', 'value' => '10', 'discount_kind' => 'percent', 'max_uses' => '0' ) ), 1 );
+		$this->assertNull( $this->svc->evaluateDiscount( $this->svc->getCode( $plain['ids'][0] ), 7, $lines, 'USD', new \DrWallet\Converter( null ), 0 )['cashback'] );
+	}
 }

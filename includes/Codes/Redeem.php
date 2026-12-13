@@ -55,6 +55,10 @@ class Redeem {
 		// Priority 10: before the Phase 1 wallet fee (20), so the wallet only covers what is left after the discount.
 		add_action( 'woocommerce_cart_calculate_fees', array( $this, 'apply_discount_fee' ), 10 );
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'attach_to_order' ), 10, 1 );
+		// Cashback promised by a discount code: shown under the cart / checkout total, credited on completion.
+		add_action( 'woocommerce_cart_totals_after_order_total', array( $this, 'show_code_cashback' ) );
+		add_action( 'woocommerce_review_order_after_order_total', array( $this, 'show_code_cashback' ) );
+		add_action( 'woocommerce_order_status_completed', array( $this, 'award_code_cashback' ), 25, 1 );
 		add_action( 'woocommerce_checkout_order_processed', array( $this, 'consume_for_order' ), 10, 3 );
 		// Checkout block (Store API): the same code use on the order, consumed before payment.
 		add_action( 'woocommerce_store_api_checkout_update_order_meta', array( $this, 'attach_to_order' ), 10, 1 );
@@ -407,16 +411,19 @@ class Redeem {
 			}
 			return;
 		}
-		$cart->add_fee( __( 'Discount code', 'dr-wallet' ), -1 * (float) $res['amount']->toDecimalString( 2 ), false );
-		WC()->session->set(
-			self::SESSION_DISCOUNT,
-			array(
-				'code_id'    => $codeId,
-				'amount'     => $res['amount']->toDecimalString( 2 ),
-				'currency'   => $currency,
-				'held_order' => $heldOrder, // Copied onto the order: consume_for_order moves the use from it.
-			)
+		if ( $res['amount']->isPositive() ) { // A code that only gives cashback adds no fee line.
+			$cart->add_fee( __( 'Discount code', 'dr-wallet' ), -1 * (float) $res['amount']->toDecimalString( 2 ), false );
+		}
+		$saved = array(
+			'code_id'    => $codeId,
+			'amount'     => $res['amount']->toDecimalString( 2 ),
+			'currency'   => $currency,
+			'held_order' => $heldOrder, // Copied onto the order: consume_for_order moves the use from it.
 		);
+		if ( ! empty( $res['cashback'] ) ) {
+			$saved['cashback'] = $res['cashback']; // Promised on this order; credited when it is completed.
+		}
+		WC()->session->set( self::SESSION_DISCOUNT, $saved );
 	}
 
 	/**
@@ -554,6 +561,60 @@ class Redeem {
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: releasing discount code failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 			$order->add_order_note( __( 'The discount code use could NOT be released automatically.', 'dr-wallet' ) );
+		}
+	}
+
+	/* ---------------- cashback of a discount code ---------------- */
+
+	/** Cart and classic checkout: one line under the total with the cashback the code gives. */
+	public function show_code_cashback(): void {
+		if ( ! WC()->session ) {
+			return;
+		}
+		$d = WC()->session->get( self::SESSION_DISCOUNT );
+		if ( ! is_array( $d ) || empty( $d['cashback']['amount'] ) ) {
+			return;
+		}
+		$amount = wc_price( (float) $d['cashback']['amount'], array( 'currency' => (string) $d['cashback']['currency'] ) );
+		echo '<tr class="dr-wallet-code-cashback"><th>' . esc_html__( 'Cashback to your wallet', 'dr-wallet' ) . '</th><td>' . wp_kses_post( $amount ) . '<br /><small>' . esc_html__( 'Added when the order is completed.', 'dr-wallet' ) . '</small></td></tr>';
+	}
+
+	/**
+	 * The order is completed: credit the cashback its discount code promised (once per order), for the part paid outside
+	 * the wallet. It ends at the earlier of "days after the order" and the code's last day; past that day nothing is given.
+	 */
+	public function award_code_cashback( $orderId ): void {
+		$order = wc_get_order( $orderId );
+		if ( ! $order || 'yes' !== $order->get_meta( self::META_APPLIED ) || 'yes' === $order->get_meta( self::META_RELEASED ) ) {
+			return;
+		}
+		$d = json_decode( (string) $order->get_meta( self::META ), true );
+		if ( ! is_array( $d ) || empty( $d['cashback']['amount'] ) || 'yes' === $order->get_meta( '_dr_wallet_code_cashback_done' ) || ! \DrWallet\Checkout::earnsCashback( $order ) ) {
+			return;
+		}
+		$cb       = $d['cashback'];
+		$currency = strtoupper( (string) $cb['currency'] );
+		try {
+			$promised = Money::fromDecimalString( (string) $cb['amount'] );
+			$amount   = \DrWallet\Checkout::paidShare( $order, $promised );
+			$created  = $order->get_date_created();
+			$orderUtc = $created ? gmdate( 'Y-m-d H:i:s', $created->getTimestamp() ) : gmdate( 'Y-m-d H:i:s' );
+			$untilUtc = '' === (string) $cb['until'] ? null : get_gmt_from_date( (string) $cb['until'] . ' 23:59:59' );
+			$expires  = \DrWallet\CashbackRules::expiresAt( $orderUtc, (int) $cb['days'], $untilUtc );
+			if ( ! $amount->isPositive() || ! \DrWallet\Currency::isSupported( $currency ) ) {
+				return;
+			}
+			if ( null !== $expires && strcmp( $expires, gmdate( 'Y-m-d H:i:s' ) ) <= 0 ) {
+				$order->add_order_note( __( 'Discount code cashback not given: its last day has passed.', 'dr-wallet' ) );
+				return;
+			}
+			\DrWallet\Plugin::ledger()->orderCashback( $order, 'code', $amount, $currency, $expires, 'Cashback for order #' . (int) $order->get_id() . ' (discount code)' );
+			$order->update_meta_data( '_dr_wallet_code_cashback_done', 'yes' );
+			$order->save();
+			/* translators: %s: amount with currency. */
+			$order->add_order_note( sprintf( __( 'Discount code cashback added to the wallet: %s.', 'dr-wallet' ), $amount->toDecimalString( 2 ) . ' ' . $currency ) );
+		} catch ( \Throwable $e ) {
+			error_log( 'Dr Wallet: discount code cashback failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 		}
 	}
 

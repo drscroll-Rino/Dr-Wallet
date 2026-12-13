@@ -92,6 +92,10 @@ final class DiscountMath {
 		} catch ( \InvalidArgumentException $e ) {
 			return $none( 'invalid_value', $sub );
 		}
+		if ( $v->isZero() && ! empty( $ctx['allow_zero'] ) ) {
+			// A code that only gives cashback: every rule above still applies, the discount is 0.
+			return array( 'eligible' => true, 'reason' => '', 'amount' => Money::zero(), 'lines' => array(), 'eligible_subtotal' => $sub );
+		}
 		if ( ! $v->isPositive() ) {
 			return $none( 'invalid_value', $sub );
 		}

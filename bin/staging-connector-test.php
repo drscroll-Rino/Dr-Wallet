@@ -53,7 +53,7 @@ if ( ! function_exists( 'drwallet_connector_status' ) || ! Plugin::ready() ) {
 echo 'Site: ', home_url(), ' | WP ', get_bloginfo( 'version' ), ' | WC ', defined( 'WC_VERSION' ) ? WC_VERSION : '?', ' | PHP ', PHP_VERSION, PHP_EOL; // phpcs:ignore WordPress.Security.EscapeOutput
 
 /* ---- What to restore ---- */
-$opts = array( Features::OPTION, 'dr_wallet_connector_mode', 'dr_wallet_connector_mute_emails', 'dr_wallet_withdraw_mode', 'dr_wallet_withdraw_min', 'dr_wallet_order_gift_days' );
+$opts = array( Features::OPTION, 'dr_wallet_connector_mode', 'dr_wallet_connector_mute_emails', 'dr_wallet_withdraw_mode', 'dr_wallet_withdraw_min', 'dr_wallet_order_gift_days', 'dr_wallet_cashback_rules', 'dr_wallet_cashback_rules_next' );
 $orig = array();
 foreach ( $opts as $o ) {
 	$orig[ $o ] = array( false !== get_option( $o, false ), get_option( $o, null ) );
@@ -240,6 +240,25 @@ try {
 	$check( 'invalid value: nothing saved', 'invalid_input' === ( $u2['error'] ?? '' ) && $days + 1 === (int) get_option( 'dr_wallet_order_gift_days' ), $u2 );
 	$u3 = drwallet_settings_update( array( 'changes' => array( 'no_such_field' => '1' ), 'actor' => $actor ) );
 	$check( 'unknown field refused', 'invalid_input' === ( $u3['error'] ?? '' ), $u3 );
+
+	$section( 'Cashback rules and code cashback' );
+	$setFeat( array( 'cashback_rules' => true, 'code_cashback' => true ) );
+	$cats = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false, 'number' => 1, 'fields' => 'ids' ) );
+	$cr   = drwallet_cashback_rule_save( array( 'name' => 'conntest ' . $stamp, 'categories' => is_array( $cats ) ? $cats : array(), 'kind' => 'percent', 'value' => '10', 'max' => '50', 'days' => 30, 'until' => gmdate( 'Y-m-d', time() + 90 * DAY_IN_SECONDS ), 'actor' => $actor ) );
+	$check( 'save a cashback rule', ! empty( $cr['ok'] ) && $cr['rule']['id'] > 0, $cr );
+	$crBad = drwallet_cashback_rule_save( array( 'name' => '', 'value' => '0', 'actor' => $actor ) );
+	$check( 'invalid rule = invalid_input', 'invalid_input' === ( $crBad['error'] ?? '' ), $crBad );
+	$crl = drwallet_cashback_rules();
+	$check( 'list cashback rules', ! empty( $crl['ok'] ) && in_array( $cr['rule']['id'] ?? 0, array_column( $crl['items'], 'id' ), true ), $crl );
+	$crs = drwallet_cashback_rule_status( array( 'id' => $cr['rule']['id'] ?? 0, 'enable' => false, 'actor' => $actor ) );
+	$check( 'disable a cashback rule', ! empty( $crs['ok'] ) && false === $crs['rule']['enabled'], $crs );
+	$crd = drwallet_cashback_rule_delete( array( 'id' => $cr['rule']['id'] ?? 0, 'actor' => $actor ) );
+	$check( 'delete a cashback rule', ! empty( $crd['ok'] ), $crd );
+	$cc = drwallet_code_create( array( 'type' => 'cart_discount', 'value' => '', 'max_uses' => 1, 'name' => 'conntest cb ' . $stamp, 'rules' => array( 'cashback_kind' => 'percent', 'cashback_value' => '5', 'cashback_max' => '20', 'cashback_days' => 14 ), 'actor' => $actor ) );
+	$check( 'a cashback-only discount code', ! empty( $cc['ok'] ) && 'percent' === ( drwallet_code( $cc['ids'][0] ?? 0 )['code']['rules']['cashback_kind'] ?? '' ), $cc );
+	foreach ( (array) ( $cc['ids'] ?? array() ) as $cid ) {
+		drwallet_code_status( array( 'id' => $cid, 'enable' => false, 'actor' => $actor ) );
+	}
 
 	$section( 'Rules, order gifts' );
 	$rl = drwallet_rules();

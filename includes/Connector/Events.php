@@ -21,7 +21,7 @@ final class Events {
 		'transaction.created', 'balance.changed', 'credit.expiring', 'credit.expired',
 		'wallet.adjusted', 'code.created', 'code.updated', 'code.used',
 		'withdrawal.requested', 'withdrawal.decided', 'rule.changed', 'settings.changed',
-		'gift.redeemed', 'order_gift.code_created', 'order_gift.transferred', 'order_gift.code_disabled',
+		'cashback_rule.changed', 'gift.redeemed', 'order_gift.code_created', 'order_gift.transferred', 'order_gift.code_disabled',
 		'platform_credit.added', 'platform_credit.cancelled', 'audit',
 	);
 
@@ -53,6 +53,10 @@ final class Events {
 		'platform_credit'         => 'platform_credit.added',
 		'platform_cancel'         => 'platform_credit.cancelled',
 		'batch_expired'           => 'credit.expired',
+		'cashback_rule_saved'     => 'cashback_rule.changed',
+		'cashback_rule_enabled'   => 'cashback_rule.changed',
+		'cashback_rule_disabled'  => 'cashback_rule.changed',
+		'cashback_rule_deleted'   => 'cashback_rule.changed',
 	);
 
 	/** @var int Open database transactions (WpdbStore begin/commit). */

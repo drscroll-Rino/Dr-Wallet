@@ -160,6 +160,9 @@ class CodesAdmin {
 			'Unknown code.'                                               => __( 'This code does not exist.', 'dr-wallet' ),
 			'Invalid expiry.'                                             => __( 'Enter valid dates.', 'dr-wallet' ),
 			'Choose at least one customer.'                               => __( 'Choose at least one customer.', 'dr-wallet' ),
+			'Enter a cashback value greater than 0.'                      => __( 'Enter a cashback value greater than 0.', 'dr-wallet' ),
+			'The last day cannot be in the past.'                         => __( 'The last day cannot be in the past.', 'dr-wallet' ),
+			'A fixed cashback needs a currency.'                          => __( 'A fixed cashback needs a currency.', 'dr-wallet' ),
 			'Choose at most 500 customers.'                               => __( 'Choose at most 500 customers.', 'dr-wallet' ),
 			'Use either "Lock to customer" or the customer list, not both.' => __( 'Use either "Lock to customer" or the customer list, not both.', 'dr-wallet' ),
 		);
@@ -235,6 +238,11 @@ class CodesAdmin {
 				'app_only'             => $this->s( $raw, 'app_only' ),
 			),
 		);
+		if ( Features::enabled( 'code_cashback' ) ) { // Off: the cashback fields are ignored (old behaviour).
+			foreach ( array( 'cashback_kind', 'cashback_value', 'cashback_max', 'cashback_days', 'cashback_until' ) as $k ) {
+				$in['rules'][ $k ] = $this->s( $raw, $k );
+			}
+		}
 		$errors = array();
 		if ( 'cart_discount' === $in['type'] && 'groups' === $val ) {
 			foreach ( CodeScopeInput::groupErrors( $raw ) as $ge ) {
@@ -656,6 +664,23 @@ JS
 			__( 'Notes', 'dr-wallet' )       => (string) $r['notes'],
 			__( 'Rules', 'dr-wallet' )       => wp_json_encode( $r['rules'], JSON_UNESCAPED_UNICODE ),
 		);
+		if ( 'cart_discount' === $r['type'] && CodeRules::hasCashback( $r['rules'] ) ) {
+			$cr  = CodeRules::normalize( $r['rules'] );
+			$txt = 'percent' === $cr['cashback_kind'] ? $cr['cashback_value'] . '%' : $cr['cashback_value'] . ' ' . (string) $r['currency'];
+			if ( '0.00' !== $cr['cashback_max'] ) {
+				/* translators: %s: cap. */
+				$txt .= ' · ' . sprintf( __( 'max %s', 'dr-wallet' ), $cr['cashback_max'] );
+			}
+			if ( $cr['cashback_days'] > 0 ) {
+				/* translators: %d: days. */
+				$txt .= ' · ' . sprintf( __( '%d days after the order', 'dr-wallet' ), $cr['cashback_days'] );
+			}
+			if ( '' !== $cr['cashback_until'] ) {
+				/* translators: %s: date. */
+				$txt .= ' · ' . sprintf( __( 'last day %s', 'dr-wallet' ), $cr['cashback_until'] );
+			}
+			$rows[ __( 'Cashback', 'dr-wallet' ) ] = $txt;
+		}
 		$list = CodeCustomers::of( $r );
 		if ( ! empty( $list ) ) {
 			$names = array_map( array( $this, 'userLabel' ), array_slice( $list, 0, 50 ) );
@@ -929,6 +954,18 @@ JS
 			$row( 'nth', __( 'N (Nth order)', 'dr-wallet' ), $text( 'nth', '0' ) );
 			$row( 'ordinals', __( 'Order numbers', 'dr-wallet' ), $text( 'ordinals' ), __( 'Comma separated, e.g. 1, 3. Counted from the customer\'s completed orders (the order being placed is completed + 1).', 'dr-wallet' ) );
 		} );
+		if ( Features::enabled( 'code_cashback' ) ) {
+			$box( __( 'Cashback with this code', 'dr-wallet' ), 'cart_discount', function () use ( $row, $sel, $v, $text ) {
+				echo '<p class="description">' . esc_html__( 'The order that uses this code also earns cashback, added to the wallet when the order is completed, on what the code covers after its discount. For cashback only, leave the discount Value empty.', 'dr-wallet' ) . '</p>';
+				$row( 'cashback_kind', __( 'Cashback type', 'dr-wallet' ), function () use ( $sel, $v ) {
+					$sel( 'cashback_kind', array( '' => __( 'No cashback', 'dr-wallet' ), 'percent' => __( 'Percent', 'dr-wallet' ), 'fixed' => __( 'Fixed amount', 'dr-wallet' ) ), $v( 'cashback_kind', '' ) );
+				} );
+				$row( 'cashback_value', __( 'Cashback value', 'dr-wallet' ), $text( 'cashback_value' ), __( 'Percent: 0-100. Fixed: in the code currency (converted to the order currency).', 'dr-wallet' ) );
+				$row( 'cashback_max', __( 'Cashback cap (0 = none)', 'dr-wallet' ), $text( 'cashback_max', '0' ) );
+				$row( 'cashback_days', __( 'Days after the order (0 = no limit)', 'dr-wallet' ), $text( 'cashback_days', '0' ), __( 'The cashback can be used for this many days from the order date.', 'dr-wallet' ) );
+				$row( 'cashback_until', __( 'Last day (empty = none)', 'dr-wallet' ), $text( 'cashback_until', '', 'date' ), __( 'After this day the cashback cannot be used, even if its days after the order are not over. Orders completed after it get no cashback.', 'dr-wallet' ) );
+			} );
+		}
 
 		echo '<p><button class="button button-primary">' . esc_html__( 'Create', 'dr-wallet' ) . '</button></p></form></div>';
 		$this->form_script();

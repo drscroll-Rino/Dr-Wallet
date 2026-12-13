@@ -390,6 +390,46 @@ class Ledger {
 	}
 
 	/**
+	 * One more cashback of a completed order, with its own end date (a cashback rule or a discount code). Once per order and
+	 * part: key cashback:order:{id}:{part}. Needs no switch here: the caller decided the order earns it.
+	 *
+	 * @param string      $part      'code' or 'rule:{id}'.
+	 * @param string|null $expiresAt UTC 'Y-m-d H:i:s', null = open.
+	 */
+	public function orderCashback( $order, string $part, $amount, string $currency, ?string $expiresAt, string $details ): array {
+		$currency = Currency::normalize( $currency );
+		$amount   = $this->positive( $amount );
+		$orderId  = (int) $order->get_id();
+		$userId   = (int) $order->get_user_id();
+		$this->assertUser( $userId );
+		if ( ! preg_match( '/^[a-z0-9:_-]{1,40}$/D', $part ) ) {
+			throw new \InvalidArgumentException( 'Invalid cashback part.' );
+		}
+		$now = $this->now();
+		$p   = $this->creditParams(
+			$userId,
+			$currency,
+			$amount,
+			'cashback',
+			array(
+				'expires_at' => $expiresAt,
+				'details'    => $details,
+				'order_id'   => $orderId,
+			),
+			$now
+		);
+		return $this->atomic(
+			'cashback:order:' . $orderId . ':' . $part,
+			'cashback',
+			array( $userId ),
+			$now,
+			function () use ( $p ) {
+				return $this->doCredit( $p );
+			}
+		);
+	}
+
+	/**
 	 * Move money between two users. Only unscoped batches can be transferred;
 	 * the receiver gets an open `transfer_in` batch.
 	 *

@@ -1,6 +1,6 @@
 # Dr Wallet connector functions (Social)
 
-Contract version **1.0** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
+Contract version **1.1** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
 site**: no HTTP and no API. The connector calls these PHP functions directly and listens to the wallet's WordPress
 actions. Only the connector talks to Social.
 
@@ -236,7 +236,7 @@ A `code` is:
 | `name`, `notes` | Text |
 | `count` | 1-500 |
 | `locked_user` | A user |
-| `rules` | `usage_limit_per_user`, `batch_expiry_days`, `app_only`, and for a discount: `target`, `apply_to`, `mode`, `ids`, `variations`, `groups`, `min_amount`, `max_amount`, `min_items`, `max_items`, `order_rule`, `nth`, `ordinals` |
+| `rules` | `usage_limit_per_user`, `batch_expiry_days`, `app_only`, and for a discount: `target`, `apply_to`, `mode`, `ids`, `variations`, `groups`, `min_amount`, `max_amount`, `min_items`, `max_items`, `order_rule`, `nth`, `ordinals`, and the code's cashback (below) |
 | `customers_mode` | `none`, `shared` or `each`; needs the "Codes for chosen customers" switch |
 | `customers` | User ids |
 | `email_customers` | `each` only |
@@ -253,6 +253,24 @@ Answer:
 - `shared`: one code that only the listed customers can use. Each customer may use it `usage_limit_per_user` times,
   default 1.
 - `each`: one code per customer, locked to them; `count` is ignored.
+
+**Cashback with a discount code** (switch "Cashback with a discount code"; while it is off these fields are dropped). A
+`cart_discount` code can also give cashback on its order. Put these in `rules`:
+
+| Field | Value |
+|---|---|
+| `cashback_kind` | `percent` or `fixed`; `''` = none |
+| `cashback_value` | The percent, or the amount in the code `currency` (converted to the order currency) |
+| `cashback_max` | Cap; 0 = none |
+| `cashback_days` | Days the cashback can be used, counted from the order date; 0 = no limit |
+| `cashback_until` | Last day it can be used, site date `Y-m-d`; `''` = none |
+
+- The cashback is counted on what the code covers after its discount, and only on the part paid outside the wallet.
+- It is added when the order is **completed**, and it ends at the **earlier** of `cashback_days` and `cashback_until`.
+  An order completed after `cashback_until` gets none.
+- `value` may be empty for a code that gives cashback only, with no discount.
+- It comes on top of the general cashback and the cashback rules.
+- A fixed cashback needs `currency`.
 
 **`drwallet_code_update( $args )`** is a write. It takes `id` and any of `name`, `valid_until` (null = never), `max_uses`
 and `value` (only before the first use), plus `actor`.
@@ -347,6 +365,54 @@ waiting time left, or that hold an unused code.
 **`drwallet_order_gift_no_wait( $args )`** is a write. It takes `order_id`, `no_wait` (bool) and `actor`, and answers
 the gift state above. This is the per-order exception from the waiting period.
 
+### Cashback rules for products and categories
+
+Switch "Cashback rules for products and categories". While it is off, the saves answer `feature_disabled` and only the
+general cashback is given, as before.
+
+How the cashback of a completed order is counted:
+
+- Each product line gets the rule that pays the **most** for it; on a tie, the older rule.
+- The general cashback (Settings) pays on everything no rule covers, including shipping and tax, when it is switched on.
+  The same money is never counted twice.
+- A rule pays a percent of the line, or a fixed amount **per unit**. Its `max` caps the rule on one order.
+- Only the part paid outside the wallet earns cashback.
+- Each rule's cashback ends at the **earlier** of `days` after the order and the end of the `until` day. An order
+  completed after `until` gets nothing from that rule.
+
+**`drwallet_cashback_rules()`**
+
+```
+{ok, enabled, general {enabled, type, value, max, expiry_days},
+ items [{id, name, enabled, products, categories, kind, value, max, days, until}]}
+```
+
+**`drwallet_cashback_rule_save( $args )`** is a write.
+
+| Field | Value |
+|---|---|
+| `id` | Absent = a new rule |
+| `name` | Rule name |
+| `enabled` | Bool |
+| `products` | Product or variation ids. A variable product covers all its variations. |
+| `categories` | Category ids; sub-categories are included |
+| `kind` | `percent` or `fixed` |
+| `value` | The percent, or the fixed amount per unit |
+| `max` | Cap on one order; 0 = none |
+| `days` | Days after the order; 0 = no limit |
+| `until` | Last day, site date `Y-m-d`; `''` = none |
+| `actor` | The Social person |
+
+```
+{ok, rule}   or   {ok:false, error:"invalid_input", errors [...]}
+```
+
+**`drwallet_cashback_rule_status( $args )`** is a write. It takes `id`, `enable` and `actor`.
+
+**`drwallet_cashback_rule_delete( $args )`** is a write. It takes `id` and `actor`.
+
+The event `cashback_rule.changed` is fired on every save, enable, disable and delete.
+
 ### Phase 3: settings, rules, audit log
 
 **`drwallet_settings()`**
@@ -440,6 +506,7 @@ When events fire:
 | `code.created`, `code.updated`, `code.used` | Codes | audit data: `code_id`, ... |
 | `withdrawal.requested`, `withdrawal.decided` | Withdrawals | audit data: `withdrawal_id, currency, amount, ...` |
 | `rule.changed` | Discount rules | audit data |
+| `cashback_rule.changed` | Cashback rules | audit data: `rule_id, name, rule` |
 | `platform_credit.added`, `platform_credit.cancelled` | Platform cashback | audit data |
 | `settings.changed` | Settings saved (screen, import or connector) | `changed [option names], actor_id, via` |
 | `gift.redeemed` | A gift bought as a code was redeemed | `order_id, purchase_order_id, buyer_id, user_id` |

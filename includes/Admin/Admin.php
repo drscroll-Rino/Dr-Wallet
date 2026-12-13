@@ -49,6 +49,7 @@ class Admin {
 		}
 		$this->codes()->register();
 		$this->rules()->register();
+		( new CashbackRulesAdmin() )->register();
 		ProductPicker::register();
 		$this->apiKeys()->register();
 	}
@@ -276,10 +277,14 @@ class Admin {
 			'withdrawals' => __( 'Withdrawals', 'dr-wallet' ),
 			'codes'       => __( 'Codes', 'dr-wallet' ),
 			'rules'       => __( 'Rules', 'dr-wallet' ),
+			'cashback'    => __( 'Cashback rules', 'dr-wallet' ),
 			'api'         => __( 'API', 'dr-wallet' ),
 			'audit'       => __( 'Audit log', 'dr-wallet' ),
 			'settings'    => __( 'Settings', 'dr-wallet' ),
 		);
+		if ( ! Features::enabled( 'cashback_rules' ) ) {
+			unset( $tabs['cashback'] ); // Off: no tab (the saved rules are kept and not used).
+		}
 		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'overview'; // phpcs:ignore WordPress.Security.NonceVerification
 		$tab  = isset( $tabs[ $tab ] ) ? $tab : 'overview';
 
@@ -802,6 +807,10 @@ class Admin {
 		return $form;
 	}
 
+	private function tab_cashback(): void {
+		( new CashbackRulesAdmin() )->render();
+	}
+
 	private function tab_settings(): void {
 		$f   = $this->take( 'setform' );
 		$old = isset( $f['input'] ) && is_array( $f['input'] ) ? $f['input'] : null;
@@ -1013,6 +1022,8 @@ class Admin {
 				$f( 'expiry', __( 'Balance expiry', 'dr-wallet' ), __( 'Expire balances that have an expiry date.', 'dr-wallet' ) ),
 				$f( 'expiry_notice', __( 'Expiry notice emails', 'dr-wallet' ), __( 'Email customers before a balance expires.', 'dr-wallet' ) ),
 				$f( 'wallets_filters', __( 'Wallets screen: filters and sorting', 'dr-wallet' ), __( 'The Wallets tab gets filters (status, role, balance, deposits and spent ranges, cashback, expiring balance, pending withdrawal, registration and last activity dates), sorting on every column, a page size choice, and Registered / Last activity columns.', 'dr-wallet' ) ),
+				$f( 'cashback_rules', __( 'Cashback rules for products and categories', 'dr-wallet' ), __( 'A Cashback rules tab: choose products and / or categories (search, several at once) and give them their own cashback (percent or fixed per unit, a cap, days after the order and a last day). Each product of an order gets the rule that pays the most for it; the general cashback above pays on the rest. Off: only the general cashback, as before.', 'dr-wallet' ) ),
+				$f( 'code_cashback', __( 'Cashback with a discount code', 'dr-wallet' ), __( 'A discount code can also give cashback on its order: an amount or a percent, a cap, days after the order and a last day after which it cannot be used. A code may give cashback only, with no discount. The cashback is added when the order is completed.', 'dr-wallet' ) ),
 				$f( 'cashback_purchase_only', __( 'Order cashback for purchases only', 'dr-wallet' ), __( 'The cashback this plugin gives on completed orders can only pay for orders on this site: it cannot be withdrawn or transferred to another customer. Platform cashback is always like this.', 'dr-wallet' ) ),
 			),
 			__( 'Top-up', 'dr-wallet' )         => array(

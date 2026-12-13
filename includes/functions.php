@@ -259,3 +259,31 @@ if ( ! function_exists( 'drwallet_audit' ) ) {
 		return \DrWallet\Plugin::connector()->audit( $args );
 	}
 }
+
+if ( ! function_exists( 'drwallet_cashback_rules' ) ) {
+	/** Cashback rules for products / categories, and the general cashback settings. */
+	function drwallet_cashback_rules(): array {
+		return \DrWallet\Plugin::connector()->cashbackRules();
+	}
+}
+
+if ( ! function_exists( 'drwallet_cashback_rule_save' ) ) {
+	/** Create or replace a cashback rule (write). */
+	function drwallet_cashback_rule_save( array $args ): array {
+		return \DrWallet\Plugin::connector()->cashbackRuleSave( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_cashback_rule_status' ) ) {
+	/** Enable or disable a cashback rule (write). */
+	function drwallet_cashback_rule_status( array $args ): array {
+		return \DrWallet\Plugin::connector()->cashbackRuleStatus( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_cashback_rule_delete' ) ) {
+	/** Delete a cashback rule (write). */
+	function drwallet_cashback_rule_delete( array $args ): array {
+		return \DrWallet\Plugin::connector()->cashbackRuleDelete( $args );
+	}
+}

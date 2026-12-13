@@ -73,7 +73,25 @@ final class CodeRules {
 			'variation_id'         => max( 0, (int) $get( 'variation_id', 0 ) ),
 			'app_only'            => self::flag( $get( 'app_only', false ) ),
 			'customers'            => CodeCustomers::ids( $get( 'customers', array() ) ),
+			// Cashback given by a discount code on the order (feature `code_cashback`): '' = none.
+			'cashback_kind'        => in_array( $get( 'cashback_kind', '' ), self::KINDS, true ) ? $get( 'cashback_kind', '' ) : '',
+			'cashback_value'       => self::amount( $get( 'cashback_value', '0' ) ),
+			'cashback_max'         => self::amount( $get( 'cashback_max', '0' ) ),
+			'cashback_days'        => max( 0, min( 3650, (int) $get( 'cashback_days', 0 ) ) ),
+			'cashback_until'       => self::day( $get( 'cashback_until', '' ) ),
 		);
+	}
+
+	/** True when a discount code also gives cashback on the order. */
+	public static function hasCashback( array $rules ): bool {
+		return isset( $rules['cashback_kind'] ) && in_array( $rules['cashback_kind'], self::KINDS, true )
+			&& Money::fromDecimalString( (string) ( isset( $rules['cashback_value'] ) ? $rules['cashback_value'] : '0' ) )->isPositive();
+	}
+
+	/** Y-m-d or ''. */
+	private static function day( $v ): string {
+		$v = is_string( $v ) ? trim( $v ) : '';
+		return preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/D', $v, $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ? $v : '';
 	}
 
 	/** true for true, 1, '1', 'on', 'true' (form checkbox or stored JSON); anything else is false. */
@@ -122,6 +140,14 @@ final class CodeRules {
 			}
 			if ( $rules['max_items'] > 0 && $rules['min_items'] > $rules['max_items'] ) {
 				$e[] = 'The minimum items cannot exceed the maximum.';
+			}
+			if ( '' !== $rules['cashback_kind'] ) {
+				$cb = Money::fromDecimalString( $rules['cashback_value'] );
+				if ( ! $cb->isPositive() ) {
+					$e[] = 'Enter a cashback value greater than 0.';
+				} elseif ( 'percent' === $rules['cashback_kind'] && $cb->compare( Money::fromUnits( 100 * Money::UNIT ) ) > 0 ) {
+					$e[] = 'A percentage cannot exceed 100.';
+				}
 			}
 		}
 		return array_values( array_unique( $e ) );

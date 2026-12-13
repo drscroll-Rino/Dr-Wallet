@@ -22,6 +22,7 @@ final class CodeFormFields {
 		'ids', 'ids_products', 'ids_categories', 'ids_var', 'ids_gname', 'ids_gcategories', 'ids_gproducts', 'ids_gvar',
 		'groups', 'group_name', 'group_products',
 		'min_amount', 'max_amount', 'min_items', 'max_items', 'order_rule', 'nth', 'ordinals',
+		'cashback_kind', 'cashback_value', 'cashback_max', 'cashback_days', 'cashback_until',
 	);
 
 	const GIFT = array( 'product_id', 'customers_limit' );

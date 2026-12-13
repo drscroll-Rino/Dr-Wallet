@@ -3315,3 +3315,153 @@ msgstr ""
 
 msgid "Choose read only or read and control."
 msgstr ""
+
+msgid "Cashback rules"
+msgstr ""
+
+msgid "Cashback rules for products and categories"
+msgstr ""
+
+msgid "A Cashback rules tab: choose products and / or categories (search, several at once) and give them their own cashback (percent or fixed per unit, a cap, days after the order and a last day). Each product of an order gets the rule that pays the most for it; the general cashback above pays on the rest. Off: only the general cashback, as before."
+msgstr ""
+
+msgid "Cashback with a discount code"
+msgstr ""
+
+msgid "A discount code can also give cashback on its order: an amount or a percent, a cap, days after the order and a last day after which it cannot be used. A code may give cashback only, with no discount. The cashback is added when the order is completed."
+msgstr ""
+
+msgid "Enter a cashback value greater than 0."
+msgstr ""
+
+msgid "The last day cannot be in the past."
+msgstr ""
+
+msgid "A fixed cashback needs a currency."
+msgstr ""
+
+msgid "max %s"
+msgstr ""
+
+msgid "%d days after the order"
+msgstr ""
+
+msgid "last day %s"
+msgstr ""
+
+msgid "Cashback with this code"
+msgstr ""
+
+msgid "The order that uses this code also earns cashback, added to the wallet when the order is completed, on what the code covers after its discount. For cashback only, leave the discount Value empty."
+msgstr ""
+
+msgid "Percent: 0-100. Fixed: in the code currency (converted to the order currency)."
+msgstr ""
+
+msgid "Days after the order (0 = no limit)"
+msgstr ""
+
+msgid "The cashback can be used for this many days from the order date."
+msgstr ""
+
+msgid "Last day (empty = none)"
+msgstr ""
+
+msgid "After this day the cashback cannot be used, even if its days after the order are not over. Orders completed after it get no cashback."
+msgstr ""
+
+msgid "Cashback rule \"%s\": not given, its last day has passed."
+msgstr ""
+
+msgid "Cashback to your wallet"
+msgstr ""
+
+msgid "Added when the order is completed."
+msgstr ""
+
+msgid "Discount code cashback not given: its last day has passed."
+msgstr ""
+
+msgid "Discount code cashback added to the wallet: %s."
+msgstr ""
+
+msgid "Give the cashback rule a name."
+msgstr ""
+
+msgid "Choose at least one product or category."
+msgstr ""
+
+msgid "Enter a valid last day (YYYY-MM-DD)."
+msgstr ""
+
+msgid "Amounts must be numbers with at most 2 decimals."
+msgstr ""
+
+msgid "Too many cashback rules."
+msgstr ""
+
+msgid "The cashback rule was NOT saved."
+msgstr ""
+
+msgid "Cashback rule saved."
+msgstr ""
+
+msgid "Cashback rule enabled."
+msgstr ""
+
+msgid "Cashback rule disabled."
+msgstr ""
+
+msgid "Cashback rule deleted."
+msgstr ""
+
+msgid "Cashback for chosen products or categories, given when the order is completed. Each product in an order gets the rule that pays the most for it; the general cashback (Settings) pays on everything else. A rule ends at the earlier of its days after the order and its last day."
+msgstr ""
+
+msgid "Add a cashback rule"
+msgstr ""
+
+msgid "No cashback rules yet."
+msgstr ""
+
+msgid "Products / categories"
+msgstr ""
+
+msgid "%1$d products, %2$d categories"
+msgstr ""
+
+msgid "per unit"
+msgstr ""
+
+msgid "Delete this cashback rule?"
+msgstr ""
+
+msgid "Edit cashback rule"
+msgstr ""
+
+msgid "For you; customers see it in their wallet history."
+msgstr ""
+
+msgid "This rule gives cashback"
+msgstr ""
+
+msgid "Search by name or SKU (3 letters); tick as many as you need. A variable product covers all its variations; pick a variation to cover only it."
+msgstr ""
+
+msgid "Percent of the product price"
+msgstr ""
+
+msgid "Percent: 0-100. Fixed: in the order currency."
+msgstr ""
+
+msgid "Cashback cap per order (0 = none)"
+msgstr ""
+
+msgid "After this day the cashback cannot be used, even if its days after the order are not over. Orders completed after it get no cashback from this rule."
+msgstr ""
+
+msgid "Amounts are in the currency of each order (%s)."
+msgstr ""
+
+msgid "Back"
+msgstr ""

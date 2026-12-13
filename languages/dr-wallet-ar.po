@@ -3290,3 +3290,153 @@ msgstr "بلجن ربط على هذا الموقع يستطيع قراءة كل 
 
 msgid "Choose read only or read and control."
 msgstr "اختر قراءة فقط أو قراءة وتحكّم."
+
+msgid "Cashback rules"
+msgstr "قواعد الكاش باك"
+
+msgid "Cashback rules for products and categories"
+msgstr "قواعد كاش باك للمنتجات والأقسام"
+
+msgid "A Cashback rules tab: choose products and / or categories (search, several at once) and give them their own cashback (percent or fixed per unit, a cap, days after the order and a last day). Each product of an order gets the rule that pays the most for it; the general cashback above pays on the rest. Off: only the general cashback, as before."
+msgstr "تبويب «قواعد الكاش باك»: اختر منتجات و/أو أقسامًا (بحث واختيار متعدد) واجعل لها كاش باك خاصًا بها (نسبة أو مبلغ ثابت لكل قطعة، وحد أقصى، وأيام بعد الطلب، وآخر يوم). كل منتج في الطلب يأخذ القاعدة التي تعطيه أكثر؛ والكاش باك العام بالأعلى يُحسب على الباقي. عند الإيقاف: الكاش باك العام فقط كما كان."
+
+msgid "Cashback with a discount code"
+msgstr "كاش باك مع كود الخصم"
+
+msgid "A discount code can also give cashback on its order: an amount or a percent, a cap, days after the order and a last day after which it cannot be used. A code may give cashback only, with no discount. The cashback is added when the order is completed."
+msgstr "يمكن لكود الخصم أن يعطي أيضًا كاش باك على طلبه: مبلغًا أو نسبة، وحدًا أقصى، وأيامًا بعد الطلب، وآخر يوم لا يُستخدم بعده. ويمكن أن يعطي الكود كاش باك فقط بلا خصم. ويُضاف الكاش باك عند اكتمال الطلب."
+
+msgid "Enter a cashback value greater than 0."
+msgstr "أدخل قيمة كاش باك أكبر من 0."
+
+msgid "The last day cannot be in the past."
+msgstr "لا يمكن أن يكون آخر يوم في الماضي."
+
+msgid "A fixed cashback needs a currency."
+msgstr "الكاش باك بمبلغ ثابت يحتاج إلى عملة."
+
+msgid "max %s"
+msgstr "بحد أقصى %s"
+
+msgid "%d days after the order"
+msgstr "%d يومًا بعد الطلب"
+
+msgid "last day %s"
+msgstr "آخر يوم %s"
+
+msgid "Cashback with this code"
+msgstr "كاش باك مع هذا الكود"
+
+msgid "The order that uses this code also earns cashback, added to the wallet when the order is completed, on what the code covers after its discount. For cashback only, leave the discount Value empty."
+msgstr "الطلب الذي يستخدم هذا الكود يكسب أيضًا كاش باك يُضاف إلى المحفظة عند اكتمال الطلب، على ما يغطيه الكود بعد خصمه. لكاش باك فقط، اترك قيمة الخصم فارغة."
+
+msgid "Percent: 0-100. Fixed: in the code currency (converted to the order currency)."
+msgstr "نسبة: 0-100. مبلغ ثابت: بعملة الكود (يُحوَّل إلى عملة الطلب)."
+
+msgid "Days after the order (0 = no limit)"
+msgstr "أيام بعد الطلب (0 = بلا حد)"
+
+msgid "The cashback can be used for this many days from the order date."
+msgstr "يمكن استخدام الكاش باك لهذا العدد من الأيام من تاريخ الطلب."
+
+msgid "Last day (empty = none)"
+msgstr "آخر يوم (فارغ = لا يوجد)"
+
+msgid "After this day the cashback cannot be used, even if its days after the order are not over. Orders completed after it get no cashback."
+msgstr "بعد هذا اليوم لا يمكن استخدام الكاش باك، حتى لو لم تنته أيامه بعد الطلب. والطلبات التي تكتمل بعده لا تأخذ كاش باك."
+
+msgid "Cashback rule \"%s\": not given, its last day has passed."
+msgstr "قاعدة الكاش باك «%s»: لم يُعطَ الكاش باك، فقد مرّ آخر يوم لها."
+
+msgid "Cashback to your wallet"
+msgstr "كاش باك إلى محفظتك"
+
+msgid "Added when the order is completed."
+msgstr "يُضاف عند اكتمال الطلب."
+
+msgid "Discount code cashback not given: its last day has passed."
+msgstr "لم يُعطَ كاش باك كود الخصم: مرّ آخر يوم له."
+
+msgid "Discount code cashback added to the wallet: %s."
+msgstr "أُضيف كاش باك كود الخصم إلى المحفظة: %s."
+
+msgid "Give the cashback rule a name."
+msgstr "أعطِ قاعدة الكاش باك اسمًا."
+
+msgid "Choose at least one product or category."
+msgstr "اختر منتجًا أو قسمًا واحدًا على الأقل."
+
+msgid "Enter a valid last day (YYYY-MM-DD)."
+msgstr "أدخل آخر يوم صحيحًا (YYYY-MM-DD)."
+
+msgid "Amounts must be numbers with at most 2 decimals."
+msgstr "يجب أن تكون المبالغ أرقامًا بخانتين عشريتين على الأكثر."
+
+msgid "Too many cashback rules."
+msgstr "قواعد الكاش باك كثيرة جدًا."
+
+msgid "The cashback rule was NOT saved."
+msgstr "لم تُحفظ قاعدة الكاش باك."
+
+msgid "Cashback rule saved."
+msgstr "حُفظت قاعدة الكاش باك."
+
+msgid "Cashback rule enabled."
+msgstr "فُعّلت قاعدة الكاش باك."
+
+msgid "Cashback rule disabled."
+msgstr "أُوقفت قاعدة الكاش باك."
+
+msgid "Cashback rule deleted."
+msgstr "حُذفت قاعدة الكاش باك."
+
+msgid "Cashback for chosen products or categories, given when the order is completed. Each product in an order gets the rule that pays the most for it; the general cashback (Settings) pays on everything else. A rule ends at the earlier of its days after the order and its last day."
+msgstr "كاش باك لمنتجات أو أقسام مختارة، يُعطى عند اكتمال الطلب. كل منتج في الطلب يأخذ القاعدة التي تعطيه أكثر؛ والكاش باك العام (الإعدادات) يُحسب على الباقي. وينتهي كاش باك القاعدة عند الأقرب من أيامه بعد الطلب وآخر يوم له."
+
+msgid "Add a cashback rule"
+msgstr "إضافة قاعدة كاش باك"
+
+msgid "No cashback rules yet."
+msgstr "لا توجد قواعد كاش باك بعد."
+
+msgid "Products / categories"
+msgstr "المنتجات / الأقسام"
+
+msgid "%1$d products, %2$d categories"
+msgstr "%1$d منتج، %2$d قسم"
+
+msgid "per unit"
+msgstr "لكل قطعة"
+
+msgid "Delete this cashback rule?"
+msgstr "حذف قاعدة الكاش باك هذه؟"
+
+msgid "Edit cashback rule"
+msgstr "تعديل قاعدة الكاش باك"
+
+msgid "For you; customers see it in their wallet history."
+msgstr "لك أنت؛ ويراه العملاء في سجل محفظتهم."
+
+msgid "This rule gives cashback"
+msgstr "هذه القاعدة تعطي كاش باك"
+
+msgid "Search by name or SKU (3 letters); tick as many as you need. A variable product covers all its variations; pick a variation to cover only it."
+msgstr "ابحث بالاسم أو SKU (3 أحرف)؛ واختر ما تريد. المنتج المتغير يشمل كل خياراته؛ اختر خيارًا بعينه ليشمله وحده."
+
+msgid "Percent of the product price"
+msgstr "نسبة من سعر المنتج"
+
+msgid "Percent: 0-100. Fixed: in the order currency."
+msgstr "نسبة: 0-100. مبلغ ثابت: بعملة الطلب."
+
+msgid "Cashback cap per order (0 = none)"
+msgstr "الحد الأقصى للكاش باك في الطلب (0 = بلا حد)"
+
+msgid "After this day the cashback cannot be used, even if its days after the order are not over. Orders completed after it get no cashback from this rule."
+msgstr "بعد هذا اليوم لا يمكن استخدام الكاش باك، حتى لو لم تنته أيامه بعد الطلب. والطلبات التي تكتمل بعده لا تأخذ كاش باك من هذه القاعدة."
+
+msgid "Amounts are in the currency of each order (%s)."
+msgstr "المبالغ بعملة كل طلب (%s)."
+
+msgid "Back"
+msgstr "رجوع"
