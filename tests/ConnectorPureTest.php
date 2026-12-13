@@ -189,4 +189,18 @@ final class ConnectorPureTest extends TestCase {
 		$bad = \DrWallet\SettingsValidator::validate( array( 'connector_mode' => 'admin' ), $lookup );
 		$this->assertArrayHasKey( 'connector_mode', $bad['errors'] );
 	}
+
+	public function test_event_data_keeps_its_own_type() {
+		$got             = null;
+		Events::$enabled = static function () {
+			return true;
+		};
+		Events::$emitter = static function ( $type, $data ) use ( &$got ) {
+			$got = $data;
+		};
+		Events::transaction( array( 'id' => 1, 'user_id' => 2, 'type' => 'admin_credit' ) );
+		$this->assertSame( 'admin_credit', $got['type'] );
+		$this->assertSame( 'transaction.created', $got['event'] );
+		$this->assertMatchesRegularExpression( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $got['event_at'] );
+	}
 }

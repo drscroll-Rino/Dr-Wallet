@@ -1338,19 +1338,38 @@ class Admin {
 	 *         changed lists the option names whose value changed.
 	 */
 	public function apply_settings( array $in, int $actor ): array {
-		$res = SettingsValidator::validate( $in, array( $this, 'resolveUser' ), array_keys( $this->gateway_list() ), $this->currencies_in_use() );
+		$res = $this->validate_settings( $in );
 		if ( ! empty( $res['errors'] ) ) {
 			return array( 'errors' => $res['errors'], 'saved' => false, 'changed' => array() );
 		}
-		if ( isset( $res['values']['dr_wallet_rule_types'] ) && $res['values']['dr_wallet_rule_types'] !== RuleTypes::enabledMap() ) {
+		return $this->save_setting_values( $res['values'], $actor );
+	}
+
+	/**
+	 * Validate the whole Settings form without saving.
+	 *
+	 * @return array{values:array,errors:array<string,string>} SettingsValidator::validate() for this site.
+	 */
+	public function validate_settings( array $in ): array {
+		return SettingsValidator::validate( $in, array( $this, 'resolveUser' ), array_keys( $this->gateway_list() ), $this->currencies_in_use() );
+	}
+
+	/**
+	 * Save validated option values (and the rule-type switches with their audit row).
+	 *
+	 * @param array $values option name => validated value.
+	 * @return array{errors:array,saved:bool,changed:string[]}
+	 */
+	public function save_setting_values( array $values, int $actor ): array {
+		if ( isset( $values['dr_wallet_rule_types'] ) && $values['dr_wallet_rule_types'] !== RuleTypes::enabledMap() ) {
 			try {
-				Plugin::rules()->recordTypes( $actor, $res['values']['dr_wallet_rule_types'] ); // Same audit row as the Rules tab.
+				Plugin::rules()->recordTypes( $actor, $values['dr_wallet_rule_types'] ); // Same audit row as the Rules tab.
 			} catch ( \Throwable $e ) {
 				return array( 'errors' => array(), 'saved' => false, 'changed' => array() );
 			}
 		}
 		$changed = array();
-		foreach ( $res['values'] as $name => $value ) {
+		foreach ( $values as $name => $value ) {
 			if ( get_option( $name ) !== $value ) {
 				$changed[] = $name;
 			}
@@ -1361,6 +1380,7 @@ class Admin {
 		}
 		return array( 'errors' => array(), 'saved' => true, 'changed' => $changed );
 	}
+
 
 
 	public function handle_settings_export(): void {

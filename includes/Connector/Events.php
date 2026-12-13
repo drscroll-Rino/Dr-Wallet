@@ -142,7 +142,8 @@ final class Events {
 	}
 
 	private static function emit( string $type, array $data ): void {
-		$data = array( 'type' => $type, 'at' => gmdate( 'Y-m-d\TH:i:s\Z' ) ) + $data;
+		// `event` / `event_at` never overwrite the data's own fields (a transaction has its own `type`).
+		$data = $data + array( 'event' => $type, 'event_at' => gmdate( 'Y-m-d\TH:i:s\Z' ) );
 		try {
 			if ( null !== self::$emitter ) {
 				call_user_func( self::$emitter, $type, $data );

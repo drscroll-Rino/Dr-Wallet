@@ -1,6 +1,6 @@
 # Dr Wallet connector functions (Social)
 
-Contract version **1.1** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
+Contract version **1.2** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
 site**: no HTTP and no API. The connector calls these PHP functions directly and listens to the wallet's WordPress
 actions. Only the connector talks to Social.
 
@@ -433,11 +433,14 @@ drwallet_settings_update( array(
 	'changes' => array( 'order_gift_days' => '7', 'features' => array( 'withdrawals' => true ) ),
 	'actor'   => $actor,
 ) );
-// {ok, changed [option names]}   or   {ok:false, error:"invalid_input", fields {field: message}}
+// {ok, changed [option names], other_problems {field: message}}   or   {ok:false, error:"invalid_input", fields {field: message}}
 ```
 
-- Only the fields sent change.
-- Everything is checked like the Settings screen. Nothing is saved when one field is wrong.
+- Only the fields sent change; every other setting stays exactly as stored.
+- Everything is checked like the Settings screen. Nothing is saved when a field you send is wrong, or when the change
+  makes another field wrong.
+- A problem already in the saved settings, such as a missing manual rate, does not block an unrelated change. It is
+  listed in `other_problems`.
 - `features`, `rule_types`, `rates` and `gateway_kinds` merge key by key.
 - The connector can turn its own switch off.
 
@@ -493,7 +496,8 @@ When events fire:
 - Only while the connector switch is on.
 - Only **after the change is saved**. A change that is rolled back is never announced.
 - A listener that throws is logged and ignored: it never breaks the wallet.
-- Every `$data` has `type` and `at` (ISO UTC).
+- Every `$data` has `event` (the event type) and `event_at` (ISO UTC). They are added after the data's own fields, so a
+  transaction keeps its own `type`.
 - No plaintext code is ever in an event.
 
 | Type | When | Data |

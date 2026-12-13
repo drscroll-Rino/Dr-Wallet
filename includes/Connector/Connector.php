@@ -48,7 +48,7 @@ use DrWallet\WithdrawGate;
 final class Connector {
 
 	/** Version of this contract (docs/connector.md). */
-	const CONTRACT = '1.1';
+	const CONTRACT = '1.2';
 
 	/** Option prefix of the remembered answers of calls sent with a ref (codes, gift codes, redemptions). */
 	const REF_OPTION = 'dr_wallet_conn_ref_';
@@ -1063,6 +1063,7 @@ final class Connector {
 				}
 				$admin = new \DrWallet\Admin\Admin();
 				$form  = $admin->settings_form_state();
+				$base  = $form;
 				$bad   = array();
 				foreach ( $changes as $k => $v ) {
 					$k = (string) $k;
@@ -1090,14 +1091,35 @@ final class Connector {
 					return self::fail( 'invalid_input', 'Unknown or malformed settings: ' . implode( ', ', array_keys( $bad ) ) . '.', array( 'fields' => $bad ) );
 				}
 				$form = map_deep( $form, 'sanitize_text_field' );
-				$res  = $admin->apply_settings( $form, get_current_user_id() );
-				if ( ! empty( $res['errors'] ) ) {
-					return self::fail( 'invalid_input', 'Nothing was saved: some fields are invalid.', array( 'fields' => $res['errors'] ) );
+				$new  = $admin->validate_settings( $form );
+				// A problem already in the saved settings (e.g. a missing manual rate) must not block an unrelated change:
+				// only the errors this change brings, or on the fields it sends, refuse it.
+				$old  = $admin->validate_settings( map_deep( $base, 'sanitize_text_field' ) );
+				$sent = array_map( 'strval', array_keys( $changes ) );
+				$own  = array();
+				foreach ( $new['errors'] as $field => $msg ) {
+					$f = (string) $field;
+					if ( ! array_key_exists( $f, $old['errors'] ) || in_array( $f, $sent, true ) || 0 === strpos( $f, 'features_' ) && in_array( 'features', $sent, true ) ) {
+						$own[ $f ] = $msg;
+					}
 				}
+				if ( ! empty( $own ) ) {
+					return self::fail( 'invalid_input', 'Nothing was saved: some fields are invalid.', array( 'fields' => $own ) );
+				}
+				$values = array();
+				foreach ( $new['values'] as $opt => $val ) {
+					if ( ! array_key_exists( $opt, $old['values'] ) || $old['values'][ $opt ] !== $val ) {
+						$values[ $opt ] = $val; // Only what this change moves; everything else stays exactly as stored.
+					}
+				}
+				if ( empty( $values ) ) {
+					return array( 'ok' => true, 'changed' => array(), 'other_problems' => $new['errors'] );
+				}
+				$res = $admin->save_setting_values( $values, get_current_user_id() );
 				if ( ! $res['saved'] ) {
 					return self::fail( 'internal_error', 'The settings could not be saved.' );
 				}
-				return array( 'ok' => true, 'changed' => $res['changed'] );
+				return array( 'ok' => true, 'changed' => $res['changed'], 'other_problems' => $new['errors'] );
 			}
 		);
 	}
