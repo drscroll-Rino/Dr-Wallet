@@ -3465,3 +3465,54 @@ msgstr ""
 
 msgid "Back"
 msgstr ""
+
+msgid "Code uses per day, week or month"
+msgstr ""
+
+msgid "Create codes gets \"Uses per period\": a code allows that many uses a day, a week or a month (all customers together), stops when they are taken and works again next period, until it expires. Codes issued for a customer (gift codes, order gift codes) are used once and never get it."
+msgstr ""
+
+msgid "\"Already redeemed\" message"
+msgstr ""
+
+msgid "Redeem Code tells the customer \"This code has already been redeemed.\" for a used code, including a gift code and an order gift code, instead of \"Invalid code\"."
+msgstr ""
+
+msgid "Enter how many uses the code allows in each period (1 or more)."
+msgstr ""
+
+msgid "a day"
+msgstr ""
+
+msgid "a week"
+msgstr ""
+
+msgid "a month"
+msgstr ""
+
+msgid "Uses per period"
+msgstr ""
+
+msgid "%1$d uses %2$s (all customers)"
+msgstr ""
+
+msgid "No period limit"
+msgstr ""
+
+msgid "Per day"
+msgstr ""
+
+msgid "Per week"
+msgstr ""
+
+msgid "Per month"
+msgstr ""
+
+msgid "All customers together. When the uses of a day, week or month are taken, the code stops and works again when the next period starts, until it expires. Max uses still caps the total. Days follow the site time zone; a week starts on the \"Week starts on\" day of Settings > General."
+msgstr ""
+
+msgid "This code has already been redeemed."
+msgstr ""
+
+msgid "This code has reached its limit for now. It works again from %s."
+msgstr ""

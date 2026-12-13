@@ -40,6 +40,9 @@ interface CodeStore {
 	/** @return array[] Newest first. */
 	public function usagesForCode( int $codeId, int $limit ): array;
 
+	/** Uses of the code made at or after $sinceUtc (wallet redemptions, discounts applied, gift cards completed) minus the discount uses given back since then. */
+	public function countUsesSince( int $codeId, string $sinceUtc ): int;
+
 	/**
 	 * @param array $filters search (id or notes substring), type, status.
 	 * @return array{rows:array[],total:int}

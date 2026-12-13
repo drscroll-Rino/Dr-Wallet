@@ -1,6 +1,6 @@
 # Dr Wallet connector functions (Social)
 
-Contract version **1.2** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
+Contract version **1.3** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
 site**: no HTTP and no API. The connector calls these PHP functions directly and listens to the wallet's WordPress
 actions. Only the connector talks to Social.
 
@@ -79,6 +79,8 @@ Error codes:
 | `not_found` | No such id. |
 | `conflict` | The state does not allow it, e.g. a withdrawal that is not pending. |
 | `invalid_code`, `too_many_attempts` | Comes with `retry_after` seconds. The same attempt throttle as the website. |
+| `already_redeemed` | The code was used already; a single-use code works once. |
+| `period_limit` | The code's uses of this day, week or month are taken. Comes with `available_at`, when it works again. |
 | `codes_disabled`, `checkout_only` | A discount code is only used in the website cart. |
 | `gift_not_redeemable` | The gift code can no longer be redeemed. |
 | `withdrawals_closed`, `below_minimum` | The withdrawal is refused by the settings. |
@@ -236,7 +238,7 @@ A `code` is:
 | `name`, `notes` | Text |
 | `count` | 1-500 |
 | `locked_user` | A user |
-| `rules` | `usage_limit_per_user`, `batch_expiry_days`, `app_only`, and for a discount: `target`, `apply_to`, `mode`, `ids`, `variations`, `groups`, `min_amount`, `max_amount`, `min_items`, `max_items`, `order_rule`, `nth`, `ordinals`, and the code's cashback (below) |
+| `rules` | `period` (`day`, `week` or `month`) and `period_uses` (needs the "Code uses per day, week or month" switch), `usage_limit_per_user`, `batch_expiry_days`, `app_only`, and for a discount: `target`, `apply_to`, `mode`, `ids`, `variations`, `groups`, `min_amount`, `max_amount`, `min_items`, `max_items`, `order_rule`, `nth`, `ordinals`, and the code's cashback (below) |
 | `customers_mode` | `none`, `shared` or `each`; needs the "Codes for chosen customers" switch |
 | `customers` | User ids |
 | `email_customers` | `each` only |
@@ -253,6 +255,15 @@ Answer:
 - `shared`: one code that only the listed customers can use. Each customer may use it `usage_limit_per_user` times,
   default 1.
 - `each`: one code per customer, locked to them; `count` is ignored.
+
+**Uses per period** (switch "Code uses per day, week or month"; while it is off these fields are dropped):
+
+- `rules.period` with `rules.period_uses`: the code allows that many uses a day, week or month, all customers
+  together.
+- When they are taken, the code answers `period_limit` with `available_at`, and works again when the next period
+  starts, until `valid_until`.
+- Periods follow the site time zone; a week starts on the site's "Week starts on" day.
+- Codes issued for a customer (gift codes, order gift codes) are used once and never get a period.
 
 **Cashback with a discount code** (switch "Cashback with a discount code"; while it is off these fields are dropped). A
 `cart_discount` code can also give cashback on its order. Put these in `rules`:
@@ -316,6 +327,8 @@ and `value` (only before the first use), plus `actor`.
 | Order gift | `{ok, kind: "order_gift", order_id}`: the order moves to this customer. |
 
 - App-only codes are accepted here. Discount codes answer `checkout_only`.
+- A used code answers `already_redeemed`. This includes a gift code and an order gift code, which work once.
+- A code whose period is full answers `period_limit` with `available_at`.
 - Failures count against the website's attempt throttle (`too_many_attempts`, `retry_after`).
 
 **`drwallet_withdrawal_request( $args )`** is a write. It takes `user`, `amount`, `currency`, `note`, `ref` and `actor`.

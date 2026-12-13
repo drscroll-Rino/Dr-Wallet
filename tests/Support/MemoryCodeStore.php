@@ -70,6 +70,21 @@ class MemoryCodeStore implements CodeStore {
 		return $n;
 	}
 
+	public function countUsesSince( int $codeId, string $sinceUtc ): int {
+		$n = 0;
+		foreach ( $this->usages as $u ) {
+			if ( $u['code_id'] !== $codeId || strcmp( (string) $u['created_at'], $sinceUtc ) < 0 ) {
+				continue;
+			}
+			if ( in_array( $u['kind'], array( 'redeemed_wallet', 'applied_discount', 'gift_card_completed' ), true ) ) {
+				++$n;
+			} elseif ( 'released' === $u['kind'] ) {
+				--$n;
+			}
+		}
+		return max( 0, $n );
+	}
+
 	public function lastUserUsage( int $codeId, int $userId, string $kind ): ?array {
 		$found = null;
 		foreach ( $this->usages as $u ) {

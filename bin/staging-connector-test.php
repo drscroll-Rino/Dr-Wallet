@@ -203,7 +203,7 @@ try {
 	$check( 'customer B redeems it: +5', ! empty( $rd['ok'] ) && 'wallet_credit' === $rd['kind'] && '5.00' === $rd['amount'], $rd );
 	$check( 'event code.used', in_array( 'code.used', array_column( $events, 0 ), true ), array_column( $events, 0 ) );
 	$rd2 = drwallet_redeem_code( array( 'user' => $B, 'code' => $plain, 'actor' => $actor ) );
-	$check( 'used code again = invalid_code', 'invalid_code' === ( $rd2['error'] ?? '' ), $rd2 );
+	$check( 'used code again = already_redeemed', 'already_redeemed' === ( $rd2['error'] ?? '' ), $rd2 );
 	$cd = drwallet_code( $c['ids'][0] ?? 0 );
 	$check( 'code detail: 1 use', ! empty( $cd['ok'] ) && 1 === $cd['summary']['uses'], $cd );
 	$cs = drwallet_code_status( array( 'id' => $c['ids'][0] ?? 0, 'enable' => false, 'actor' => $actor ) );
@@ -216,6 +216,15 @@ try {
 	$x = drwallet_redeem_code( array( 'user' => $B, 'code' => $ce['items'][0]['code'] ?? '', 'actor' => $actor ) );
 	$check( "B cannot use A's code", 'invalid_code' === ( $x['error'] ?? '' ), $x );
 	foreach ( (array) ( $ce['ids'] ?? array() ) as $cid ) {
+		drwallet_code_status( array( 'id' => $cid, 'enable' => false, 'actor' => $actor ) );
+	}
+
+	$setFeat( array( 'code_period_limit' => true ) );
+	$pc = drwallet_code_create( array( 'type' => 'wallet_credit', 'value' => '1', 'currency' => $cur, 'max_uses' => 0, 'rules' => array( 'period' => 'day', 'period_uses' => 1 ), 'name' => 'conntest period ' . $stamp, 'actor' => $actor ) );
+	$p1 = drwallet_redeem_code( array( 'user' => $A, 'code' => $pc['items'][0]['code'] ?? '', 'actor' => $actor ) );
+	$p2 = drwallet_redeem_code( array( 'user' => $B, 'code' => $pc['items'][0]['code'] ?? '', 'actor' => $actor ) );
+	$check( '1 use a day: first works, second = period_limit with available_at', ! empty( $p1['ok'] ) && 'period_limit' === ( $p2['error'] ?? '' ) && ! empty( $p2['available_at'] ), array( $p1, $p2 ) );
+	foreach ( (array) ( $pc['ids'] ?? array() ) as $cid ) {
 		drwallet_code_status( array( 'id' => $cid, 'enable' => false, 'actor' => $actor ) );
 	}
 

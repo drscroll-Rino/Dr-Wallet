@@ -34,6 +34,10 @@ class CodeService {
 	private $randomFn;
 	/** @var callable fn(int $userId, string $cap): bool */
 	private $canFn;
+	/** @var callable fn(): string Site time zone (name or offset) for the periods of a code. */
+	private $tzFn;
+	/** @var callable fn(): int First day of the week, 0 = Sunday. */
+	private $weekFn;
 
 	/**
 	 * @param array $deps secret (callable), random (callable), can (callable).
@@ -45,6 +49,12 @@ class CodeService {
 		$this->randomFn = isset( $deps['random'] ) ? $deps['random'] : 'random_bytes';
 		$this->canFn    = isset( $deps['can'] ) ? $deps['can'] : static function ( $uid, $cap ) {
 			return function_exists( 'user_can' ) && user_can( (int) $uid, $cap );
+		};
+		$this->tzFn     = isset( $deps['tz'] ) ? $deps['tz'] : static function (): string {
+			return function_exists( 'wp_timezone_string' ) ? (string) wp_timezone_string() : 'UTC';
+		};
+		$this->weekFn   = isset( $deps['week_start'] ) ? $deps['week_start'] : static function (): int {
+			return function_exists( 'get_option' ) ? (int) get_option( 'start_of_week', 1 ) : 1;
 		};
 	}
 
@@ -68,10 +78,47 @@ class CodeService {
 	/** Row when the code exists AND is usable by the user now (reasons are not exposed), else null. */
 	public function lookupUsable( string $raw, int $userId ): ?array {
 		$row = $this->find( $raw );
-		if ( null === $row || null !== CodeValidity::reason( $row, $userId, $this->ledger->now() ) ) {
+		if ( null === $row || null !== CodeValidity::reason( $row, $userId, $this->ledger->now() ) || null !== $this->periodReason( $row ) ) {
 			return null;
 		}
 		return $row;
+	}
+
+	/**
+	 * The code and why it cannot be used now (null reason = usable). Row null = no such code.
+	 *
+	 * @return array{row:?array,reason:?string}
+	 */
+	public function lookupReason( string $raw, int $userId ): array {
+		$row = $this->find( $raw );
+		if ( null === $row ) {
+			return array( 'row' => null, 'reason' => 'unknown' );
+		}
+		$reason = CodeValidity::reason( $row, $userId, $this->ledger->now() );
+		return array( 'row' => $row, 'reason' => null === $reason ? $this->periodReason( $row ) : $reason );
+	}
+
+	/**
+	 * 'period_limit' when the code's uses of this day / week / month are all taken, else null.
+	 *
+	 * @param int $held Uses of this period to leave out (a use the same unpaid order already holds).
+	 */
+	public function periodReason( array $row, int $held = 0 ): ?string {
+		$limit = CodePeriod::of( isset( $row['rules'] ) && is_array( $row['rules'] ) ? $row['rules'] : array() );
+		if ( null === $limit ) {
+			return null;
+		}
+		$w = CodePeriod::window( $limit['period'], $this->ledger->now(), (string) call_user_func( $this->tzFn ), (int) call_user_func( $this->weekFn ) );
+		return $this->codes->countUsesSince( (int) $row['id'], $w['start'] ) - $held >= $limit['uses'] ? 'period_limit' : null;
+	}
+
+	/** When the code works again after a full period (UTC), or null when it has no period limit. */
+	public function periodEnd( array $row ): ?string {
+		$limit = CodePeriod::of( isset( $row['rules'] ) && is_array( $row['rules'] ) ? $row['rules'] : array() );
+		if ( null === $limit ) {
+			return null;
+		}
+		return CodePeriod::window( $limit['period'], $this->ledger->now(), (string) call_user_func( $this->tzFn ), (int) call_user_func( $this->weekFn ) )['end'];
 	}
 
 	public function getCode( int $id ): ?array {
@@ -218,6 +265,10 @@ class CodeService {
 	public function create( int $actor, array $spec, int $n, bool $system = false, array $lockUsers = array() ): array {
 		if ( ! $system ) { // $system = the shop issues the code for an order (buy as a gift); the buyer id is then the lock user.
 			$this->requireCap( $actor );
+		}
+		if ( $system ) { // A code issued for a customer's purchase is used once: never a per-period limit.
+			$spec['rules']['period']      = '';
+			$spec['rules']['period_uses'] = 0;
 		}
 		if ( $n < 1 || $n > self::MAX_BATCH ) {
 			throw new InvalidOperation( 'Batch size must be between 1 and ' . self::MAX_BATCH . '.' );
@@ -640,6 +691,9 @@ class CodeService {
 						if ( null !== $reason ) {
 							throw new CodeRejected( $reason );
 						}
+						if ( null !== $this->periodReason( $locked ) ) {
+							throw new CodeRejected( 'period_limit' );
+						}
 						if ( ! $single && (int) $locked['used_count'] + 1 !== $usage ) {
 							throw new CodeConflict( 'stale usage number' );
 						}
@@ -734,6 +788,9 @@ class CodeService {
 		$reason = CodeValidity::reason( $code, $userId, $this->ledger->now() );
 		if ( null !== $reason ) {
 			return $fail( $reason );
+		}
+		if ( null !== $this->periodReason( $code, $held ) ) {
+			return $fail( 'period_limit' ); // Not permanent: the code stays saved and works again next period.
 		}
 		$limit = (int) $code['rules']['usage_limit_per_user'];
 		if ( $limit > 0 && $this->netAppliedByUser( (int) $code['id'], $userId ) - $held >= $limit ) {
@@ -833,6 +890,9 @@ class CodeService {
 				if ( null !== $reason ) {
 					throw new CodeRejected( $reason );
 				}
+				if ( null !== $this->periodReason( $row ) ) {
+					throw new CodeRejected( 'period_limit' );
+				}
 				$limit = (int) $row['rules']['usage_limit_per_user'];
 				if ( $limit > 0 && $this->netAppliedByUser( $codeId, $userId ) >= $limit ) {
 					throw new CodeRejected( 'user_limit' );
@@ -922,6 +982,9 @@ class CodeService {
 				$reason = CodeValidity::reason( $row, $userId, $this->ledger->now() );
 				if ( null !== $reason ) {
 					throw new CodeRejected( $reason );
+				}
+				if ( null !== $this->periodReason( $row ) ) {
+					throw new CodeRejected( 'period_limit' );
 				}
 				$limit = (int) ( isset( $row['rules']['usage_limit_per_user'] ) ? $row['rules']['usage_limit_per_user'] : 0 );
 				if ( $limit > 0 && $this->codes->countUserUsages( $codeId, $userId, 'gift_card_completed' ) >= $limit ) {

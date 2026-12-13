@@ -1036,6 +1036,8 @@ class Admin {
 			__( 'Codes', 'dr-wallet' )          => array(
 				$f( 'codes', __( 'Codes (master switch)', 'dr-wallet' ), __( 'Redeem page, cart discount codes and gift cards. Off keeps existing codes but stops all use.', 'dr-wallet' ) ),
 				$f( 'codes_wallet_credit', __( 'Wallet-credit codes', 'dr-wallet' ), __( 'Codes that add credit to the wallet.', 'dr-wallet' ) ),
+				$f( 'code_period_limit', __( 'Code uses per day, week or month', 'dr-wallet' ), __( 'Create codes gets "Uses per period": a code allows that many uses a day, a week or a month (all customers together), stops when they are taken and works again next period, until it expires. Codes issued for a customer (gift codes, order gift codes) are used once and never get it.', 'dr-wallet' ) ),
+				$f( 'code_used_notice', __( '"Already redeemed" message', 'dr-wallet' ), __( 'Redeem Code tells the customer "This code has already been redeemed." for a used code, including a gift code and an order gift code, instead of "Invalid code".', 'dr-wallet' ) ),
 				$f( 'codes_cart_discount', __( 'Cart-discount codes', 'dr-wallet' ), __( 'Codes that discount the cart at checkout.', 'dr-wallet' ) ),
 				$f( 'codes_gift_cards', __( 'Gift cards', 'dr-wallet' ), __( 'Gift codes that create a game order.', 'dr-wallet' ) ),
 				$f( 'buy_as_gift', __( 'Buy as a gift', 'dr-wallet' ), __( 'A game option: the buyer gets a gift code to show, or sends it to a registered customer.', 'dr-wallet' ) ),

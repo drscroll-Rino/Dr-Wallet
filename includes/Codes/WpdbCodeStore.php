@@ -87,6 +87,19 @@ class WpdbCodeStore implements CodeStore {
 		);
 	}
 
+	public function countUsesSince( int $codeId, string $sinceUtc ): int {
+		$db  = $this->db();
+		$row = $db->get_row(
+			$db->prepare(
+				"SELECT SUM(CASE WHEN kind IN ('redeemed_wallet','applied_discount','gift_card_completed') THEN 1 ELSE 0 END) AS used, SUM(CASE WHEN kind = 'released' THEN 1 ELSE 0 END) AS back FROM " . Tables::code_usages() . ' WHERE code_id = %d AND created_at >= %s',
+				$codeId,
+				$sinceUtc
+			),
+			ARRAY_A
+		);
+		return is_array( $row ) ? max( 0, (int) $row['used'] - (int) $row['back'] ) : 0;
+	}
+
 	public function lastUserUsage( int $codeId, int $userId, string $kind ): ?array {
 		$db  = $this->db();
 		$row = $db->get_row(

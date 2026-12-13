@@ -3440,3 +3440,54 @@ msgstr "المبالغ بعملة كل طلب (%s)."
 
 msgid "Back"
 msgstr "رجوع"
+
+msgid "Code uses per day, week or month"
+msgstr "عدد مرات استخدام الكود في اليوم أو الأسبوع أو الشهر"
+
+msgid "Create codes gets \"Uses per period\": a code allows that many uses a day, a week or a month (all customers together), stops when they are taken and works again next period, until it expires. Codes issued for a customer (gift codes, order gift codes) are used once and never get it."
+msgstr "يظهر في «إنشاء الأكواد» خيار «مرات الاستخدام في الفترة»: يسمح الكود بهذا العدد من الاستخدامات في اليوم أو الأسبوع أو الشهر (لكل العملاء معًا)، ويتوقف عند اكتمالها ويعود للعمل في الفترة التالية، حتى تنتهي صلاحيته. الأكواد التي تصدر لعميل (أكواد الهدايا وأكواد إهداء الطلبات) تُستخدم مرة واحدة ولا يُطبق عليها هذا الخيار."
+
+msgid "\"Already redeemed\" message"
+msgstr "رسالة «تم شحن الكود من قبل»"
+
+msgid "Redeem Code tells the customer \"This code has already been redeemed.\" for a used code, including a gift code and an order gift code, instead of \"Invalid code\"."
+msgstr "تُظهر صفحة شحن الكود للعميل «تم شحن هذا الكود من قبل.» للكود المستخدم، ومنه كود الهدية وكود إهداء الطلب، بدلًا من «كود غير صالح»."
+
+msgid "Enter how many uses the code allows in each period (1 or more)."
+msgstr "أدخل عدد مرات استخدام الكود في كل فترة (1 أو أكثر)."
+
+msgid "a day"
+msgstr "في اليوم"
+
+msgid "a week"
+msgstr "في الأسبوع"
+
+msgid "a month"
+msgstr "في الشهر"
+
+msgid "Uses per period"
+msgstr "مرات الاستخدام في الفترة"
+
+msgid "%1$d uses %2$s (all customers)"
+msgstr "%1$d مرة %2$s (لكل العملاء)"
+
+msgid "No period limit"
+msgstr "بلا حد للفترة"
+
+msgid "Per day"
+msgstr "في اليوم"
+
+msgid "Per week"
+msgstr "في الأسبوع"
+
+msgid "Per month"
+msgstr "في الشهر"
+
+msgid "All customers together. When the uses of a day, week or month are taken, the code stops and works again when the next period starts, until it expires. Max uses still caps the total. Days follow the site time zone; a week starts on the \"Week starts on\" day of Settings > General."
+msgstr "لكل العملاء معًا. عند اكتمال استخدامات اليوم أو الأسبوع أو الشهر يتوقف الكود ويعود للعمل مع بداية الفترة التالية، حتى تنتهي صلاحيته. ويظل «أقصى عدد استخدامات» حدًّا للإجمالي. الأيام بتوقيت الموقع؛ ويبدأ الأسبوع من يوم «بداية الأسبوع» في الإعدادات > عام."
+
+msgid "This code has already been redeemed."
+msgstr "تم شحن هذا الكود من قبل."
+
+msgid "This code has reached its limit for now. It works again from %s."
+msgstr "وصل هذا الكود إلى حده في هذه الفترة. يعمل مرة أخرى من %s."

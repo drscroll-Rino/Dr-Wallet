@@ -73,6 +73,9 @@ final class CodeRules {
 			'variation_id'         => max( 0, (int) $get( 'variation_id', 0 ) ),
 			'app_only'            => self::flag( $get( 'app_only', false ) ),
 			'customers'            => CodeCustomers::ids( $get( 'customers', array() ) ),
+			// Uses per period, the whole code together (feature `code_period_limit`): '' = no period limit.
+			'period'               => in_array( $get( 'period', '' ), CodePeriod::PERIODS, true ) ? $get( 'period', '' ) : '',
+			'period_uses'          => max( 0, min( 1000000, (int) $get( 'period_uses', 0 ) ) ),
 			// Cashback given by a discount code on the order (feature `code_cashback`): '' = none.
 			'cashback_kind'        => in_array( $get( 'cashback_kind', '' ), self::KINDS, true ) ? $get( 'cashback_kind', '' ) : '',
 			'cashback_value'       => self::amount( $get( 'cashback_value', '0' ) ),
@@ -110,6 +113,9 @@ final class CodeRules {
 	 */
 	public static function validate( string $type, array $rules ): array {
 		$e = array();
+		if ( '' !== $rules['period'] && $rules['period_uses'] < 1 ) {
+			$e[] = 'Enter how many uses the code allows in each period (1 or more).';
+		}
 		if ( 'gift_card_game' === $type && $rules['product_id'] <= 0 ) {
 			$e[] = 'A gift card needs a product.';
 		}

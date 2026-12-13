@@ -48,7 +48,7 @@ use DrWallet\WithdrawGate;
 final class Connector {
 
 	/** Version of this contract (docs/connector.md). */
-	const CONTRACT = '1.2';
+	const CONTRACT = '1.3';
 
 	/** Option prefix of the remembered answers of calls sent with a ref (codes, gift codes, redemptions). */
 	const REF_OPTION = 'dr_wallet_conn_ref_';
@@ -606,6 +606,9 @@ final class Connector {
 				if ( ! Features::enabled( 'code_cashback' ) ) {
 					unset( $rules['cashback_kind'], $rules['cashback_value'], $rules['cashback_max'], $rules['cashback_days'], $rules['cashback_until'] );
 				}
+				if ( ! Features::enabled( 'code_period_limit' ) ) {
+					unset( $rules['period'], $rules['period_uses'] );
+				}
 				$dates = array();
 				foreach ( array( 'valid_from', 'valid_until' ) as $k ) {
 					$dates[ $k ] = '';
@@ -852,10 +855,12 @@ final class Connector {
 								'too_many_attempts'   => 'Too many failed attempts. Try again later.',
 								'invalid_code'        => 'Invalid code.',
 								'gift_not_redeemable' => 'This gift can no longer be redeemed, or is already in this account.',
+								'already_redeemed'    => 'This code has already been redeemed.',
+								'period_limit'        => 'This code has reached its limit for now; see available_at.',
 								'checkout_only'       => 'A discount code is used at checkout on the website.',
 								'internal_error'      => 'The code could not be processed. Try again.',
 							);
-							$extra = isset( $r['retry_after'] ) ? array( 'retry_after' => $r['retry_after'] ) : array();
+							$extra = array_intersect_key( $r, array_flip( array( 'retry_after', 'available_at', 'order_id' ) ) );
 							return self::fail( $r['error'], isset( $msg[ $r['error'] ] ) ? $msg[ $r['error'] ] : 'Refused.', $extra );
 						}
 						unset( $r['ok'] );

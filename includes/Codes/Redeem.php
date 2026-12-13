@@ -214,13 +214,25 @@ class Redeem {
 			return array( 'ok' => false, 'error' => 'invalid_code' );
 		};
 		$gift = OrderGift::redeem( $code, $uid );
+		if ( null !== $gift && ! empty( $gift['used'] ) ) {
+			return array( 'ok' => false, 'error' => 'already_redeemed', 'order_id' => (int) $gift['order'] );
+		}
 		if ( null !== $gift ) {
 			return $gift['ok']
 				? array( 'ok' => true, 'kind' => 'order_gift', 'order_id' => (int) $gift['order'] )
 				: array( 'ok' => false, 'error' => 'gift_not_redeemable', 'order_id' => (int) $gift['order'] );
 		}
 		try {
-			$row = $this->svc->lookupUsable( $code, $uid );
+			$look = $this->svc->lookupReason( $code, $uid );
+			$row  = null === $look['reason'] ? $look['row'] : null;
+			if ( null === $row && null !== $look['row'] && $this->allowed( (string) $look['row']['type'] ) ) {
+				if ( 'period_limit' === $look['reason'] ) {
+					return array( 'ok' => false, 'error' => 'period_limit', 'available_at' => \DrWallet\Connector\Input::iso( $this->svc->periodEnd( $look['row'] ) ) );
+				}
+				if ( in_array( $look['reason'], array( 'used_up', 'already_used', 'user_limit' ), true ) ) {
+					return array( 'ok' => false, 'error' => 'already_redeemed' );
+				}
+			}
 			if ( null === $row || ! $this->allowed( (string) $row['type'] ) ) {
 				return $invalid();
 			}
@@ -241,6 +253,12 @@ class Redeem {
 			}
 			return $invalid();
 		} catch ( CodeRejected $e ) {
+			if ( 'period_limit' === $e->reason ) {
+				return array( 'ok' => false, 'error' => 'period_limit', 'available_at' => \DrWallet\Connector\Input::iso( $this->svc->periodEnd( $row ) ) );
+			}
+			if ( in_array( $e->reason, array( 'used_up', 'already_used', 'user_limit' ), true ) ) {
+				return array( 'ok' => false, 'error' => 'already_redeemed' );
+			}
 			return $invalid();
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: connector code redemption failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
@@ -291,11 +309,19 @@ class Redeem {
 			exit;
 		}
 		try {
-			$row = $this->svc->lookupUsable( $this->post( 'code' ), $uid );
+			$look = $this->svc->lookupReason( $this->post( 'code' ), $uid );
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: code lookup failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 			wc_add_notice( __( 'Could not process the code. Please try again.', 'dr-wallet' ), 'error' );
 			return;
+		}
+		$row = null === $look['reason'] ? $look['row'] : null;
+		if ( null === $row && null !== $look['row'] && $this->allowed( (string) $look['row']['type'] ) ) {
+			$why = $this->refusal( $look['row'], (string) $look['reason'] );
+			if ( null !== $why ) {
+				wc_add_notice( $why, 'error' ); // A real code that is used up or full for now: say so (not a failed guess).
+				return;
+			}
 		}
 		if ( null === $row || ! $this->allowed( (string) $row['type'] ) ) {
 			$invalid(); // A switched-off code type answers like any unknown code.
@@ -332,11 +358,29 @@ class Redeem {
 					$invalid();
 			}
 		} catch ( CodeRejected $e ) {
-			$invalid();
+			$why = $this->refusal( $row, (string) $e->reason );
+			if ( null !== $why ) {
+				wc_add_notice( $why, 'error' );
+			} else {
+				$invalid();
+			}
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: code redemption failed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 			wc_add_notice( __( 'Could not process the code. Please try again.', 'dr-wallet' ), 'error' );
 		}
+	}
+
+	/** The customer's own words for a used code or a full period, or null to answer "Invalid code" as before. */
+	private function refusal( array $row, string $reason ): ?string {
+		if ( 'period_limit' === $reason ) {
+			$end = $this->svc->periodEnd( $row );
+			/* translators: %s: date and time the code works again. */
+			return null === $end ? null : sprintf( __( 'This code has reached its limit for now. It works again from %s.', 'dr-wallet' ), get_date_from_gmt( $end, get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
+		}
+		if ( in_array( $reason, array( 'used_up', 'already_used', 'user_limit' ), true ) && Features::enabled( 'code_used_notice' ) ) {
+			return __( 'This code has already been redeemed.', 'dr-wallet' );
+		}
+		return null;
 	}
 
 	/* ---------------- cart discount ---------------- */

@@ -13,6 +13,7 @@
 namespace DrWallet\Admin;
 
 use DrWallet\Codes\CodeCustomers;
+use DrWallet\Codes\CodePeriod;
 use DrWallet\Codes\CodeRules;
 use DrWallet\Codes\CodeService;
 use DrWallet\Codes\GiftProduct;
@@ -161,6 +162,7 @@ class CodesAdmin {
 			'Invalid expiry.'                                             => __( 'Enter valid dates.', 'dr-wallet' ),
 			'Choose at least one customer.'                               => __( 'Choose at least one customer.', 'dr-wallet' ),
 			'Enter a cashback value greater than 0.'                      => __( 'Enter a cashback value greater than 0.', 'dr-wallet' ),
+			'Enter how many uses the code allows in each period (1 or more).' => __( 'Enter how many uses the code allows in each period (1 or more).', 'dr-wallet' ),
 			'The last day cannot be in the past.'                         => __( 'The last day cannot be in the past.', 'dr-wallet' ),
 			'A fixed cashback needs a currency.'                          => __( 'A fixed cashback needs a currency.', 'dr-wallet' ),
 			'Choose at most 500 customers.'                               => __( 'Choose at most 500 customers.', 'dr-wallet' ),
@@ -238,6 +240,10 @@ class CodesAdmin {
 				'app_only'             => $this->s( $raw, 'app_only' ),
 			),
 		);
+		if ( Features::enabled( 'code_period_limit' ) ) { // Off: no period limit is set (old behaviour).
+			$in['rules']['period']      = $this->s( $raw, 'period' );
+			$in['rules']['period_uses'] = $this->s( $raw, 'period_uses', '0' );
+		}
 		if ( Features::enabled( 'code_cashback' ) ) { // Off: the cashback fields are ignored (old behaviour).
 			foreach ( array( 'cashback_kind', 'cashback_value', 'cashback_max', 'cashback_days', 'cashback_until' ) as $k ) {
 				$in['rules'][ $k ] = $this->s( $raw, $k );
@@ -664,6 +670,12 @@ JS
 			__( 'Notes', 'dr-wallet' )       => (string) $r['notes'],
 			__( 'Rules', 'dr-wallet' )       => wp_json_encode( $r['rules'], JSON_UNESCAPED_UNICODE ),
 		);
+		$lim = CodePeriod::of( CodeRules::normalize( $r['rules'] ) );
+		if ( null !== $lim ) {
+			$names = array( 'day' => __( 'a day', 'dr-wallet' ), 'week' => __( 'a week', 'dr-wallet' ), 'month' => __( 'a month', 'dr-wallet' ) );
+			/* translators: 1: number of uses, 2: "a day" / "a week" / "a month". */
+			$rows[ __( 'Uses per period', 'dr-wallet' ) ] = sprintf( __( '%1$d uses %2$s (all customers)', 'dr-wallet' ), $lim['uses'], $names[ $lim['period'] ] );
+		}
 		if ( 'cart_discount' === $r['type'] && CodeRules::hasCashback( $r['rules'] ) ) {
 			$cr  = CodeRules::normalize( $r['rules'] );
 			$txt = 'percent' === $cr['cashback_kind'] ? $cr['cashback_value'] . '%' : $cr['cashback_value'] . ' ' . (string) $r['currency'];
@@ -880,6 +892,12 @@ JS
 		$row( 'max_uses', __( 'Max uses (0 = unlimited)', 'dr-wallet' ), $text( 'max_uses', '1' ) );
 		$row( 'valid_from', __( 'Valid from (empty = now)', 'dr-wallet' ), $text( 'valid_from', '', 'datetime-local' ) );
 		$row( 'valid_until', __( 'Expires at (empty = never)', 'dr-wallet' ), $text( 'valid_until', '', 'datetime-local' ) );
+		if ( Features::enabled( 'code_period_limit' ) ) {
+			$row( 'period', __( 'Uses per period', 'dr-wallet' ), function () use ( $sel, $v ) {
+				$sel( 'period', array( '' => __( 'No period limit', 'dr-wallet' ), 'day' => __( 'Per day', 'dr-wallet' ), 'week' => __( 'Per week', 'dr-wallet' ), 'month' => __( 'Per month', 'dr-wallet' ) ), $v( 'period', '' ) );
+				echo ' <input type="number" min="1" name="period_uses" value="' . esc_attr( $v( 'period_uses', '' ) ) . '" placeholder="' . esc_attr__( 'Uses', 'dr-wallet' ) . '" style="width:7em" />';
+			}, __( 'All customers together. When the uses of a day, week or month are taken, the code stops and works again when the next period starts, until it expires. Max uses still caps the total. Days follow the site time zone; a week starts on the "Week starts on" day of Settings > General.', 'dr-wallet' ) );
+		}
 		$row( 'locked_user', __( 'Lock to customer (id, login or email)', 'dr-wallet' ), $text( 'locked_user' ) );
 		if ( Features::enabled( 'codes_customers' ) ) {
 			$row( 'customers_mode', __( 'Customers', 'dr-wallet' ), function () use ( $sel, $v ) {

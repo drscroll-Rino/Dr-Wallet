@@ -13,7 +13,7 @@ namespace DrWallet\Admin;
 final class CodeFormFields {
 
 	/** Fields every type has. */
-	const COMMON = array( 'count', 'max_uses', 'valid_from', 'valid_until', 'locked_user', 'customers_mode', 'customers', 'customers_email', 'app_only', 'name', 'notes' );
+	const COMMON = array( 'count', 'max_uses', 'valid_from', 'valid_until', 'locked_user', 'customers_mode', 'customers', 'customers_email', 'period', 'period_uses', 'app_only', 'name', 'notes' );
 
 	const WALLET = array( 'value', 'currency', 'batch_expiry_days', 'customers_limit' );
 

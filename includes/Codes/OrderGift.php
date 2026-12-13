@@ -29,6 +29,7 @@ final class OrderGift {
 	const META_CHAIN     = '_dr_wallet_ownership';      // OrderGiftPolicy::append() history.
 	const META_MOVED     = '_dr_wallet_transferred';    // 'yes' once the order changed owner.
 	const INDEX          = 'dr_wallet_ogift_';          // + hash => order id.
+	const USED           = 'dr_wallet_ogift_used_';     // + hash => order id: the code was redeemed (it works once only).
 	const ACTION         = 'dr_wallet_order_gift';
 	const NONCE          = 'dr_wallet_order_gift_nonce';
 	const REVOKE_ACTION  = 'dr_wallet_order_gift_revoke';
@@ -285,7 +286,11 @@ final class OrderGift {
 		}
 		$orderId = (int) get_option( self::INDEX . $hash, 0 );
 		if ( $orderId <= 0 ) {
-			return null;
+			$used = (int) get_option( self::USED . $hash, 0 );
+			if ( $used > 0 && Features::enabled( 'code_used_notice' ) ) {
+				return array( 'ok' => false, 'used' => true, 'message' => __( 'This code has already been redeemed.', 'dr-wallet' ), 'order' => $used );
+			}
+			return null; // Unknown here (or a disabled code): the other code kinds are tried, then "Invalid code".
 		}
 		$fail = static function ( string $m ) use ( $orderId ): array {
 			return array( 'ok' => false, 'message' => $m, 'order' => $orderId );
@@ -331,6 +336,7 @@ final class OrderGift {
 			$order->delete_meta_data( self::META_NOWAIT ); // An exception was for the previous owner; the new one waits.
 			$order->save();
 			delete_option( self::INDEX . $hash );
+			add_option( self::USED . $hash, $orderId, '', false ); // A second try says "already redeemed" (code_used_notice).
 			/* translators: 1: previous owner, 2: new owner. */
 			$order->add_order_note( sprintf( __( 'Order gift: ownership moved from %1$s to %2$s (gift code redeemed).', 'dr-wallet' ), $buyer['name'] . ' (#' . $from . ')', $to['name'] . ' (#' . $uid . ')' ) );
 			if ( ! \DrWallet\Settings::mute_customer_emails() ) {
