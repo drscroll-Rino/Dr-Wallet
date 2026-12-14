@@ -3608,3 +3608,45 @@ msgstr "الأكواد ما زالت تعمل: كل عنوان أو حساب ي�
 
 msgid "Details are in Dr Wallet > Audit log."
 msgstr "التفاصيل في Dr Wallet > سجل العمليات."
+
+msgid "%1$d accounts tried wrong codes from the same connection or device. Their wallets are frozen and that connection is blocked from redeeming codes.\n\n%2$s\n\nReview them in Dr Wallet > Wallets > Frozen wallets; only an admin can unfreeze a wallet."
+msgstr "%1$d حسابات جرّبت أكوادًا خاطئة من نفس الاتصال أو الجهاز. تم تجميد محافظها، ومُنع هذا الاتصال من شحن الأكواد.\n\n%2$s\n\nراجعها من Dr Wallet > المحافظ > المحافظ المجمّدة؛ لا يستطيع فك تجميد المحفظة إلا المدير."
+
+msgid "5 wrong codes on an account stop code redemption on it for an hour. When 3 accounts are stopped like that from the same connection or device within 24 hours, their wallets are frozen (no wallet page, no paying with the balance, no withdrawal) until an admin unfreezes them after a review (Wallets tab), the customers and the admin get an email, and that connection and device cannot redeem codes for 24 hours. IPv6 counts per network (/64). Many wrong codes on the whole site raise an alarm (email to the admin; optionally a short pause). Every lock is in the Audit log. Codes stay 32 random characters (160 bits): they cannot be guessed; this stops anyone from trying."
+msgstr "5 أكواد خاطئة على حساب توقف شحن الأكواد عليه لمدة ساعة. وإذا توقف 3 حسابات بهذا الشكل من نفس الاتصال أو الجهاز خلال 24 ساعة، تُجمَّد محافظها (لا صفحة محفظة، ولا دفع بالرصيد، ولا سحب) حتى يفك المدير التجميد بعد المراجعة (تبويب المحافظ)، ويصل بريد للعملاء وللمدير، ولا يستطيع هذا الاتصال والجهاز شحن الأكواد لمدة 24 ساعة. يُحسب IPv6 لكل شبكة (/64). كثرة الأكواد الخاطئة على الموقع كله تطلق تنبيهًا (بريد للمدير، ومع إيقاف قصير اختياري). كل إيقاف مسجّل في سجل التدقيق. الأكواد 32 حرفًا عشوائيًا (160 بت): لا يمكن تخمينها، وهذا يمنع أي أحد من المحاولة."
+
+msgid "Behind Cloudflare"
+msgstr "خلف Cloudflare"
+
+msgid "Connection block (hours)"
+msgstr "حظر الاتصال (بالساعات)"
+
+msgid "Default 24. With the freeze, that connection, that device and every account that tried codes from them cannot redeem codes for this long; each account sees a warning."
+msgstr "الافتراضي 24. مع التجميد، لا يستطيع هذا الاتصال وهذا الجهاز وكل حساب جرّب أكوادًا منهما شحن الأكواد طوال هذه المدة، ويظهر تحذير لكل حساب."
+
+msgid "Default 3: when this many accounts were stopped (each with its own wrong codes) from the same connection or device within 24 hours, their wallets are frozen until an admin reviews them, and the customers get an email."
+msgstr "الافتراضي 3: عندما يتوقف هذا العدد من الحسابات (كل منها بأكواده الخاطئة) من نفس الاتصال أو الجهاز خلال 24 ساعة، تُجمَّد محافظها حتى يراجعها المدير، ويصل للعملاء بريد."
+
+msgid "Hello %1$s,\n\nOur team reviewed your wallet at %2$s and unfroze it. You can use it and its balance again."
+msgstr "مرحبًا %1$s،\n\nراجع فريقنا محفظتك في %2$s وفكّ تجميدها. يمكنك استخدامها واستخدام رصيدها مرة أخرى."
+
+msgid "Hello %1$s,\n\nWe saw repeated wrong codes from your account and other accounts on the same connection or device, so your wallet at %2$s is frozen for a review. Until then you cannot use the wallet or its balance, or redeem codes. Your balance is kept.\n\nIf this was not you, or you need help, reply to this email or contact our support. Only our team can unfreeze the wallet."
+msgstr "مرحبًا %1$s،\n\nلاحظنا أكوادًا خاطئة متكررة من حسابك ومن حسابات أخرى على نفس الاتصال أو الجهاز، لذلك جُمّدت محفظتك في %2$s للمراجعة. حتى ذلك الحين لا يمكنك استخدام المحفظة أو رصيدها أو شحن الأكواد. رصيدك محفوظ.\n\nإذا لم تكن أنت، أو تحتاج مساعدة، رُد على هذا البريد أو تواصل مع الدعم. فريقنا فقط يستطيع فك تجميد المحفظة."
+
+msgid "Stopped accounts before freezing"
+msgstr "عدد الحسابات المتوقفة قبل التجميد"
+
+msgid "The site is served through Cloudflare: use the visitor's real address"
+msgstr "الموقع يعمل عبر Cloudflare: استخدم العنوان الحقيقي للزائر"
+
+msgid "Without it every visitor looks like a Cloudflare address, so one person cannot be told from another. The visitor's address (CF-Connecting-IP) is trusted only when the request really comes from Cloudflare."
+msgstr "بدونه يظهر كل زائر بعنوان Cloudflare، فلا يمكن التمييز بين شخص وآخر. يُعتمد عنوان الزائر (CF-Connecting-IP) فقط عندما يأتي الطلب فعلًا من Cloudflare."
+
+msgid "Your %s wallet is frozen for a review"
+msgstr "تم تجميد محفظتك في %s للمراجعة"
+
+msgid "Your %s wallet works again"
+msgstr "محفظتك في %s تعمل مرة أخرى"
+
+msgid "[%s] Wallets frozen after wrong codes"
+msgstr "[%s] تجميد محافظ بعد أكواد خاطئة"

@@ -5,11 +5,11 @@
  * Rules (numbers are settings):
  *  1. An account with `account_max` wrong codes (default 5) in `account_window` (1 hour) is stopped for `account_lock`
  *     (1 hour). The networks it used are marked for `link_window` (24 hours).
- *  2. Another account trying wrong codes from a marked connection (the person moved to a new account), or one
- *     connection that fills its own bucket (`ip_max` in `ip_window`) with wrong codes from two accounts or more, stops
- *     for `group_lock` (24 hours): that connection, every account that tried codes from it, and every other connection
- *     those accounts used. The alert names those accounts: the plugin freezes their wallets until an admin reviews them.
- *     A connection is the network (IPv6: its /64) and, on the website, the device (a long-lived browser cookie).
+ *  2. When `accounts` accounts (default 3) were stopped by rule 1 from the same connection or device within 24 hours,
+ *     that connection, device, every account that tried codes from it and every other connection of those accounts are
+ *     blocked from redeeming for `group_lock` (24 hours), and the alert names the stopped accounts: the plugin freezes
+ *     their wallets until an admin reviews them. A connection is the network (IPv6: its /64) and, on the website, the
+ *     device (a long-lived browser cookie). A connection also has a short bucket (`ip_max` in `ip_window`).
  *  3. Everyone together: past `site_max` wrong codes in `site_window` an alarm is raised (once an hour) and, when `pause`
  *     is on, code redemption waits `pause_for` seconds for everyone.
  * An IPv6 address counts as its /64 network. Only hashes are stored: no IP and no user id in option names; stored
@@ -29,6 +29,7 @@ final class GuessGuard implements Throttle {
 		'account_window' => 3600,
 		'account_lock'   => 3600,
 		'group_lock'     => 86400,
+		'accounts'       => 3,     // Stopped accounts on one connection / device (24 hours) that block it and freeze them.
 		'link_window'    => 86400,
 		'ip_max'         => RateLimiter::DEFAULT_MAX,
 		'ip_window'      => RateLimiter::DEFAULT_WINDOW,
@@ -177,18 +178,6 @@ final class GuessGuard implements Throttle {
 			}
 		}
 
-		// Rule 2a: another account from a connection an earlier stopped account used.
-		if ( $userId > 0 ) {
-			foreach ( $conns as $ni ) {
-				$mark = $this->load( 'drw_gg_it_' . $ni );
-				if ( isset( $mark['until'] ) && (int) $mark['until'] > $now && ! in_array( $userId, array_map( 'intval', (array) $mark['users'] ), true ) ) {
-					$this->groupLock( $ni, $ip, 'new_account' );
-					$this->siteCount( $now );
-					return;
-				}
-			}
-		}
-
 		// Rule 1: the account.
 		if ( null !== $ha ) {
 			$fails = RateLimiter::record( $this->ints( 'drw_gg_a_' . $ha ), $now, $this->cfg['account_window'] );
@@ -196,30 +185,36 @@ final class GuessGuard implements Throttle {
 			if ( count( $fails ) >= $this->cfg['account_max'] && null === $this->accountLock( $userId ) ) {
 				$until = $now + $this->cfg['account_lock'];
 				$this->put( 'drw_gg_al_' . $ha, array( 'kind' => 'account', 'until' => $until ), $this->cfg['account_lock'] );
+				$this->raise( 'account_lock', array( 'user_id' => $userId, 'until' => $until, 'network' => self::mask( self::network( $ip ) ) ) );
+				// Rule 2: count the stopped accounts of each connection / device this account used.
 				foreach ( array_keys( $this->links( 'drw_gg_ai_' . $ha, $now ) ) as $net ) {
 					$mark    = $this->load( 'drw_gg_it_' . $net );
 					$users   = isset( $mark['until'] ) && (int) $mark['until'] > $now ? array_map( 'intval', (array) $mark['users'] ) : array();
 					$users[] = $userId;
-					$this->put( 'drw_gg_it_' . $net, array( 'until' => $now + $lw, 'users' => array_values( array_unique( $users ) ) ), $lw );
+					$users   = array_values( array_unique( $users ) );
+					$this->put( 'drw_gg_it_' . $net, array( 'until' => $now + $lw, 'users' => $users ), $lw );
+					if ( count( $users ) >= $this->cfg['accounts'] && $this->int( 'drw_gg_il_' . $net ) <= $now ) {
+						$this->groupLock( $net, $ip, $users );
+					}
 				}
-				$this->raise( 'account_lock', array( 'user_id' => $userId, 'until' => $until, 'network' => self::mask( self::network( $ip ) ) ) );
 			}
 		}
 
-		// Rule 2b: one connection filling its bucket with wrong codes from two accounts or more.
+		// The connection's short bucket (it slows one connection down; it never blocks for long by itself).
 		foreach ( $conns as $ni ) {
 			$fails = RateLimiter::record( $this->ints( 'drw_gg_i_' . $ni ), $now, $this->cfg['ip_window'] );
 			$this->put( 'drw_gg_i_' . $ni, $fails, $this->cfg['ip_window'] );
-			if ( count( $fails ) >= $this->cfg['ip_max'] && count( $this->links( 'drw_gg_ia_' . $ni, $now ) ) >= 2 && $this->int( 'drw_gg_il_' . $ni ) <= $now ) {
-				$this->groupLock( $ni, $ip, 'many_accounts' );
-				break;
-			}
 		}
 		$this->siteCount( $now );
 	}
 
-	/** Stop a network, every account that tried codes from it, and every other network of those accounts. */
-	private function groupLock( string $ni, ?string $ip, string $why ): void {
+	/**
+	 * Block a connection, every account that tried codes from it and every other connection of those accounts; the
+	 * stopped accounts are named in the alert (their wallets are frozen).
+	 *
+	 * @param int[] $stopped Accounts stopped by rule 1 on this connection.
+	 */
+	private function groupLock( string $ni, ?string $ip, array $stopped ): void {
 		$now   = $this->now();
 		$until = $now + $this->cfg['group_lock'];
 		$nets  = array( $ni => true );
@@ -241,8 +236,8 @@ final class GuessGuard implements Throttle {
 		$this->raise(
 			'group_lock',
 			array(
-				'why'      => $why,
-				'user_ids' => $users,
+				'user_ids' => array_values( array_map( 'intval', $stopped ) ), // Frozen: they each made the wrong codes.
+				'blocked'  => $users,                                          // Blocked from redeeming for the period.
 				'networks' => count( $nets ),
 				'network'  => self::mask( self::network( $ip ) ),
 				'until'    => $until,

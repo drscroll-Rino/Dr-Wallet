@@ -48,6 +48,8 @@ final class Settings {
 			'dr_wallet_code_guard_account_max'  => 5,
 			'dr_wallet_code_guard_account_lock' => 60,
 			'dr_wallet_code_guard_group_hours'  => 24,
+			'dr_wallet_code_guard_accounts'     => 3,
+			'dr_wallet_behind_cloudflare'       => 0,
 			'dr_wallet_code_guard_site_max'     => 200,
 			'dr_wallet_code_guard_pause'        => 0,
 			'dr_wallet_connector_mute_emails'   => 0,
@@ -240,12 +242,13 @@ final class Settings {
 		return Features::enabled( 'connector' ) && 1 === (int) get_option( 'dr_wallet_connector_mute_emails', 0 );
 	}
 
-	/** @return array{account_max:int,account_lock_minutes:int,group_lock_hours:int,site_max:int,pause:bool} Code guessing protection (feature `code_guard`). */
+	/** @return array{account_max:int,account_lock_minutes:int,group_lock_hours:int,accounts:int,site_max:int,pause:bool} Code guessing protection (feature `code_guard`). */
 	public static function code_guard(): array {
 		return array(
 			'account_max'          => max( 1, min( 100, (int) get_option( 'dr_wallet_code_guard_account_max', 5 ) ) ),
 			'account_lock_minutes' => max( 1, min( 10080, (int) get_option( 'dr_wallet_code_guard_account_lock', 60 ) ) ),
 			'group_lock_hours'     => max( 1, min( 720, (int) get_option( 'dr_wallet_code_guard_group_hours', 24 ) ) ),
+			'accounts'             => max( 2, min( 50, (int) get_option( 'dr_wallet_code_guard_accounts', 3 ) ) ),
 			'site_max'             => max( 10, min( 100000, (int) get_option( 'dr_wallet_code_guard_site_max', 200 ) ) ),
 			'pause'                => 1 === (int) get_option( 'dr_wallet_code_guard_pause', 0 ),
 		);

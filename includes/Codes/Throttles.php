@@ -71,6 +71,7 @@ final class Throttles {
 				'account_max'  => $g['account_max'],
 				'account_lock' => $g['account_lock_minutes'] * 60,
 				'group_lock'   => $g['group_lock_hours'] * 3600,
+				'accounts'     => $g['accounts'],
 				'ip_max'       => Settings::code_attempts_max(),
 				'ip_window'    => RateLimiter::DEFAULT_WINDOW,
 				'site_max'     => $g['site_max'],
@@ -92,8 +93,14 @@ final class Throttles {
 		$users  = ! empty( $data['user_ids'] ) ? array_map( 'intval', (array) $data['user_ids'] ) : ( ! empty( $data['user_id'] ) ? array( (int) $data['user_id'] ) : array( 0 ) );
 		if ( 'group_lock' === $kind ) { // Caught with several accounts: their wallets wait for an admin's review.
 			foreach ( $users as $uid ) {
-				\DrWallet\WalletFreeze::freeze( $uid, 'guessing', 0, array( 'networks' => (int) $data['networks'] ) );
+				\DrWallet\WalletFreeze::freeze( $uid, 'guessing', 0, array( 'networks' => (int) $data['networks'], 'accounts' => $users ) );
 			}
+			self::mailAdmin(
+				/* translators: %s: site name. */
+				sprintf( __( '[%s] Wallets frozen after wrong codes', 'dr-wallet' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ),
+				/* translators: 1: number of accounts, 2: account list. */
+				sprintf( __( "%1\$d accounts tried wrong codes from the same connection or device. Their wallets are frozen and that connection is blocked from redeeming codes.\n\n%2\$s\n\nReview them in Dr Wallet > Wallets > Frozen wallets; only an admin can unfreeze a wallet.", 'dr-wallet' ), count( $users ), self::accountList( $users ) )
+			);
 		}
 		foreach ( $users as $uid ) { // One row per account, so each account's audit shows its lock.
 			Plugin::store()->insertAudit(
@@ -109,10 +116,6 @@ final class Throttles {
 		if ( 'site' !== $kind ) {
 			return;
 		}
-		$to = (string) get_option( 'admin_email' );
-		if ( ! is_email( $to ) ) {
-			return;
-		}
 		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		/* translators: %s: site name. */
 		$subject = sprintf( __( '[%s] Many wrong code attempts', 'dr-wallet' ), $site );
@@ -123,6 +126,23 @@ final class Throttles {
 			? sprintf( __( 'Code redemption is paused for everyone until %s.', 'dr-wallet' ), get_date_from_gmt( gmdate( 'Y-m-d H:i:s', (int) $data['paused'] ), 'Y-m-d H:i' ) ) . "\n"
 			: __( 'Codes still work: each address and account that keeps failing is locked on its own.', 'dr-wallet' ) . "\n";
 		$body .= __( 'Details are in Dr Wallet > Audit log.', 'dr-wallet' );
-		wp_mail( $to, $subject, $body );
+		self::mailAdmin( $subject, $body );
+	}
+
+	private static function mailAdmin( string $subject, string $body ): void {
+		$to = (string) get_option( 'admin_email' );
+		if ( is_email( $to ) ) {
+			wp_mail( $to, $subject, $body );
+		}
+	}
+
+	/** @param int[] $ids */
+	private static function accountList( array $ids ): string {
+		$out = array();
+		foreach ( $ids as $id ) {
+			$u     = get_userdata( (int) $id );
+			$out[] = $u ? sprintf( '- %s <%s> #%d', $u->display_name, $u->user_email, (int) $id ) : '- #' . (int) $id;
+		}
+		return implode( "\n", $out );
 	}
 }

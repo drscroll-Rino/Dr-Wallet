@@ -42,6 +42,7 @@ final class WalletFreeze {
 		}
 		update_user_meta( $userId, self::key(), array( 'at' => gmdate( 'Y-m-d H:i:s' ), 'reason' => $reason, 'by' => $by, 'data' => $data ) );
 		self::audit( $by, 'wallet_frozen', $userId, array( 'reason' => $reason ) + $data );
+		self::tell( $userId, true );
 		return true;
 	}
 
@@ -53,7 +54,36 @@ final class WalletFreeze {
 		delete_user_meta( $userId, self::key() );
 		delete_transient( Codes\GuessGuard::accountLockKey( $userId ) );
 		self::audit( $by, 'wallet_unfrozen', $userId, array( 'note' => $note ) );
+		self::tell( $userId, false );
 		return true;
+	}
+
+	/** Email the customer (in their language) that the wallet was frozen or unfrozen. Not while Social sends the messages. */
+	private static function tell( int $userId, bool $frozen ): void {
+		if ( Settings::mute_customer_emails() || ! function_exists( 'wp_mail' ) ) {
+			return;
+		}
+		$u = get_userdata( $userId );
+		if ( ! $u || ! is_email( $u->user_email ) ) {
+			return;
+		}
+		$switched = function_exists( 'switch_to_user_locale' ) ? switch_to_user_locale( $userId ) : false;
+		$site     = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		if ( $frozen ) {
+			/* translators: %s: site name. */
+			$subject = sprintf( __( 'Your %s wallet is frozen for a review', 'dr-wallet' ), $site );
+			/* translators: 1: customer name, 2: site name. */
+			$body = sprintf( __( "Hello %1\$s,\n\nWe saw repeated wrong codes from your account and other accounts on the same connection or device, so your wallet at %2\$s is frozen for a review. Until then you cannot use the wallet or its balance, or redeem codes. Your balance is kept.\n\nIf this was not you, or you need help, reply to this email or contact our support. Only our team can unfreeze the wallet.", 'dr-wallet' ), $u->display_name, $site );
+		} else {
+			/* translators: %s: site name. */
+			$subject = sprintf( __( 'Your %s wallet works again', 'dr-wallet' ), $site );
+			/* translators: 1: customer name, 2: site name. */
+			$body = sprintf( __( "Hello %1\$s,\n\nOur team reviewed your wallet at %2\$s and unfroze it. You can use it and its balance again.", 'dr-wallet' ), $u->display_name, $site );
+		}
+		wp_mail( $u->user_email, $subject, $body );
+		if ( $switched ) {
+			restore_previous_locale();
+		}
 	}
 
 	/** @return array[] Frozen accounts: user_id, name, email, at, reason. Newest first, at most 500. */

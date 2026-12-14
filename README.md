@@ -86,7 +86,7 @@ Settings > Features is one grouped panel with every on/off switch (stored in opt
 | `api` | off | Every `dr-wallet/v1` route answers 503. |
 | `platform_cashback` | off | `drwallet_credit()` / `drwallet_credit_cancel()` / `drwallet_credits()` / `drwallet_get_balance()` answer `feature_disabled` (see `docs/platform-cashback.md`). |
 | `wallets_filters` | off | Wallets tab as before: search by username/email, sort by remaining balance only. On: filters (status, role, balance / deposits / spent ranges in a chosen currency, cashback, expiring within 7/30/90 days, pending withdrawal, registration and last activity dates), sorting on every column, page size, Registered and Last activity columns. |
-| `code_guard` | off | The 15-minute throttle only. On: account stop, 24-hour block of a connection / device and its accounts, frozen wallets until an admin review, site alarm (`includes/Codes/GuessGuard.php`, `includes/WalletFreeze.php`). |
+| `code_guard` | off | The 15-minute throttle only. On: 5 wrong codes stop an account for an hour; 3 stopped accounts on one connection / device freeze their wallets and block it for 24 hours until an admin review, site alarm (`includes/Codes/GuessGuard.php`, `includes/WalletFreeze.php`). |
 | `code_period_limit` | off | No per-period limit on codes. On: N uses a day / week / month per code (`includes/Codes/CodePeriod.php`). |
 | `code_used_notice` | off | A used code answers "Invalid code". On: "This code has already been redeemed." |
 | `cashback_rules` | off | Only the general cashback. On: cashback rules for chosen products / categories (`includes/CashbackRules.php`). |

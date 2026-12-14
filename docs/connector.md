@@ -1,6 +1,6 @@
 # Dr Wallet connector functions (Social)
 
-Contract version **1.4** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
+Contract version **1.5** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
 site**: no HTTP and no API. The connector calls these PHP functions directly and listens to the wallet's WordPress
 actions. Only the connector talks to Social.
 
@@ -431,14 +431,17 @@ The event `cashback_rule.changed` is fired on every save, enable, disable and de
 
 Switch "Stronger protection against guessing codes". The numbers are settings.
 
-1. 5 wrong codes on an account in an hour stop code redemption on that account for 1 hour.
-2. If the same connection or device then tries wrong codes with **another** account, or one connection tries wrong
-   codes with several accounts, three things happen:
-   - The connection, the device, every account that tried from them, and those accounts' other connections are
-     blocked from redeeming for 24 hours.
-   - **The wallets of those accounts are frozen.** They cannot open My wallet, pay with the balance, withdraw,
-     transfer, unlock content or redeem codes.
-   - Only an admin can lift the freeze, after a review. It does not end by itself.
+1. 5 wrong codes on an account in an hour stop code redemption on that account for 1 hour. Each account gets its
+   own 5 tries.
+2. When **3 accounts** were stopped like that from the same connection or device within 24 hours (each with its own
+   5 wrong codes), three things happen:
+   - The connection, the device, and every account that tried codes from them are blocked from redeeming for
+     24 hours. Each account sees a warning.
+   - **The wallets of the stopped accounts are frozen.** They cannot open My wallet, pay with the balance, withdraw,
+     transfer, unlock content or redeem codes. The customers get an email, and the site admin gets one email listing
+     the accounts.
+   - Only an admin can lift the freeze, after a review. It does not end by itself. The customer gets an email when it
+     is lifted.
 3. Many wrong codes on the whole site raise an alarm: an email to the site admin, and optionally a short pause for
    everyone.
 
@@ -447,6 +450,9 @@ How the protection counts and records:
 - A connection is the network address; IPv6 counts per /64. The device is a browser cookie, so the website has one
   and Social and the API do not.
 - Every stop and freeze is in the audit log.
+- Behind Cloudflare, the setting "Behind Cloudflare" must be on: the visitor's address is then read from
+  `CF-Connecting-IP`, trusted only when the request comes from a Cloudflare address.
+- Freeze and unfreeze emails to the customer are not sent while "Customer emails" is muted for the connector.
 
 A code redemption refused by the protection answers one of these:
 

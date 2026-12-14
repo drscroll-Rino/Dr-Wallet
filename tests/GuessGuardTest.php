@@ -76,53 +76,45 @@ final class GuessGuardTest extends TestCase {
 		$this->assertSame( array(), $this->frozen, 'one account alone is not frozen' );
 	}
 
-	public function test_another_account_from_the_same_connection_blocks_everything_for_24_hours() {
+	public function test_three_stopped_accounts_on_one_connection_are_frozen_and_blocked_for_24_hours() {
 		$g = $this->guard();
-		$this->tries( $g, '203.0.113.9', 5, 5 );          // Account 5 stopped for an hour.
-		$g->recordFailure( '198.51.100.20', 9 );           // Account 9 elsewhere earlier...
-		$this->tries( $g, '203.0.113.9', 9, 1 );           // ...then on the same connection: caught.
+		$this->tries( $g, '203.0.113.9', 5, 5 );   // Account 5 stopped.
+		$g->recordFailure( '198.51.100.20', 9 );    // Account 9 also used another connection.
+		$this->tries( $g, '203.0.113.9', 9, 4 );   // Account 9 stopped (5 in all).
+		$this->assertNotContains( 'group_lock', array_column( $this->alerts, 0 ), 'two stopped accounts: not yet' );
+		$this->tries( $g, '203.0.113.9', 21, 1 );  // Someone else mistyping once: not stopped, not frozen.
+		$this->now += 901;                         // Past the connection's 15-minute bucket.
+		$this->tries( $g, '203.0.113.9', 12, 5 );  // The third stopped account.
 		$kinds = array_column( $this->alerts, 0 );
 		$this->assertContains( 'group_lock', $kinds );
 		$group = $this->alerts[ array_search( 'group_lock', $kinds, true ) ][1];
-		$this->assertSame( 'new_account', $group['why'] );
-		sort( $group['user_ids'] );
-		$this->assertSame( array( 5, 9 ), $group['user_ids'] );
+		$this->assertEqualsCanonicalizing( array( 5, 9, 12 ), $group['user_ids'], 'the three stopped accounts are frozen' );
+		$this->assertEqualsCanonicalizing( array( 5, 9, 12, 21 ), $group['blocked'], 'every account of the connection is blocked from redeeming' );
 		$this->assertSame( 2, $group['networks'], 'the shared connection and the other one account 9 used' );
-		$this->assertEqualsCanonicalizing( array( 5, 9 ), $this->frozen );
+		$this->assertEqualsCanonicalizing( array( 5, 9, 12 ), $this->frozen );
+		$this->assertSame( 'group', $g->check( '203.0.113.9', 21 )['reason'], 'the mistyping customer waits 24 hours, not frozen' );
 		foreach ( array( array( '203.0.113.9', 77 ), array( '198.51.100.20', 78 ) ) as $who ) {
 			$c = $g->check( $who[0], $who[1] );
 			$this->assertFalse( $c['allowed'], 'every connection of the group is blocked, for any account' );
 			$this->assertSame( 'group', $c['reason'] );
 			$this->assertGreaterThan( 80000, $c['retry_after'] );
 		}
-		$this->assertSame( 'frozen', $g->check( '192.0.2.1', 9 )['reason'], 'the accounts are frozen until an admin reviews them' );
+		$this->assertSame( 'frozen', $g->check( '192.0.2.1', 9 )['reason'], 'frozen until an admin reviews it' );
 		$this->now += 86401;
 		$this->assertTrue( $g->check( '203.0.113.9', 77 )['allowed'], 'the connection block ends after 24 hours' );
 		$this->assertSame( 'frozen', $g->check( '203.0.113.9', 5 )['reason'], 'the frozen wallet does not end by itself' );
 	}
 
 	public function test_the_device_counts_like_a_connection() {
-		$g = $this->guard( array( 'device' => str_repeat( 'a', 32 ) ) );
-		$this->tries( $g, '203.0.113.9', 5, 5 );
-		$other = $this->guard( array( 'device' => str_repeat( 'a', 32 ) ) ); // Same browser, new address, new account.
-		$this->assertTrue( $other->check( '198.51.100.50', 6 )['allowed'] );
-		$other->recordFailure( '198.51.100.50', 6 );
-		$this->assertContains( 'group_lock', array_column( $this->alerts, 0 ) );
-		$this->assertContains( 6, $this->frozen );
-		$this->assertSame( 'group', $this->guard( array( 'device' => str_repeat( 'a', 32 ) ) )->check( '192.0.2.9', 100 )['reason'], 'the device is blocked for any account' );
-	}
-
-	public function test_one_connection_with_many_accounts_is_caught_even_without_a_stopped_account() {
-		$g = $this->guard( array( 'ip_max' => 6 ) );
-		foreach ( array( 11, 12, 13 ) as $uid ) {
-			$this->tries( $g, '203.0.113.30', $uid, 2 ); // Two tries each: no account reaches 5.
+		$dev = str_repeat( 'a', 32 );
+		$ips = array( '203.0.113.1', '198.51.100.2', '192.0.2.3' ); // A new address and a new account each time, same browser.
+		foreach ( array( 31, 32, 33 ) as $i => $uid ) {
+			$this->tries( $this->guard( array( 'device' => $dev ) ), $ips[ $i ], $uid, 5 );
+			$this->now += 901; // Past the device's own 15-minute bucket.
 		}
-		$group = array_values( array_filter( $this->alerts, static function ( $a ) {
-			return 'group_lock' === $a[0];
-		} ) );
-		$this->assertCount( 1, $group );
-		$this->assertSame( 'many_accounts', $group[0][1]['why'] );
-		$this->assertEqualsCanonicalizing( array( 11, 12, 13 ), $this->frozen );
+		$this->assertContains( 'group_lock', array_column( $this->alerts, 0 ) );
+		$this->assertEqualsCanonicalizing( array( 31, 32, 33 ), $this->frozen );
+		$this->assertSame( 'group', $this->guard( array( 'device' => $dev ) )->check( '10.9.9.9', 100 )['reason'], 'the device is blocked for any account' );
 	}
 
 	public function test_a_shared_connection_alone_is_not_enough() {
@@ -161,5 +153,16 @@ final class GuessGuardTest extends TestCase {
 		$code = CodeHasher::generate();
 		$this->assertMatchesRegularExpression( '/^([A-HJ-NP-Z2-9]{4}-){7}[A-HJ-NP-Z2-9]{4}$/', $code );
 		$this->assertNotSame( $code, CodeHasher::generate() );
+	}
+
+	public function test_cloudflare_header_trusted_only_from_cloudflare() {
+		$this->assertSame( '41.33.10.5', \DrWallet\CloudflareIp::resolve( '172.68.1.2', '41.33.10.5' ), 'a Cloudflare address: the visitor\'s address' );
+		$this->assertSame( '2a00:1450::1', \DrWallet\CloudflareIp::resolve( '2606:4700:10::1', '2a00:1450::1' ) );
+		$this->assertSame( '41.33.10.5', \DrWallet\CloudflareIp::resolve( '41.33.10.5', '1.2.3.4' ), 'sent straight to the server: the header is ignored' );
+		$this->assertSame( '172.68.1.2', \DrWallet\CloudflareIp::resolve( '172.68.1.2', 'not-an-ip' ) );
+		$this->assertSame( '172.68.1.2', \DrWallet\CloudflareIp::resolve( '172.68.1.2', '' ) );
+		$this->assertTrue( \DrWallet\CloudflareIp::in( '104.23.255.255', '104.16.0.0/13' ) );
+		$this->assertFalse( \DrWallet\CloudflareIp::in( '104.24.0.0', '104.16.0.0/13' ) );
+		$this->assertFalse( \DrWallet\CloudflareIp::in( '::1', '104.16.0.0/13' ) );
 	}
 }

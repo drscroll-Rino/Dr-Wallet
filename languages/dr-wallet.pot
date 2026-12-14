@@ -3633,3 +3633,45 @@ msgstr ""
 
 msgid "Details are in Dr Wallet > Audit log."
 msgstr ""
+
+msgid "%1$d accounts tried wrong codes from the same connection or device. Their wallets are frozen and that connection is blocked from redeeming codes.\n\n%2$s\n\nReview them in Dr Wallet > Wallets > Frozen wallets; only an admin can unfreeze a wallet."
+msgstr ""
+
+msgid "5 wrong codes on an account stop code redemption on it for an hour. When 3 accounts are stopped like that from the same connection or device within 24 hours, their wallets are frozen (no wallet page, no paying with the balance, no withdrawal) until an admin unfreezes them after a review (Wallets tab), the customers and the admin get an email, and that connection and device cannot redeem codes for 24 hours. IPv6 counts per network (/64). Many wrong codes on the whole site raise an alarm (email to the admin; optionally a short pause). Every lock is in the Audit log. Codes stay 32 random characters (160 bits): they cannot be guessed; this stops anyone from trying."
+msgstr ""
+
+msgid "Behind Cloudflare"
+msgstr ""
+
+msgid "Connection block (hours)"
+msgstr ""
+
+msgid "Default 24. With the freeze, that connection, that device and every account that tried codes from them cannot redeem codes for this long; each account sees a warning."
+msgstr ""
+
+msgid "Default 3: when this many accounts were stopped (each with its own wrong codes) from the same connection or device within 24 hours, their wallets are frozen until an admin reviews them, and the customers get an email."
+msgstr ""
+
+msgid "Hello %1$s,\n\nOur team reviewed your wallet at %2$s and unfroze it. You can use it and its balance again."
+msgstr ""
+
+msgid "Hello %1$s,\n\nWe saw repeated wrong codes from your account and other accounts on the same connection or device, so your wallet at %2$s is frozen for a review. Until then you cannot use the wallet or its balance, or redeem codes. Your balance is kept.\n\nIf this was not you, or you need help, reply to this email or contact our support. Only our team can unfreeze the wallet."
+msgstr ""
+
+msgid "Stopped accounts before freezing"
+msgstr ""
+
+msgid "The site is served through Cloudflare: use the visitor's real address"
+msgstr ""
+
+msgid "Without it every visitor looks like a Cloudflare address, so one person cannot be told from another. The visitor's address (CF-Connecting-IP) is trusted only when the request really comes from Cloudflare."
+msgstr ""
+
+msgid "Your %s wallet is frozen for a review"
+msgstr ""
+
+msgid "Your %s wallet works again"
+msgstr ""
+
+msgid "[%s] Wallets frozen after wrong codes"
+msgstr ""
