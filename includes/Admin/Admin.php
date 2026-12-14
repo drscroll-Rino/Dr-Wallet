@@ -44,7 +44,7 @@ class Admin {
 		// Priority 20: WooCommerce registers wc-enhanced-select (product / category search boxes) on admin_enqueue_scripts
 		// at priority 10, from a hook added on `init`, i.e. after ours; at the same priority ours ran first and found nothing.
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ), 20 );
-		foreach ( array( 'adjust', 'settings', 'withdraw', 'migrate', 'reconcile', 'settings_export', 'settings_import' ) as $a ) {
+		foreach ( array( 'adjust', 'settings', 'withdraw', 'migrate', 'reconcile', 'settings_export', 'settings_import', 'freeze', 'unfreeze' ) as $a ) {
 			add_action( 'admin_post_dr_wallet_' . $a, array( $this, 'handle_' . $a ) );
 		}
 		$this->codes()->register();
@@ -221,6 +221,7 @@ class Admin {
 			'Attempts must be a whole number from 1 to 1000.'        => __( 'Attempts must be a whole number from 1 to 1000.', 'dr-wallet' ),
 			'Requests per minute must be a whole number from 1 to 10000.' => __( 'Requests per minute must be a whole number from 1 to 10000.', 'dr-wallet' ),
 			'Choose read only or read and control.'                      => __( 'Choose read only or read and control.', 'dr-wallet' ),
+			'Enter a whole number in the allowed range.'                 => __( 'Enter a whole number in the allowed range.', 'dr-wallet' ),
 			'The top-up minimum must be 0 or more.'                  => __( 'The top-up minimum must be 0 or more.', 'dr-wallet' ),
 			'The top-up minimum cannot be greater than the maximum.' => __( 'The top-up minimum cannot be greater than the maximum.', 'dr-wallet' ),
 			'The gateway charge percentage must be between 0 and 100.' => __( 'The gateway charge percentage must be between 0 and 100.', 'dr-wallet' ),
@@ -306,6 +307,9 @@ class Admin {
 	private $walletsAdmin = null;
 
 	private function tab_wallets(): void {
+		if ( Features::enabled( 'code_guard' ) ) {
+			$this->frozen_card();
+		}
 		if ( null === $this->walletsAdmin ) {
 			$this->walletsAdmin = new WalletsAdmin();
 		}
@@ -733,6 +737,11 @@ class Admin {
 			'topup_fee_fixed'     => Settings::topup_fee()['fixed'],
 			'topup_expiry_days'   => (string) Settings::topup_expiry_days(),
 			'code_attempts_max'   => (string) Settings::code_attempts_max(),
+			'code_guard_account_max'  => (string) Settings::code_guard()['account_max'],
+			'code_guard_account_lock' => (string) Settings::code_guard()['account_lock_minutes'],
+			'code_guard_group_hours'  => (string) Settings::code_guard()['group_lock_hours'],
+			'code_guard_site_max' => (string) Settings::code_guard()['site_max'],
+			'code_guard_pause'    => Settings::code_guard()['pause'] ? '1' : '0',
 			'currencies'          => implode( ', ', Currency::all() ),
 			'phone_digits'        => (string) Settings::phone_digits(),
 			'platform_cashback_days' => (string) Settings::platform_cashback_days(),
@@ -930,6 +939,13 @@ class Admin {
 		$row( __( 'Who can request a withdrawal', 'dr-wallet' ), 'withdraw_mode', $wsel . '</select>', __( 'Off for everyone until you choose. Needs the "Withdrawals" feature switch above too.', 'dr-wallet' ) );
 		$row( __( 'Customers allowed to withdraw', 'dr-wallet' ), 'withdraw_users', '<textarea name="withdraw_users" rows="2">' . esc_textarea( $v( 'withdraw_users' ) ) . '</textarea>', __( 'User ids, logins or emails, separated by commas, when the mode is "Selected customers only".', 'dr-wallet' ) );
 		$row( __( 'Failed code attempts allowed (per IP and per user, 15 minutes)', 'dr-wallet' ), 'code_attempts_max', $text( 'code_attempts_max' ), __( 'Default 10.', 'dr-wallet' ) );
+		echo '<div data-drw-show-if="features[code_guard]">';
+		$row( __( 'Wrong codes per account (1 hour)', 'dr-wallet' ), 'code_guard_account_max', $text( 'code_guard_account_max' ), __( 'Default 5: after that many wrong codes in an hour, code redemption stops on the account.', 'dr-wallet' ) );
+		$row( __( 'Account stop (minutes)', 'dr-wallet' ), 'code_guard_account_lock', $text( 'code_guard_account_lock' ), __( 'Default 60.', 'dr-wallet' ) );
+		$row( __( 'Block when another account is used (hours)', 'dr-wallet' ), 'code_guard_group_hours', $text( 'code_guard_group_hours' ), __( 'Default 24. When a stopped account\'s connection then tries wrong codes with another account, or one connection tries wrong codes with several accounts, that connection, all those accounts and their other connections are blocked this long; each account sees a warning. Customers who share one connection (family, office, some mobile networks) can be blocked together.', 'dr-wallet' ) );
+		$row( __( 'Site alarm after (wrong attempts in 10 minutes, everyone together)', 'dr-wallet' ), 'code_guard_site_max', $text( 'code_guard_site_max' ), __( 'Default 200. The site admin gets an email (at most once an hour) and the Audit log a line.', 'dr-wallet' ) );
+		$row( __( 'Pause during an attack', 'dr-wallet' ), 'code_guard_pause', '<label><input type="checkbox" name="code_guard_pause" value="1"' . checked( $flag( 'code_guard_pause', Settings::code_guard()['pause'] ), true, false ) . ' /> ' . esc_html__( 'When the site alarm goes off, pause code redemption for everyone for 15 minutes', 'dr-wallet' ) . '</label>', __( 'Off by default: real customers would wait too.', 'dr-wallet' ) );
+		echo '</div>';
 		$row( __( 'Digits that identify a phone number', 'dr-wallet' ), 'phone_digits', $text( 'phone_digits' ), __( 'A gift sent by phone number finds the account whose phone ends with these last digits, whatever the country code or formatting. Default 10 (Egypt); 9 for Saudi Arabia or the UAE. From 6 to 15.', 'dr-wallet' ) );
 		echo '</div>';
 		// Shown while the "Send a completed order as a gift" switch is ticked (picker.js: data-drw-show-if).
@@ -1036,6 +1052,7 @@ class Admin {
 			__( 'Codes', 'dr-wallet' )          => array(
 				$f( 'codes', __( 'Codes (master switch)', 'dr-wallet' ), __( 'Redeem page, cart discount codes and gift cards. Off keeps existing codes but stops all use.', 'dr-wallet' ) ),
 				$f( 'codes_wallet_credit', __( 'Wallet-credit codes', 'dr-wallet' ), __( 'Codes that add credit to the wallet.', 'dr-wallet' ) ),
+				$f( 'code_guard', __( 'Stronger protection against guessing codes', 'dr-wallet' ), __( '5 wrong codes on an account stop code redemption on it for an hour. If the same connection or device then tries with another account, that connection, device and all their accounts are blocked from redeeming for 24 hours, and the wallets of those accounts are frozen (no wallet page, no paying with the balance, no withdrawal) until an admin unfreezes them after a review (Wallets tab). IPv6 counts per network (/64). Many wrong codes on the whole site raise an alarm (email to the admin; optionally a short pause). Every lock is in the Audit log. Codes stay 32 random characters (160 bits): they cannot be guessed; this stops anyone from trying.', 'dr-wallet' ) ),
 				$f( 'code_period_limit', __( 'Code uses per day, week or month', 'dr-wallet' ), __( 'Create codes gets "Uses per period": a code allows that many uses a day, a week or a month (all customers together), stops when they are taken and works again next period, until it expires. Codes issued for a customer (gift codes, order gift codes) are used once and never get it.', 'dr-wallet' ) ),
 				$f( 'code_used_notice', __( '"Already redeemed" message', 'dr-wallet' ), __( 'Redeem Code tells the customer "This code has already been redeemed." for a used code, including a gift code and an order gift code, instead of "Invalid code".', 'dr-wallet' ) ),
 				$f( 'codes_cart_discount', __( 'Cart-discount codes', 'dr-wallet' ), __( 'Codes that discount the cart at checkout.', 'dr-wallet' ) ),
@@ -1441,6 +1458,56 @@ class Admin {
 			$msg .= ' ' . sprintf( __( 'Payment gateways not found on this site were left out: %s', 'dr-wallet' ), implode( ', ', array_map( 'sanitize_key', $drop['dropped'] ) ) );
 		}
 		$this->save_settings( is_array( $form ) ? $form : array(), $msg );
+	}
+
+	/** Frozen wallets: who, when, why, and "Unfreeze after review"; plus freezing one by hand. */
+	private function frozen_card(): void {
+		$list = \DrWallet\WalletFreeze::all();
+		echo '<div class="drw-card"><h2>' . esc_html__( 'Frozen wallets', 'dr-wallet' ) . ' (' . count( $list ) . ')</h2>';
+		echo '<p class="description">' . esc_html__( 'A frozen customer cannot open My wallet, pay with the balance, withdraw, transfer or redeem codes. Wallets are frozen automatically when wrong codes are tried from several accounts on one connection or device, and only an admin can unfreeze them, after a review (see the Audit log for the attempts).', 'dr-wallet' ) . '</p>';
+		if ( ! empty( $list ) ) {
+			echo '<table class="widefat striped drw-table"><thead><tr><th>' . esc_html__( 'Customer', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Frozen at', 'dr-wallet' ) . '</th><th>' . esc_html__( 'Reason', 'dr-wallet' ) . '</th><th></th></tr></thead><tbody>';
+			foreach ( $list as $f ) {
+				$why = 'guessing' === $f['reason'] ? __( 'Wrong codes from several accounts', 'dr-wallet' ) : __( 'Frozen by an admin', 'dr-wallet' );
+				echo '<tr><td>' . esc_html( $f['name'] . ' <' . $f['email'] . '> #' . $f['user_id'] ) . '</td><td>' . esc_html( $this->local( $f['at'] ) ) . '</td><td>' . esc_html( $why ) . '</td><td>';
+				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-inline">';
+				wp_nonce_field( 'dr_wallet_unfreeze_' . $f['user_id'] );
+				echo '<input type="hidden" name="action" value="dr_wallet_unfreeze" /><input type="hidden" name="user_id" value="' . (int) $f['user_id'] . '" />';
+				echo '<input type="text" name="note" required placeholder="' . esc_attr__( 'Review note (required)', 'dr-wallet' ) . '" /> <button class="button">' . esc_html__( 'Unfreeze after review', 'dr-wallet' ) . '</button></form></td></tr>';
+			}
+			echo '</tbody></table>';
+		}
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-inline" style="margin-top:12px">';
+		wp_nonce_field( 'dr_wallet_freeze' );
+		echo '<input type="hidden" name="action" value="dr_wallet_freeze" /><input type="text" name="user" required placeholder="' . esc_attr__( 'Customer id, login or email', 'dr-wallet' ) . '" /> <input type="text" name="note" placeholder="' . esc_attr__( 'Why (for the Audit log)', 'dr-wallet' ) . '" /> <button class="button">' . esc_html__( 'Freeze a wallet', 'dr-wallet' ) . '</button></form></div>';
+	}
+
+	public function handle_freeze(): void {
+		$this->guard( 'dr_wallet_freeze' );
+		$uid  = $this->resolveUser( isset( $_POST['user'] ) ? sanitize_text_field( wp_unslash( $_POST['user'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification -- verified in guard().
+		$note = isset( $_POST['note'] ) ? sanitize_text_field( wp_unslash( $_POST['note'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( null === $uid ) {
+			$this->flash( 'error', __( 'Choose an existing customer.', 'dr-wallet' ) );
+		} elseif ( \DrWallet\WalletFreeze::freeze( $uid, 'admin', get_current_user_id(), array( 'note' => $note ) ) ) {
+			$this->flash( 'success', __( 'Wallet frozen.', 'dr-wallet' ) );
+		} else {
+			$this->flash( 'error', __( 'This wallet is already frozen.', 'dr-wallet' ) );
+		}
+		$this->redirect( 'wallets' );
+	}
+
+	public function handle_unfreeze(): void {
+		$uid = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification -- the nonce embeds the id; verified next.
+		$this->guard( 'dr_wallet_unfreeze_' . $uid );
+		$note = isset( $_POST['note'] ) ? sanitize_text_field( wp_unslash( $_POST['note'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( '' === $note ) {
+			$this->flash( 'error', __( 'Write a review note to unfreeze a wallet.', 'dr-wallet' ) );
+		} elseif ( \DrWallet\WalletFreeze::unfreeze( $uid, get_current_user_id(), $note ) ) {
+			$this->flash( 'success', __( 'Wallet unfrozen.', 'dr-wallet' ) );
+		} else {
+			$this->flash( 'error', __( 'This wallet is not frozen.', 'dr-wallet' ) );
+		}
+		$this->redirect( 'wallets' );
 	}
 
 	public function handle_withdraw(): void {

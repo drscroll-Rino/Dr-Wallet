@@ -39,6 +39,7 @@ final class Features {
 			'no_refund_consent'    => false, // Gift / code carts need a "no refund once paid" consent before payment (product option for codes).
 			'gift_email_only'      => false, // Gifts are sent by email only, with a warning and a required confirmation (needs `buy_as_gift`).
 			'order_gift'           => false, // A completed order (chosen products / categories) can be sent to another account with a one-time code.
+			'code_guard'           => false, // Stronger protection against guessing codes: long locks, IPv6 /64, site-wide alarm (and optional pause).
 			'code_period_limit'    => false, // Codes made in the dashboard can allow N uses a day / week / month, then work again next period.
 			'code_used_notice'     => false, // Redeem Code says "already redeemed" for a used code (and an order gift code) instead of "Invalid code".
 			'cashback_rules'       => false, // Cashback for chosen products / categories (best rule per line; the general cashback pays on the rest).

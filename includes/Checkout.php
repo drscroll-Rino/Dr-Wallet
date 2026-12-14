@@ -61,7 +61,7 @@ class Checkout {
 
 	/** Partial payment (the "use my balance" toggle and its fee): needs `wallet_payment` and `partial_payment`. */
 	private function partial_allowed(): bool {
-		return FeatureGate::partialPaymentAllowed( Features::all() );
+		return FeatureGate::partialPaymentAllowed( Features::all() ) && ! WalletFreeze::isFrozen( get_current_user_id() );
 	}
 
 	/** Checkbox shown above the payment methods (inside the checkout form). */

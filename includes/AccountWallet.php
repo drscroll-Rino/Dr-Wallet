@@ -85,6 +85,10 @@ final class AccountWallet {
 			echo '<p>' . esc_html__( 'The wallet page is not available.', 'dr-wallet' ) . '</p>';
 			return;
 		}
+		if ( WalletFreeze::isFrozen( $uid ) ) {
+			echo '<div class="woocommerce-error" role="alert">' . esc_html__( 'Your wallet is frozen for a review after repeated wrong codes. You cannot use it or its balance until our team reviews it. Contact us; only our team can unfreeze it.', 'dr-wallet' ) . '</div>';
+			return;
+		}
 		$now      = gmdate( 'Y-m-d H:i:s' );
 		$balance  = BalanceView::build( $uid, $this->store->activeBatches( $uid, null, $now ), $now );
 		$cur      = $balance['currencies'];

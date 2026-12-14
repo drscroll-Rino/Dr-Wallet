@@ -287,3 +287,24 @@ if ( ! function_exists( 'drwallet_cashback_rule_delete' ) ) {
 		return \DrWallet\Plugin::connector()->cashbackRuleDelete( $args );
 	}
 }
+
+if ( ! function_exists( 'drwallet_frozen_wallets' ) ) {
+	/** Frozen wallets waiting for a review. */
+	function drwallet_frozen_wallets(): array {
+		return \DrWallet\Plugin::connector()->frozenWallets();
+	}
+}
+
+if ( ! function_exists( 'drwallet_wallet_freeze' ) ) {
+	/** Freeze a customer's wallet (write). */
+	function drwallet_wallet_freeze( array $args ): array {
+		return \DrWallet\Plugin::connector()->walletFreeze( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_wallet_unfreeze' ) ) {
+	/** Unfreeze a wallet after a review; note required (write). */
+	function drwallet_wallet_unfreeze( array $args ): array {
+		return \DrWallet\Plugin::connector()->walletUnfreeze( $args );
+	}
+}

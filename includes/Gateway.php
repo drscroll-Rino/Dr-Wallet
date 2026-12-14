@@ -55,6 +55,9 @@ class Gateway extends \WC_Payment_Gateway {
 		if ( ! parent::is_available() || ! Features::enabled( 'wallet_payment' ) || ! is_user_logged_in() ) {
 			return false;
 		}
+		if ( WalletFreeze::isFrozen( get_current_user_id() ) ) {
+			return false; // Frozen for review: the balance cannot pay.
+		}
 		if ( ! WC()->cart || ( WC()->session && WC()->session->get( Checkout::SESSION_FLAG ) ) ) {
 			return false;
 		}

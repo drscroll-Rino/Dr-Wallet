@@ -228,6 +228,19 @@ try {
 		drwallet_code_status( array( 'id' => $cid, 'enable' => false, 'actor' => $actor ) );
 	}
 
+	$section( 'Frozen wallets' );
+	$setFeat( array( 'code_guard' => true ) );
+	$fz = drwallet_wallet_freeze( array( 'user' => $B, 'note' => 'self-test', 'actor' => $actor ) );
+	$check( 'freeze a wallet', ! empty( $fz['ok'] ) && ! empty( drwallet_wallet( $B )['frozen'] ), $fz );
+	$fr = drwallet_redeem_code( array( 'user' => $B, 'code' => 'AAAA-BBBB', 'actor' => $actor ) );
+	$check( 'a frozen wallet redeems nothing (wallet_frozen)', 'wallet_frozen' === ( $fr['error'] ?? '' ), $fr );
+	$check( 'listed as frozen', in_array( $B, array_column( drwallet_frozen_wallets()['items'] ?? array(), 'user_id' ), true ) );
+	$un0 = drwallet_wallet_unfreeze( array( 'user' => $B, 'actor' => $actor ) );
+	$check( 'unfreeze needs a review note', 'invalid_input' === ( $un0['error'] ?? '' ), $un0 );
+	$un = drwallet_wallet_unfreeze( array( 'user' => $B, 'note' => 'reviewed by self-test', 'actor' => $actor ) );
+	$check( 'unfreeze after review', ! empty( $un['ok'] ) && null === drwallet_wallet( $B )['frozen'], $un );
+	$setFeat( array( 'code_guard' => false ) );
+
 	$section( 'Withdrawals' );
 	$setFeat( array( 'withdrawals' => true ) );
 	update_option( 'dr_wallet_withdraw_mode', 'all' );

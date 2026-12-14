@@ -134,14 +134,8 @@ class Redeem {
 		return FeatureGate::codesAllowed( Features::all(), $type );
 	}
 
-	private function throttle(): AttemptThrottle {
-		return new AttemptThrottle(
-			'get_transient',
-			'set_transient',
-			'time',
-			Settings::code_attempts_max(),
-			RateLimiter::DEFAULT_WINDOW
-		);
+	private function throttle(): Throttle {
+		return Throttles::forCodes();
 	}
 
 	private function post( string $key ): string {
@@ -157,6 +151,15 @@ class Redeem {
 		if ( ! $this->allowed() ) {
 			echo '<p>' . esc_html__( 'Codes are not available right now.', 'dr-wallet' ) . '</p>';
 			return;
+		}
+		if ( \DrWallet\Features::enabled( 'code_guard' ) ) { // A stopped or frozen account sees why, before it types anything.
+			$gate = $this->throttle()->check( Util::client_ip(), get_current_user_id() );
+			if ( ! $gate['allowed'] && in_array( isset( $gate['reason'] ) ? $gate['reason'] : '', array( 'account', 'group', 'frozen' ), true ) ) {
+				echo '<div class="woocommerce-error" role="alert">' . esc_html( Throttles::message( $gate ) ) . '</div>';
+				if ( 'frozen' === $gate['reason'] ) {
+					return;
+				}
+			}
 		}
 		if ( \DrWallet\Features::enabled( 'account_design' ) ) {
 			$this->render_redeem_modern();
@@ -207,7 +210,10 @@ class Redeem {
 		$throttle = $this->throttle();
 		$gate     = $throttle->check( null, $uid );
 		if ( ! $gate['allowed'] ) {
-			return array( 'ok' => false, 'error' => 'too_many_attempts', 'retry_after' => (int) $gate['retry_after'] );
+			if ( 'frozen' === ( isset( $gate['reason'] ) ? $gate['reason'] : '' ) ) {
+				return array( 'ok' => false, 'error' => 'wallet_frozen' );
+			}
+			return array( 'ok' => false, 'error' => 'too_many_attempts', 'retry_after' => (int) $gate['retry_after'], 'reason' => isset( $gate['reason'] ) ? (string) $gate['reason'] : '' );
 		}
 		$invalid = static function () use ( $throttle, $uid ): array {
 			$throttle->recordFailure( null, $uid );
@@ -287,8 +293,7 @@ class Redeem {
 		$throttle = $this->throttle();
 		$gate     = $throttle->check( $ip, $uid );
 		if ( ! $gate['allowed'] ) {
-			/* translators: %d: minutes to wait. */
-			wc_add_notice( sprintf( __( 'Too many attempts. Try again in %d minutes.', 'dr-wallet' ), max( 1, (int) ceil( $gate['retry_after'] / 60 ) ) ), 'error' );
+			wc_add_notice( Throttles::message( $gate ), 'error' ); // Says why: account stop, block with a warning, frozen wallet...
 			return;
 		}
 		$invalid = static function () use ( $throttle, $ip, $uid ) {

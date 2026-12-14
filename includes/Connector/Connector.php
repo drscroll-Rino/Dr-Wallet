@@ -48,7 +48,7 @@ use DrWallet\WithdrawGate;
 final class Connector {
 
 	/** Version of this contract (docs/connector.md). */
-	const CONTRACT = '1.3';
+	const CONTRACT = '1.4';
 
 	/** Option prefix of the remembered answers of calls sent with a ref (codes, gift codes, redemptions). */
 	const REF_OPTION = 'dr_wallet_conn_ref_';
@@ -106,6 +106,8 @@ final class Connector {
 			return self::fail( 'not_allowed', 'The connector user is not allowed to do this.' );
 		} catch ( InsufficientBalance $e ) {
 			return self::fail( 'insufficient_balance', 'Insufficient balance. Nothing was changed.' );
+		} catch ( \DrWallet\WalletFrozen $e ) {
+			return self::fail( 'wallet_frozen', 'The customer\'s wallet is frozen until an admin reviews it.' );
 		} catch ( InvalidOperation $e ) {
 			return self::fail( 'conflict', $e->getMessage() );
 		} catch ( \InvalidArgumentException $e ) {
@@ -265,6 +267,7 @@ final class Connector {
 					'credits'     => $parts, // Spending order: soonest expiry first.
 					'withdrawals' => $wds,
 					'can_withdraw' => WithdrawGate::permits( $uid, Features::enabled( 'withdrawals' ), Settings::withdraw_gate() ),
+					'frozen'       => \DrWallet\WalletFreeze::isFrozen( $uid ) ? \DrWallet\WalletFreeze::info( $uid ) : null,
 				);
 			}
 		);
@@ -856,6 +859,7 @@ final class Connector {
 								'invalid_code'        => 'Invalid code.',
 								'gift_not_redeemable' => 'This gift can no longer be redeemed, or is already in this account.',
 								'already_redeemed'    => 'This code has already been redeemed.',
+								'wallet_frozen'       => 'The customer\'s wallet is frozen until an admin reviews it.',
 								'period_limit'        => 'This code has reached its limit for now; see available_at.',
 								'checkout_only'       => 'A discount code is used at checkout on the website.',
 								'internal_error'      => 'The code could not be processed. Try again.',
@@ -1364,6 +1368,54 @@ final class Connector {
 				return \DrWallet\CashbackRuleStore::delete( get_current_user_id(), $id )
 					? array( 'ok' => true, 'id' => $id, 'deleted' => true )
 					: self::fail( 'not_found', 'No cashback rule has this id.' );
+			}
+		);
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Frozen wallets (code guessing protection)                           */
+	/* ------------------------------------------------------------------ */
+
+	public function frozenWallets(): array {
+		return $this->read(
+			static function () {
+				$items = array();
+				foreach ( \DrWallet\WalletFreeze::all() as $f ) {
+					$f['at'] = Input::iso( $f['at'] );
+					$items[] = $f;
+				}
+				return array( 'ok' => true, 'enabled' => Features::enabled( 'code_guard' ), 'items' => $items );
+			}
+		);
+	}
+
+	/** @param array $args user, note, actor. */
+	public function walletFreeze( array $args ): array {
+		return $this->control(
+			self::arg( $args, 'actor' ),
+			function () use ( $args ) {
+				if ( ! Features::enabled( 'code_guard' ) ) {
+					return self::fail( 'feature_disabled', 'Code guessing protection is turned off in Dr Wallet settings.' );
+				}
+				$uid = $this->user( self::arg( $args, 'user' ) );
+				$ok  = \DrWallet\WalletFreeze::freeze( $uid, 'admin', get_current_user_id(), array( 'note' => Input::text( self::arg( $args, 'note', '' ) ) ) );
+				return array( 'ok' => true, 'user_id' => $uid, 'frozen' => true, 'changed' => $ok );
+			}
+		);
+	}
+
+	/** Unfreeze after a review. @param array $args user, note (required), actor. */
+	public function walletUnfreeze( array $args ): array {
+		return $this->control(
+			self::arg( $args, 'actor' ),
+			function () use ( $args ) {
+				$uid  = $this->user( self::arg( $args, 'user' ) );
+				$note = Input::text( self::arg( $args, 'note', '' ) );
+				if ( '' === $note ) {
+					return self::fail( 'invalid_input', 'note is required: what the review found.' );
+				}
+				$ok = \DrWallet\WalletFreeze::unfreeze( $uid, get_current_user_id(), $note );
+				return $ok ? array( 'ok' => true, 'user_id' => $uid, 'frozen' => false ) : self::fail( 'not_found', 'This wallet is not frozen.' );
 			}
 		);
 	}

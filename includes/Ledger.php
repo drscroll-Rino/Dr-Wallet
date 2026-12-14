@@ -40,6 +40,8 @@ class Ledger {
 	private $legacyFn;
 	/** @var callable(string,array):string Translated history text, '' = keep the English default. */
 	private $textFn;
+	/** @var callable(int):bool A wallet frozen for review (WalletFreeze): its customer cannot spend from it. */
+	private $frozenFn;
 	/** @var bool */
 	private $inTx = false;
 	/** @var int[] Users locked (and legacy-migrated) by the open transaction. */
@@ -64,6 +66,9 @@ class Ledger {
 		};
 		$this->textFn     = isset( $deps['text'] ) ? $deps['text'] : static function ( string $kind, array $args ): string {
 			return '';
+		};
+		$this->frozenFn   = isset( $deps['frozen'] ) ? $deps['frozen'] : static function ( int $userId ): bool {
+			return function_exists( 'get_user_meta' ) && WalletFreeze::isFrozen( $userId );
 		};
 	}
 
@@ -206,6 +211,7 @@ class Ledger {
 	 */
 	public function spendForOrder( $order, $allocation, array $opts = array() ): array {
 		$this->requireFeature( 'wallet_payment' );
+		$this->refuseFrozen( (int) $order->get_user_id() );
 		$alloc   = $allocation instanceof Allocation ? $allocation : Allocation::fromArray( (array) $allocation );
 		$orderId = (int) $order->get_id();
 		$userId  = (int) $order->get_user_id();
@@ -437,6 +443,7 @@ class Ledger {
 	 */
 	public function transfer( int $fromUser, int $toUser, string $currency, $amount, array $opts = array() ): array {
 		$this->requireFeature( 'transfers' );
+		$this->refuseFrozen( $fromUser );
 		$currency = Currency::normalize( $currency );
 		$amount   = $this->positive( $amount );
 		$this->assertUser( $fromUser );
@@ -546,6 +553,7 @@ class Ledger {
 	 */
 	public function requestWithdrawal( int $userId, string $currency, $amount, array $opts = array() ): array {
 		$this->requireFeature( 'withdrawals' );
+		$this->refuseFrozen( $userId );
 		$currency = Currency::normalize( $currency );
 		$amount   = $this->positive( $amount );
 		$this->assertUser( $userId );
@@ -751,6 +759,7 @@ class Ledger {
 		if ( ! in_array( $userId, $this->txUsers, true ) ) {
 			throw new \LogicException( 'debitWithin() user is not locked by the open transaction.' );
 		}
+		$this->refuseFrozen( $userId );
 		return $this->doDebit(
 			array(
 				'user_id'  => $userId,
@@ -1635,6 +1644,13 @@ class Ledger {
 			'platform_cashback' => 'wallet_cashback',
 		);
 		return isset( $map[ $source ] ) ? $map[ $source ] : 'wallet_' . $source;
+	}
+
+	/** @throws WalletFrozen When the customer's wallet waits for an admin's review. */
+	private function refuseFrozen( int $userId ): void {
+		if ( $userId > 0 && call_user_func( $this->frozenFn, $userId ) ) {
+			throw new WalletFrozen( 'The wallet is frozen for review.' );
+		}
 	}
 
 	private function requireFeature( string $feature ): void {

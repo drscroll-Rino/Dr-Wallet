@@ -3491,3 +3491,120 @@ msgstr "تم شحن هذا الكود من قبل."
 
 msgid "This code has reached its limit for now. It works again from %s."
 msgstr "وصل هذا الكود إلى حده في هذه الفترة. يعمل مرة أخرى من %s."
+
+msgid "Your wallet is frozen for a review after repeated wrong codes. You cannot use it or its balance until our team reviews it. Contact us; only our team can unfreeze it."
+msgstr "محفظتك موقوفة للمراجعة بعد محاولات متكررة بأكواد خاطئة. لا يمكنك استخدامها أو استخدام رصيدها حتى يراجعها فريقنا. تواصل معنا؛ فريقنا فقط يستطيع رفع الإيقاف."
+
+msgid "Enter a whole number in the allowed range."
+msgstr "أدخل رقمًا صحيحًا ضمن النطاق المسموح."
+
+msgid "Wrong codes per account (1 hour)"
+msgstr "الأكواد الخاطئة لكل حساب (ساعة)"
+
+msgid "Default 5: after that many wrong codes in an hour, code redemption stops on the account."
+msgstr "الافتراضي 5: بعد هذا العدد من الأكواد الخاطئة في ساعة، يتوقف شحن الأكواد على الحساب."
+
+msgid "Account stop (minutes)"
+msgstr "مدة إيقاف الحساب (دقائق)"
+
+msgid "Default 60."
+msgstr "الافتراضي 60."
+
+msgid "Block when another account is used (hours)"
+msgstr "الحظر عند استخدام حساب آخر (ساعات)"
+
+msgid "Default 24. When a stopped account's connection then tries wrong codes with another account, or one connection tries wrong codes with several accounts, that connection, all those accounts and their other connections are blocked this long; each account sees a warning. Customers who share one connection (family, office, some mobile networks) can be blocked together."
+msgstr "الافتراضي 24. إذا جُرّبت أكواد خاطئة بحساب آخر من نفس اتصال حساب موقوف، أو جُرّبت أكواد خاطئة بعدة حسابات من اتصال واحد، يُحظر هذا الاتصال وكل هذه الحسابات واتصالاتها الأخرى لهذه المدة، ويرى كل حساب تحذيرًا. العملاء الذين يتشاركون اتصالًا واحدًا (عائلة، مكتب، بعض شبكات الموبايل) قد يُحظرون معًا."
+
+msgid "Site alarm after (wrong attempts in 10 minutes, everyone together)"
+msgstr "إنذار الموقع بعد (محاولات خاطئة في 10 دقائق، للجميع معًا)"
+
+msgid "Default 200. The site admin gets an email (at most once an hour) and the Audit log a line."
+msgstr "الافتراضي 200. يصل بريد لمدير الموقع (مرة في الساعة على الأكثر) ويُضاف سطر في سجل العمليات."
+
+msgid "Pause during an attack"
+msgstr "إيقاف مؤقت أثناء الهجوم"
+
+msgid "When the site alarm goes off, pause code redemption for everyone for 15 minutes"
+msgstr "عند انطلاق إنذار الموقع، أوقف شحن الأكواد للجميع 15 دقيقة"
+
+msgid "Off by default: real customers would wait too."
+msgstr "مغلق افتراضيًا: العملاء الحقيقيون سينتظرون أيضًا."
+
+msgid "Stronger protection against guessing codes"
+msgstr "حماية أقوى من تخمين الأكواد"
+
+msgid "5 wrong codes on an account stop code redemption on it for an hour. If the same connection or device then tries with another account, that connection, device and all their accounts are blocked from redeeming for 24 hours, and the wallets of those accounts are frozen (no wallet page, no paying with the balance, no withdrawal) until an admin unfreezes them after a review (Wallets tab). IPv6 counts per network (/64). Many wrong codes on the whole site raise an alarm (email to the admin; optionally a short pause). Every lock is in the Audit log. Codes stay 32 random characters (160 bits): they cannot be guessed; this stops anyone from trying."
+msgstr "5 أكواد خاطئة على حساب توقف شحن الأكواد عليه ساعة. وإذا جرّب نفس الاتصال أو الجهاز بحساب آخر، يُحظر الشحن من هذا الاتصال والجهاز وكل حساباتهما 24 ساعة، وتُوقف محافظ هذه الحسابات (لا صفحة محفظة، ولا دفع بالرصيد، ولا سحب) حتى يرفع المدير الإيقاف بعد المراجعة (تبويب المحافظ). عناوين IPv6 تُحسب لكل شبكة (/64). والأكواد الخاطئة الكثيرة على الموقع كله تطلق إنذارًا (بريد للمدير؛ مع إيقاف قصير اختياري). كل حظر يُسجل في سجل العمليات. والأكواد تظل 32 حرفًا عشوائيًا (160 بت): لا يمكن تخمينها؛ وهذا يمنع أي أحد من المحاولة."
+
+msgid "Frozen wallets"
+msgstr "المحافظ الموقوفة"
+
+msgid "A frozen customer cannot open My wallet, pay with the balance, withdraw, transfer or redeem codes. Wallets are frozen automatically when wrong codes are tried from several accounts on one connection or device, and only an admin can unfreeze them, after a review (see the Audit log for the attempts)."
+msgstr "العميل الموقوف لا يستطيع فتح محفظتي، ولا الدفع بالرصيد، ولا السحب، ولا التحويل، ولا شحن الأكواد. تُوقف المحافظ تلقائيًا عند تجربة أكواد خاطئة من عدة حسابات على اتصال أو جهاز واحد، ولا يرفع الإيقاف إلا المدير بعد المراجعة (المحاولات في سجل العمليات)."
+
+msgid "Frozen at"
+msgstr "وقت الإيقاف"
+
+msgid "Reason"
+msgstr "السبب"
+
+msgid "Wrong codes from several accounts"
+msgstr "أكواد خاطئة من عدة حسابات"
+
+msgid "Frozen by an admin"
+msgstr "أوقفها المدير"
+
+msgid "Review note (required)"
+msgstr "ملاحظة المراجعة (مطلوبة)"
+
+msgid "Unfreeze after review"
+msgstr "رفع الإيقاف بعد المراجعة"
+
+msgid "Why (for the Audit log)"
+msgstr "السبب (لسجل العمليات)"
+
+msgid "Freeze a wallet"
+msgstr "إيقاف محفظة"
+
+msgid "Wallet frozen."
+msgstr "أُوقفت المحفظة."
+
+msgid "This wallet is already frozen."
+msgstr "هذه المحفظة موقوفة بالفعل."
+
+msgid "Write a review note to unfreeze a wallet."
+msgstr "اكتب ملاحظة المراجعة لرفع إيقاف المحفظة."
+
+msgid "Wallet unfrozen."
+msgstr "رُفع إيقاف المحفظة."
+
+msgid "This wallet is not frozen."
+msgstr "هذه المحفظة غير موقوفة."
+
+msgid "Too many wrong codes on your account. Code redemption is stopped on it; try again in %d minutes."
+msgstr "أكواد خاطئة كثيرة على حسابك. توقف شحن الأكواد عليه؛ حاول بعد %d دقيقة."
+
+msgid "Warning: wrong codes were tried from several accounts on the same connection. Code redemption is blocked on this account and connection for %d hours."
+msgstr "تحذير: جُرّبت أكواد خاطئة من عدة حسابات على نفس الاتصال. شحن الأكواد محظور على هذا الحساب والاتصال لمدة %d ساعة."
+
+msgid "Your wallet is frozen for a review after repeated wrong codes. Contact us; only our team can unfreeze it."
+msgstr "محفظتك موقوفة للمراجعة بعد محاولات متكررة بأكواد خاطئة. تواصل معنا؛ فريقنا فقط يستطيع رفع الإيقاف."
+
+msgid "Code redemption is paused for a few minutes. Try again in %d minutes."
+msgstr "شحن الأكواد متوقف لدقائق. حاول بعد %d دقيقة."
+
+msgid "[%s] Many wrong code attempts"
+msgstr "[%s] محاولات كثيرة بأكواد خاطئة"
+
+msgid "Dr Wallet saw %1$d wrong code attempts on this site in the last %2$d minutes. Someone may be trying to guess codes."
+msgstr "رصدت Dr Wallet عدد %1$d محاولة بأكواد خاطئة على الموقع في آخر %2$d دقيقة. ربما يحاول أحد تخمين الأكواد."
+
+msgid "Code redemption is paused for everyone until %s."
+msgstr "شحن الأكواد متوقف للجميع حتى %s."
+
+msgid "Codes still work: each address and account that keeps failing is locked on its own."
+msgstr "الأكواد ما زالت تعمل: كل عنوان أو حساب يستمر في الخطأ يُحظر وحده."
+
+msgid "Details are in Dr Wallet > Audit log."
+msgstr "التفاصيل في Dr Wallet > سجل العمليات."

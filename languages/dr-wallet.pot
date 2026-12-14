@@ -3516,3 +3516,120 @@ msgstr ""
 
 msgid "This code has reached its limit for now. It works again from %s."
 msgstr ""
+
+msgid "Your wallet is frozen for a review after repeated wrong codes. You cannot use it or its balance until our team reviews it. Contact us; only our team can unfreeze it."
+msgstr ""
+
+msgid "Enter a whole number in the allowed range."
+msgstr ""
+
+msgid "Wrong codes per account (1 hour)"
+msgstr ""
+
+msgid "Default 5: after that many wrong codes in an hour, code redemption stops on the account."
+msgstr ""
+
+msgid "Account stop (minutes)"
+msgstr ""
+
+msgid "Default 60."
+msgstr ""
+
+msgid "Block when another account is used (hours)"
+msgstr ""
+
+msgid "Default 24. When a stopped account's connection then tries wrong codes with another account, or one connection tries wrong codes with several accounts, that connection, all those accounts and their other connections are blocked this long; each account sees a warning. Customers who share one connection (family, office, some mobile networks) can be blocked together."
+msgstr ""
+
+msgid "Site alarm after (wrong attempts in 10 minutes, everyone together)"
+msgstr ""
+
+msgid "Default 200. The site admin gets an email (at most once an hour) and the Audit log a line."
+msgstr ""
+
+msgid "Pause during an attack"
+msgstr ""
+
+msgid "When the site alarm goes off, pause code redemption for everyone for 15 minutes"
+msgstr ""
+
+msgid "Off by default: real customers would wait too."
+msgstr ""
+
+msgid "Stronger protection against guessing codes"
+msgstr ""
+
+msgid "5 wrong codes on an account stop code redemption on it for an hour. If the same connection or device then tries with another account, that connection, device and all their accounts are blocked from redeeming for 24 hours, and the wallets of those accounts are frozen (no wallet page, no paying with the balance, no withdrawal) until an admin unfreezes them after a review (Wallets tab). IPv6 counts per network (/64). Many wrong codes on the whole site raise an alarm (email to the admin; optionally a short pause). Every lock is in the Audit log. Codes stay 32 random characters (160 bits): they cannot be guessed; this stops anyone from trying."
+msgstr ""
+
+msgid "Frozen wallets"
+msgstr ""
+
+msgid "A frozen customer cannot open My wallet, pay with the balance, withdraw, transfer or redeem codes. Wallets are frozen automatically when wrong codes are tried from several accounts on one connection or device, and only an admin can unfreeze them, after a review (see the Audit log for the attempts)."
+msgstr ""
+
+msgid "Frozen at"
+msgstr ""
+
+msgid "Reason"
+msgstr ""
+
+msgid "Wrong codes from several accounts"
+msgstr ""
+
+msgid "Frozen by an admin"
+msgstr ""
+
+msgid "Review note (required)"
+msgstr ""
+
+msgid "Unfreeze after review"
+msgstr ""
+
+msgid "Why (for the Audit log)"
+msgstr ""
+
+msgid "Freeze a wallet"
+msgstr ""
+
+msgid "Wallet frozen."
+msgstr ""
+
+msgid "This wallet is already frozen."
+msgstr ""
+
+msgid "Write a review note to unfreeze a wallet."
+msgstr ""
+
+msgid "Wallet unfrozen."
+msgstr ""
+
+msgid "This wallet is not frozen."
+msgstr ""
+
+msgid "Too many wrong codes on your account. Code redemption is stopped on it; try again in %d minutes."
+msgstr ""
+
+msgid "Warning: wrong codes were tried from several accounts on the same connection. Code redemption is blocked on this account and connection for %d hours."
+msgstr ""
+
+msgid "Your wallet is frozen for a review after repeated wrong codes. Contact us; only our team can unfreeze it."
+msgstr ""
+
+msgid "Code redemption is paused for a few minutes. Try again in %d minutes."
+msgstr ""
+
+msgid "[%s] Many wrong code attempts"
+msgstr ""
+
+msgid "Dr Wallet saw %1$d wrong code attempts on this site in the last %2$d minutes. Someone may be trying to guess codes."
+msgstr ""
+
+msgid "Code redemption is paused for everyone until %s."
+msgstr ""
+
+msgid "Codes still work: each address and account that keeps failing is locked on its own."
+msgstr ""
+
+msgid "Details are in Dr Wallet > Audit log."
+msgstr ""

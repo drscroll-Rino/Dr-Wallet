@@ -9,7 +9,7 @@
 
 namespace DrWallet\Codes;
 
-final class AttemptThrottle {
+final class AttemptThrottle implements Throttle {
 
 	/** @var callable fn(string $key): mixed */
 	private $get;

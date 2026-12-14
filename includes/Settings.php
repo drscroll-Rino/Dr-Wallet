@@ -45,6 +45,11 @@ final class Settings {
 			'dr_wallet_rule_types'              => array(),
 			'dr_wallet_api_rate_limit'          => 120,
 			'dr_wallet_connector_mode'          => 'control',
+			'dr_wallet_code_guard_account_max'  => 5,
+			'dr_wallet_code_guard_account_lock' => 60,
+			'dr_wallet_code_guard_group_hours'  => 24,
+			'dr_wallet_code_guard_site_max'     => 200,
+			'dr_wallet_code_guard_pause'        => 0,
 			'dr_wallet_connector_mute_emails'   => 0,
 		) + ActionSettings::defaults();
 	}
@@ -233,6 +238,17 @@ final class Settings {
 	/** True when the connector is on and Social sends the customer messages instead of the wallet's own emails. */
 	public static function mute_customer_emails(): bool {
 		return Features::enabled( 'connector' ) && 1 === (int) get_option( 'dr_wallet_connector_mute_emails', 0 );
+	}
+
+	/** @return array{account_max:int,account_lock_minutes:int,group_lock_hours:int,site_max:int,pause:bool} Code guessing protection (feature `code_guard`). */
+	public static function code_guard(): array {
+		return array(
+			'account_max'          => max( 1, min( 100, (int) get_option( 'dr_wallet_code_guard_account_max', 5 ) ) ),
+			'account_lock_minutes' => max( 1, min( 10080, (int) get_option( 'dr_wallet_code_guard_account_lock', 60 ) ) ),
+			'group_lock_hours'     => max( 1, min( 720, (int) get_option( 'dr_wallet_code_guard_group_hours', 24 ) ) ),
+			'site_max'             => max( 10, min( 100000, (int) get_option( 'dr_wallet_code_guard_site_max', 200 ) ) ),
+			'pause'                => 1 === (int) get_option( 'dr_wallet_code_guard_pause', 0 ),
+		);
 	}
 
 	public static function phone_digits(): int {

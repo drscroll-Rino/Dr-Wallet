@@ -1,6 +1,6 @@
 # Dr Wallet connector functions (Social)
 
-Contract version **1.3** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
+Contract version **1.4** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
 site**: no HTTP and no API. The connector calls these PHP functions directly and listens to the wallet's WordPress
 actions. Only the connector talks to Social.
 
@@ -80,6 +80,7 @@ Error codes:
 | `conflict` | The state does not allow it, e.g. a withdrawal that is not pending. |
 | `invalid_code`, `too_many_attempts` | Comes with `retry_after` seconds. The same attempt throttle as the website. |
 | `already_redeemed` | The code was used already; a single-use code works once. |
+| `wallet_frozen` | The customer's wallet is frozen until an admin reviews it (code guessing protection). Nothing can be spent from it, and no code can be redeemed. |
 | `period_limit` | The code's uses of this day, week or month are taken. Comes with `available_at`, when it works again. |
 | `codes_disabled`, `checkout_only` | A discount code is only used in the website cart. |
 | `gift_not_redeemable` | The gift code can no longer be redeemed. |
@@ -426,6 +427,57 @@ How the cashback of a completed order is counted:
 
 The event `cashback_rule.changed` is fired on every save, enable, disable and delete.
 
+### Code guessing protection and frozen wallets
+
+Switch "Stronger protection against guessing codes". The numbers are settings.
+
+1. 5 wrong codes on an account in an hour stop code redemption on that account for 1 hour.
+2. If the same connection or device then tries wrong codes with **another** account, or one connection tries wrong
+   codes with several accounts, three things happen:
+   - The connection, the device, every account that tried from them, and those accounts' other connections are
+     blocked from redeeming for 24 hours.
+   - **The wallets of those accounts are frozen.** They cannot open My wallet, pay with the balance, withdraw,
+     transfer, unlock content or redeem codes.
+   - Only an admin can lift the freeze, after a review. It does not end by itself.
+3. Many wrong codes on the whole site raise an alarm: an email to the site admin, and optionally a short pause for
+   everyone.
+
+How the protection counts and records:
+
+- A connection is the network address; IPv6 counts per /64. The device is a browser cookie, so the website has one
+  and Social and the API do not.
+- Every stop and freeze is in the audit log.
+
+A code redemption refused by the protection answers one of these:
+
+| Answer | When |
+|---|---|
+| `wallet_frozen` | The wallet is frozen |
+| `too_many_attempts` | Comes with `retry_after` and `reason`: `account`, `group`, `ip` or `site` |
+
+`drwallet_wallet()` gives `frozen: {at, reason (guessing|admin), by, data}`, or `null` when the wallet is not frozen.
+
+**`drwallet_frozen_wallets()`**
+
+```
+{ok, enabled, items [{user_id, name, email, at, reason}]}
+```
+
+**`drwallet_wallet_freeze( $args )`** is a write. It takes `user`, `note` and `actor`.
+
+```
+{ok, user_id, frozen: true, changed}
+```
+
+**`drwallet_wallet_unfreeze( $args )`** is a write. It takes `user`, `note` (required: what the review found) and
+`actor`.
+
+```
+{ok, user_id, frozen: false}
+```
+
+Unfreezing also lifts the account's code-redemption stop.
+
 ### Phase 3: settings, rules, audit log
 
 **`drwallet_settings()`**
@@ -524,6 +576,8 @@ When events fire:
 | `withdrawal.requested`, `withdrawal.decided` | Withdrawals | audit data: `withdrawal_id, currency, amount, ...` |
 | `rule.changed` | Discount rules | audit data |
 | `cashback_rule.changed` | Cashback rules | audit data: `rule_id, name, rule` |
+| `security.code_guessing` | An account stopped, a group blocked, or the site alarm | audit data: `user_id(s), until, network (masked), why` |
+| `wallet.frozen`, `wallet.unfrozen` | A wallet frozen (automatically or by an admin) or unfrozen after review | audit data: `reason` / `note` |
 | `platform_credit.added`, `platform_credit.cancelled` | Platform cashback | audit data |
 | `settings.changed` | Settings saved (screen, import or connector) | `changed [option names], actor_id, via` |
 | `gift.redeemed` | A gift bought as a code was redeemed | `order_id, purchase_order_id, buyer_id, user_id` |

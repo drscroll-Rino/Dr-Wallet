@@ -347,6 +347,16 @@ final class SettingsValidator {
 		}
 		$v['dr_wallet_api_rate_limit'] = $apiRate;
 
+		foreach ( array( 'code_guard_account_max' => array( 1, 100, 5 ), 'code_guard_account_lock' => array( 1, 10080, 60 ), 'code_guard_group_hours' => array( 1, 720, 24 ), 'code_guard_site_max' => array( 10, 100000, 200 ) ) as $field => $r ) {
+			$n = self::int( self::str( $in, $field, (string) $r[2] ), $r[0] );
+			if ( null === $n || $n > $r[1] ) {
+				$err[ $field ] = 'Enter a whole number in the allowed range.';
+				$n             = $r[2];
+			}
+			$v[ 'dr_wallet_' . $field ] = $n;
+		}
+		$v['dr_wallet_code_guard_pause'] = self::flag( $in, 'code_guard_pause' );
+
 		$connMode = self::str( $in, 'connector_mode', 'control' );
 		if ( ! in_array( $connMode, array( 'read', 'control' ), true ) ) {
 			$err['connector_mode'] = 'Choose read only or read and control.';

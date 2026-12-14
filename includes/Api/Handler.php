@@ -8,7 +8,7 @@
  * Deps (array): features fn():bool, keys Keys, cache Cache, clock fn():int, rate_limit fn():int,
  * ledger Ledger, store BatchStore, tx_reader TransactionReader, user_exists fn(int):bool,
  * notifier ?fn(array $adjust):void, logger ?fn(string):void, codes ?CodeService, codes_allowed ?fn(string):bool,
- * throttle ?AttemptThrottle (failed code attempts per user; production shares the website's buckets).
+ * throttle ?Throttle (failed code attempts per user; production shares the website's buckets).
  *
  * @package DrWallet
  */
@@ -16,7 +16,7 @@
 namespace DrWallet\Api;
 
 use DrWallet\BatchStore;
-use DrWallet\Codes\AttemptThrottle;
+use DrWallet\Codes\Throttle;
 use DrWallet\Codes\CodeRejected;
 use DrWallet\Codes\CodeService;
 use DrWallet\Codes\RateLimiter;
@@ -243,7 +243,7 @@ final class Handler {
 		}
 		/** @var CodeService $codes */
 		$codes    = $this->d['codes'];
-		$throttle = isset( $this->d['throttle'] ) && $this->d['throttle'] instanceof AttemptThrottle ? $this->d['throttle'] : null;
+		$throttle = isset( $this->d['throttle'] ) && $this->d['throttle'] instanceof Throttle ? $this->d['throttle'] : null;
 		if ( null !== $throttle ) {
 			$gate = $throttle->check( null, $uid );
 			if ( ! $gate['allowed'] ) {
