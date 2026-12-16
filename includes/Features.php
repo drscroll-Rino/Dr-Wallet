@@ -42,6 +42,7 @@ final class Features {
 			'code_guard'           => false, // Stronger protection against guessing codes: long locks, IPv6 /64, site-wide alarm (and optional pause).
 			'code_period_limit'    => false, // Codes made in the dashboard can allow N uses a day / week / month, then work again next period.
 			'code_used_notice'     => false, // Redeem Code says "already redeemed" for a used code (and an order gift code) instead of "Invalid code".
+			'bonus_games'          => false, // Buy a game, get a free game in the same order: fixed, chosen, random, or random close in price (Bonus games tab).
 			'cashback_rules'       => false, // Cashback for chosen products / categories (best rule per line; the general cashback pays on the rest).
 			'code_cashback'        => false, // A discount code can also give cashback on its order (amount or %, cap, days from the order, last day).
 			'connector'            => false, // Connector plugin on this site (Social): the drwallet_* functions beyond cashback, and drwallet_event actions.

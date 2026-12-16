@@ -288,6 +288,34 @@ if ( ! function_exists( 'drwallet_cashback_rule_delete' ) ) {
 	}
 }
 
+if ( ! function_exists( 'drwallet_bonus_offers' ) ) {
+	/** Bonus game offers (buy a game, get a free game). */
+	function drwallet_bonus_offers(): array {
+		return \DrWallet\Plugin::connector()->bonusOffers();
+	}
+}
+
+if ( ! function_exists( 'drwallet_bonus_offer_save' ) ) {
+	/** Create or replace a bonus game offer (write). */
+	function drwallet_bonus_offer_save( array $args ): array {
+		return \DrWallet\Plugin::connector()->bonusOfferSave( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_bonus_offer_status' ) ) {
+	/** Enable or disable a bonus game offer (write). */
+	function drwallet_bonus_offer_status( array $args ): array {
+		return \DrWallet\Plugin::connector()->bonusOfferStatus( $args );
+	}
+}
+
+if ( ! function_exists( 'drwallet_bonus_offer_delete' ) ) {
+	/** Delete a bonus game offer (write). */
+	function drwallet_bonus_offer_delete( array $args ): array {
+		return \DrWallet\Plugin::connector()->bonusOfferDelete( $args );
+	}
+}
+
 if ( ! function_exists( 'drwallet_frozen_wallets' ) ) {
 	/** Frozen wallets waiting for a review. */
 	function drwallet_frozen_wallets(): array {

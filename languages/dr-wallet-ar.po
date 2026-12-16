@@ -3650,3 +3650,189 @@ msgstr "محفظتك في %s تعمل مرة أخرى"
 
 msgid "[%s] Wallets frozen after wrong codes"
 msgstr "[%s] تجميد محافظ بعد أكواد خاطئة"
+
+msgid "%1$d free game(s) for %2$s (offer \"%3$s\") not added: no free game in range and in stock."
+msgstr "لم تُضَف %1$d لعبة مجانية لـ %2$s (عرض \"%3$s\"): لا توجد لعبة مجانية في نطاق السعر ومتوفرة في المخزون."
+
+msgid "%1$d free game(s) for %2$s (offer \"%3$s\") not added: out of stock."
+msgstr "لم تُضَف %1$d لعبة مجانية لـ %2$s (عرض \"%3$s\"): نفدت من المخزون."
+
+msgid "%d surprise free game(s) added after payment."
+msgstr "أُضيفت %d لعبة مجانية مفاجأة بعد الدفع."
+
+msgid "A Bonus games tab: choose the games that earn a free game (search, several at once) and how it is given: a fixed game, the customer chooses from a list on the game's page, a random game from a list, or a random game close to the bought game's price (never above it). The free game is a line at price 0 in the same order; random games are picked after payment. Off: no free games, as before."
+msgstr "تبويب «الألعاب المجانية»: اختر الألعاب التي تمنح لعبة مجانية (بحث، واختيار أكثر من واحدة)، وطريقة منحها: لعبة محددة، أو يختار العميل من قائمة في صفحة اللعبة، أو لعبة عشوائية من قائمة، أو لعبة عشوائية قريبة من سعر اللعبة المشتراة (لا تزيد عنه أبدًا). اللعبة المجانية سطر بسعر 0 في نفس الطلب، والألعاب العشوائية تُختار بعد الدفع. عند الإيقاف: لا ألعاب مجانية، كما كان."
+
+msgid "A fixed free game"
+msgstr "لعبة مجانية محددة"
+
+msgid "A random game close in price (after payment)"
+msgstr "لعبة عشوائية بسعر قريب (بعد الدفع)"
+
+msgid "A random game from a list (after payment)"
+msgstr "لعبة عشوائية من قائمة (بعد الدفع)"
+
+msgid "A surprise game, revealed after payment"
+msgstr "لعبة مفاجأة، تظهر بعد الدفع"
+
+msgid "Add an offer"
+msgstr "إضافة عرض"
+
+msgid "Bonus games (buy a game, get a free game)"
+msgstr "الألعاب المجانية (اشترِ لعبة واحصل على لعبة مجانية)"
+
+msgid "Bonus games"
+msgstr "الألعاب المجانية"
+
+msgid "Buy a game, get a free game in the same order (price 0). The free game can be fixed, chosen by the customer on the game's page, or picked at random after payment: from a list, or close to the bought game's price (never above it). When a game is in several offers, the oldest offer counts. Gift purchases get no free game."
+msgstr "اشترِ لعبة واحصل على لعبة مجانية في نفس الطلب (بسعر 0). اللعبة المجانية قد تكون محددة، أو يختارها العميل في صفحة اللعبة، أو تُختار عشوائيًا بعد الدفع: من قائمة، أو بسعر قريب من سعر اللعبة المشتراة (لا يزيد عنه أبدًا). إذا كانت اللعبة في أكثر من عرض، يُطبَّق أقدم عرض. مشتريات الهدايا لا تحصل على لعبة مجانية."
+
+msgid "Choose an available free game for %s: remove it from the cart and add it again from its page."
+msgstr "اختر لعبة مجانية متاحة لـ %s: احذفها من السلة وأضفها مرة أخرى من صفحتها."
+
+msgid "Choose at least one game or category that earns the free game."
+msgstr "اختر لعبة أو قسمًا واحدًا على الأقل يمنح اللعبة المجانية."
+
+msgid "Choose exactly one free game."
+msgstr "اختر لعبة مجانية واحدة فقط."
+
+msgid "Choose how the free game is given."
+msgstr "اختر طريقة منح اللعبة المجانية."
+
+msgid "Choose the free games (games or categories)."
+msgstr "اختر الألعاب المجانية (ألعاب أو أقسام)."
+
+msgid "Choose your free game on the game's page first."
+msgstr "اختر لعبتك المجانية من صفحة اللعبة أولًا."
+
+msgid "Choose your free game"
+msgstr "اختر لعبتك المجانية"
+
+msgid "Choose…"
+msgstr "اختر…"
+
+msgid "Delete this offer?"
+msgstr "حذف هذا العرض؟"
+
+msgid "Edit offer"
+msgstr "تعديل العرض"
+
+msgid "Every game in these categories (and their sub-categories) can be the free game."
+msgstr "أي لعبة في هذه الأقسام (وأقسامها الفرعية) يمكن أن تكون اللعبة المجانية."
+
+msgid "For you; customers do not see it."
+msgstr "لك فقط؛ العملاء لا يرونه."
+
+msgid "Free game categories"
+msgstr "أقسام الألعاب المجانية"
+
+msgid "Free game with this game"
+msgstr "لعبة مجانية مع هذه اللعبة"
+
+msgid "Free game with"
+msgstr "لعبة مجانية مع"
+
+msgid "Free game"
+msgstr "لعبة مجانية"
+
+msgid "Free games per order must be a whole number from 1 to 50."
+msgstr "عدد الألعاب المجانية في الطلب يجب أن يكون رقمًا صحيحًا من 1 إلى 50."
+
+msgid "Free games per order"
+msgstr "الألعاب المجانية في الطلب"
+
+msgid "Free games"
+msgstr "الألعاب المجانية"
+
+msgid "Games that earn it"
+msgstr "الألعاب التي تمنحه"
+
+msgid "Games"
+msgstr "الألعاب"
+
+msgid "Get %s free with this game."
+msgstr "احصل على %s مجانًا مع هذه اللعبة."
+
+msgid "Get a surprise free game close to this game's price. It is revealed after payment."
+msgstr "احصل على لعبة مجانية مفاجأة بسعر قريب من سعر هذه اللعبة. تظهر بعد الدفع."
+
+msgid "Get a surprise free game. It is revealed after payment."
+msgstr "احصل على لعبة مجانية مفاجأة. تظهر بعد الدفع."
+
+msgid "Give the customer at least two free games to choose from."
+msgstr "أعطِ العميل لعبتين مجانيتين على الأقل ليختار منهما."
+
+msgid "Give the offer a name."
+msgstr "أعطِ العرض اسمًا."
+
+msgid "No offers yet."
+msgstr "لا توجد عروض بعد."
+
+msgid "Not chosen"
+msgstr "لم يتم الاختيار"
+
+msgid "Offer deleted."
+msgstr "تم حذف العرض."
+
+msgid "Offer disabled."
+msgstr "تم إيقاف العرض."
+
+msgid "Offer enabled."
+msgstr "تم تفعيل العرض."
+
+msgid "Offer not found."
+msgstr "العرض غير موجود."
+
+msgid "Offer saved."
+msgstr "تم حفظ العرض."
+
+msgid "One free game per copy bought, up to this number in one order."
+msgstr "لعبة مجانية لكل نسخة مشتراة، حتى هذا العدد في الطلب الواحد."
+
+msgid "One free game per copy, up to %d per order."
+msgstr "لعبة مجانية لكل نسخة، حتى %d في الطلب."
+
+msgid "Only games in stock are offered or picked."
+msgstr "تُعرض أو تُختار الألعاب المتوفرة في المخزون فقط."
+
+msgid "Orders placed after this day get no free game from this offer."
+msgstr "الطلبات بعد هذا اليوم لا تحصل على لعبة مجانية من هذا العرض."
+
+msgid "Per order"
+msgstr "في الطلب"
+
+msgid "Price range (%)"
+msgstr "نطاق السعر (%)"
+
+msgid "Random games are picked when the order is paid (Processing or Completed); the customer sees \"a surprise game\" until then."
+msgstr "تُختار الألعاب العشوائية عند دفع الطلب (قيد التنفيذ أو مكتمل)، ويرى العميل «لعبة مفاجأة» حتى ذلك الحين."
+
+msgid "That free game is not available. Choose another one."
+msgstr "هذه اللعبة المجانية غير متاحة. اختر لعبة أخرى."
+
+msgid "The customer chooses from a list"
+msgstr "العميل يختار من قائمة"
+
+msgid "The free game costs between this percent less than the bought game and the bought game's price (never more). Example: 20 with a game of 100 gives a free game from 80 to 100."
+msgstr "سعر اللعبة المجانية بين سعر اللعبة المشتراة ناقص هذه النسبة وسعر اللعبة المشتراة (لا يزيد أبدًا). مثال: 20 مع لعبة بـ 100 تعطي لعبة مجانية من 80 إلى 100."
+
+msgid "The free game"
+msgstr "اللعبة المجانية"
+
+msgid "The free games of this offer are out of stock right now."
+msgstr "الألعاب المجانية لهذا العرض غير متوفرة حاليًا."
+
+msgid "The offer was NOT saved."
+msgstr "لم يتم حفظ العرض."
+
+msgid "The price range must be a whole number from 1 to 100."
+msgstr "نطاق السعر يجب أن يكون رقمًا صحيحًا من 1 إلى 100."
+
+msgid "This offer gives free games"
+msgstr "هذا العرض يمنح ألعابًا مجانية"
+
+msgid "Too many offers."
+msgstr "عدد العروض كبير جدًا."
+
+msgid "up to %d%% cheaper"
+msgstr "أرخص بحد أقصى %d%%"

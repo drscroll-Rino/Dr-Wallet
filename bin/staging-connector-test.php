@@ -53,7 +53,7 @@ if ( ! function_exists( 'drwallet_connector_status' ) || ! Plugin::ready() ) {
 echo 'Site: ', home_url(), ' | WP ', get_bloginfo( 'version' ), ' | WC ', defined( 'WC_VERSION' ) ? WC_VERSION : '?', ' | PHP ', PHP_VERSION, PHP_EOL; // phpcs:ignore WordPress.Security.EscapeOutput
 
 /* ---- What to restore ---- */
-$opts = array( Features::OPTION, 'dr_wallet_connector_mode', 'dr_wallet_connector_mute_emails', 'dr_wallet_withdraw_mode', 'dr_wallet_withdraw_min', 'dr_wallet_order_gift_days', 'dr_wallet_cashback_rules', 'dr_wallet_cashback_rules_next' );
+$opts = array( Features::OPTION, 'dr_wallet_connector_mode', 'dr_wallet_connector_mute_emails', 'dr_wallet_withdraw_mode', 'dr_wallet_withdraw_min', 'dr_wallet_order_gift_days', 'dr_wallet_cashback_rules', 'dr_wallet_cashback_rules_next', 'dr_wallet_bonus_offers', 'dr_wallet_bonus_offers_next' );
 $orig = array();
 foreach ( $opts as $o ) {
 	$orig[ $o ] = array( false !== get_option( $o, false ), get_option( $o, null ) );
@@ -280,6 +280,105 @@ try {
 	$check( 'a cashback-only discount code', ! empty( $cc['ok'] ) && 'percent' === ( drwallet_code( $cc['ids'][0] ?? 0 )['code']['rules']['cashback_kind'] ?? '' ), $cc );
 	foreach ( (array) ( $cc['ids'] ?? array() ) as $cid ) {
 		drwallet_code_status( array( 'id' => $cid, 'enable' => false, 'actor' => $actor ) );
+	}
+
+	$section( 'Bonus games (real orders, emails muted)' );
+	$setFeat( array( 'bonus_games' => true ) );
+	$prods = array();
+	foreach ( wc_get_products( array( 'status' => 'publish', 'type' => 'simple', 'stock_status' => 'instock', 'limit' => 30, 'orderby' => 'ID', 'order' => 'DESC' ) ) as $p ) {
+		if ( $p->is_purchasable() && (float) $p->get_price() > 0 && ( ! $p->managing_stock() || (int) $p->get_stock_quantity() >= 3 ) ) {
+			$prods[] = $p;
+		}
+	}
+	if ( count( $prods ) < 3 ) {
+		$skip( 'bonus games', 'fewer than 3 simple games in stock with a price' );
+	} else {
+		add_filter( 'pre_wp_mail', '__return_false' ); // No order emails from the test orders.
+		list( $buy, $g1, $g2 ) = $prods;
+		$stockOf = static function ( $p ) {
+			$p = wc_get_product( $p->get_id() );
+			return $p->managing_stock() ? (int) $p->get_stock_quantity() : null;
+		};
+		$before = array( $stockOf( $buy ), $stockOf( $g1 ), $stockOf( $g2 ) );
+		$bonusLines = static function ( int $oid ) {
+			$out = array();
+			foreach ( wc_get_order( $oid )->get_items() as $it ) {
+				if ( '' !== (string) $it->get_meta( \DrWallet\BonusGames::ITEM_FOR ) ) {
+					$out[] = array( 'product' => (int) $it->get_product_id(), 'qty' => (int) $it->get_quantity(), 'total' => (float) $it->get_total(), 'reduced' => (int) $it->get_meta( '_reduced_stock' ) );
+				}
+			}
+			return $out;
+		};
+		$orders = array();
+		$bonus  = new \DrWallet\BonusGames();
+		$bo = drwallet_bonus_offer_save( array( 'name' => 'conntest bonus ' . $stamp, 'products' => array( $buy->get_id() ), 'mode' => 'fixed', 'gift_products' => array( $g1->get_id() ), 'actor' => $actor ) );
+		$check( 'save a fixed bonus offer', ! empty( $bo['ok'] ) && $bo['offer']['id'] > 0, $bo );
+		$bad = drwallet_bonus_offer_save( array( 'name' => 'x', 'products' => array( $buy->get_id() ), 'mode' => 'choose', 'gift_products' => array( $g1->get_id() ), 'actor' => $actor ) );
+		$check( 'choose with one game = invalid_input', 'invalid_input' === ( $bad['error'] ?? '' ), $bad );
+		$check( 'the game has the offer', ( \DrWallet\BonusGames::offerFor( $buy->get_id(), 0 )['id'] ?? 0 ) === ( $bo['offer']['id'] ?? -1 ) );
+		$o1 = wc_create_order( array( 'customer_id' => $A ) );
+		$o1->add_product( $buy, 2 );
+		$o1->calculate_totals();
+		$o1->save();
+		$orders[] = $o1->get_id();
+		$total1   = (float) $o1->get_total();
+		$bonus->add_to_order( wc_get_order( $o1->get_id() ) );
+		$l = $bonusLines( $o1->get_id() );
+		$check( 'fixed: one free line, price 0 (max 1)', 1 === count( $l ) && $g1->get_id() === $l[0]['product'] && 1 === $l[0]['qty'] && 0.0 === $l[0]['total'], $l );
+		$check( 'order total unchanged', abs( (float) wc_get_order( $o1->get_id() )->get_total() - $total1 ) < 0.001 );
+		drwallet_bonus_offer_save( array( 'id' => $bo['offer']['id'], 'name' => 'conntest bonus ' . $stamp, 'products' => array( $buy->get_id() ), 'mode' => 'fixed', 'gift_products' => array( $g1->get_id() ), 'max' => 2, 'actor' => $actor ) );
+		$bonus->add_to_order( wc_get_order( $o1->get_id() ) );
+		$l = $bonusLines( $o1->get_id() );
+		$check( 'run again with max 2: rebuilt, one line of 2', 1 === count( $l ) && 2 === $l[0]['qty'], $l );
+
+		drwallet_bonus_offer_save( array( 'id' => $bo['offer']['id'], 'name' => 'conntest bonus ' . $stamp, 'products' => array( $buy->get_id() ), 'mode' => 'random', 'gift_products' => array( $g1->get_id(), $g2->get_id() ), 'actor' => $actor ) );
+		$o2 = wc_create_order( array( 'customer_id' => $A ) );
+		$o2->add_product( $buy, 1 );
+		$o2->calculate_totals();
+		$o2->save();
+		$orders[] = $o2->get_id();
+		$bonus->add_to_order( wc_get_order( $o2->get_id() ) );
+		$check( 'random: nothing before payment, kept for later', array() === $bonusLines( $o2->get_id() ) && '' !== (string) wc_get_order( $o2->get_id() )->get_meta( \DrWallet\BonusGames::ORDER_PENDING ) );
+		wc_get_order( $o2->get_id() )->update_status( 'processing' );
+		$bonus->reveal( $o2->get_id() ); // Also runs from the status hook when the switch was on at load; the second run finds nothing.
+		$l = $bonusLines( $o2->get_id() );
+		$check( 'random: one free game after payment', 1 === count( $l ) && in_array( $l[0]['product'], array( $g1->get_id(), $g2->get_id() ), true ), $l );
+		$picked = 1 === count( $l ) ? ( $l[0]['product'] === $g1->get_id() ? $g1 : $g2 ) : null;
+		if ( $picked && null !== $stockOf( $picked ) ) {
+			$check( 'random: its stock was reduced', 1 === $l[0]['reduced'], $l );
+		}
+		$check( 'random: no second pick', '' === (string) wc_get_order( $o2->get_id() )->get_meta( \DrWallet\BonusGames::ORDER_PENDING ) );
+
+		$o3 = wc_create_order( array( 'customer_id' => $A ) );
+		$o3->add_product( $buy, 1 );
+		foreach ( $o3->get_items() as $it ) {
+			$it->add_meta_data( \DrWallet\Codes\BuyAsGift::ITEM_META, array( 'mode' => 'self' ), true );
+			$it->save();
+		}
+		$o3->save();
+		$orders[] = $o3->get_id();
+		$bonus->add_to_order( wc_get_order( $o3->get_id() ) );
+		$check( 'a gift line gets no free game', array() === $bonusLines( $o3->get_id() ) && '' === (string) wc_get_order( $o3->get_id() )->get_meta( \DrWallet\BonusGames::ORDER_PENDING ) );
+
+		$bs = drwallet_bonus_offer_status( array( 'id' => $bo['offer']['id'], 'enable' => false, 'actor' => $actor ) );
+		$check( 'disable the offer: the game has none', ! empty( $bs['ok'] ) && null === \DrWallet\BonusGames::offerFor( $buy->get_id(), 0 ), $bs );
+		$bl = drwallet_bonus_offers();
+		$check( 'list offers', ! empty( $bl['ok'] ) && in_array( $bo['offer']['id'], array_column( $bl['items'], 'id' ), true ), $bl );
+		$bd = drwallet_bonus_offer_delete( array( 'id' => $bo['offer']['id'], 'actor' => $actor ) );
+		$check( 'delete the offer', ! empty( $bd['ok'] ), $bd );
+
+		foreach ( $orders as $oid ) {
+			$o = wc_get_order( $oid );
+			if ( $o && $o->has_status( 'processing' ) ) {
+				$o->update_status( 'cancelled' ); // Gives the stock back.
+			}
+			if ( $o ) {
+				$o->delete( true );
+			}
+		}
+		$check( 'stock back as before', array( $stockOf( $buy ), $stockOf( $g1 ), $stockOf( $g2 ) ) === $before, array( $before, array( $stockOf( $buy ), $stockOf( $g1 ), $stockOf( $g2 ) ) ) );
+		echo 'test orders deleted: ', implode( ', ', $orders ), PHP_EOL; // phpcs:ignore WordPress.Security.EscapeOutput
+		remove_filter( 'pre_wp_mail', '__return_false' );
 	}
 
 	$section( 'Rules, order gifts' );

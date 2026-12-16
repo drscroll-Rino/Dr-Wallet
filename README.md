@@ -89,6 +89,7 @@ Settings > Features is one grouped panel with every on/off switch (stored in opt
 | `code_guard` | off | The 15-minute throttle only. On: 5 wrong codes stop an account for an hour; 3 stopped accounts on one connection / device freeze their wallets and block it for 24 hours until an admin review, site alarm (`includes/Codes/GuessGuard.php`, `includes/WalletFreeze.php`). |
 | `code_period_limit` | off | No per-period limit on codes. On: N uses a day / week / month per code (`includes/Codes/CodePeriod.php`). |
 | `code_used_notice` | off | A used code answers "Invalid code". On: "This code has already been redeemed." |
+| `bonus_games` | off | No free games. On: a Bonus games tab; buy a game, get a free game in the same order: fixed, chosen by the customer, random from a list, or random close in price (`includes/BonusOffers.php`, `includes/BonusGames.php`). |
 | `cashback_rules` | off | Only the general cashback. On: cashback rules for chosen products / categories (`includes/CashbackRules.php`). |
 | `code_cashback` | off | Discount codes give no cashback. On: a discount code can promise cashback on its order. |
 | `connector` | off | No connector functions beyond platform cashback and no `drwallet_event` actions. On: everything for Social through `drwallet_*` functions and events (`docs/connector.md`, `includes/Connector/`). |

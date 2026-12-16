@@ -3675,3 +3675,189 @@ msgstr ""
 
 msgid "[%s] Wallets frozen after wrong codes"
 msgstr ""
+
+msgid "%1$d free game(s) for %2$s (offer \"%3$s\") not added: no free game in range and in stock."
+msgstr ""
+
+msgid "%1$d free game(s) for %2$s (offer \"%3$s\") not added: out of stock."
+msgstr ""
+
+msgid "%d surprise free game(s) added after payment."
+msgstr ""
+
+msgid "A Bonus games tab: choose the games that earn a free game (search, several at once) and how it is given: a fixed game, the customer chooses from a list on the game's page, a random game from a list, or a random game close to the bought game's price (never above it). The free game is a line at price 0 in the same order; random games are picked after payment. Off: no free games, as before."
+msgstr ""
+
+msgid "A fixed free game"
+msgstr ""
+
+msgid "A random game close in price (after payment)"
+msgstr ""
+
+msgid "A random game from a list (after payment)"
+msgstr ""
+
+msgid "A surprise game, revealed after payment"
+msgstr ""
+
+msgid "Add an offer"
+msgstr ""
+
+msgid "Bonus games (buy a game, get a free game)"
+msgstr ""
+
+msgid "Bonus games"
+msgstr ""
+
+msgid "Buy a game, get a free game in the same order (price 0). The free game can be fixed, chosen by the customer on the game's page, or picked at random after payment: from a list, or close to the bought game's price (never above it). When a game is in several offers, the oldest offer counts. Gift purchases get no free game."
+msgstr ""
+
+msgid "Choose an available free game for %s: remove it from the cart and add it again from its page."
+msgstr ""
+
+msgid "Choose at least one game or category that earns the free game."
+msgstr ""
+
+msgid "Choose exactly one free game."
+msgstr ""
+
+msgid "Choose how the free game is given."
+msgstr ""
+
+msgid "Choose the free games (games or categories)."
+msgstr ""
+
+msgid "Choose your free game on the game's page first."
+msgstr ""
+
+msgid "Choose your free game"
+msgstr ""
+
+msgid "Choose…"
+msgstr ""
+
+msgid "Delete this offer?"
+msgstr ""
+
+msgid "Edit offer"
+msgstr ""
+
+msgid "Every game in these categories (and their sub-categories) can be the free game."
+msgstr ""
+
+msgid "For you; customers do not see it."
+msgstr ""
+
+msgid "Free game categories"
+msgstr ""
+
+msgid "Free game with this game"
+msgstr ""
+
+msgid "Free game with"
+msgstr ""
+
+msgid "Free game"
+msgstr ""
+
+msgid "Free games per order must be a whole number from 1 to 50."
+msgstr ""
+
+msgid "Free games per order"
+msgstr ""
+
+msgid "Free games"
+msgstr ""
+
+msgid "Games that earn it"
+msgstr ""
+
+msgid "Games"
+msgstr ""
+
+msgid "Get %s free with this game."
+msgstr ""
+
+msgid "Get a surprise free game close to this game's price. It is revealed after payment."
+msgstr ""
+
+msgid "Get a surprise free game. It is revealed after payment."
+msgstr ""
+
+msgid "Give the customer at least two free games to choose from."
+msgstr ""
+
+msgid "Give the offer a name."
+msgstr ""
+
+msgid "No offers yet."
+msgstr ""
+
+msgid "Not chosen"
+msgstr ""
+
+msgid "Offer deleted."
+msgstr ""
+
+msgid "Offer disabled."
+msgstr ""
+
+msgid "Offer enabled."
+msgstr ""
+
+msgid "Offer not found."
+msgstr ""
+
+msgid "Offer saved."
+msgstr ""
+
+msgid "One free game per copy bought, up to this number in one order."
+msgstr ""
+
+msgid "One free game per copy, up to %d per order."
+msgstr ""
+
+msgid "Only games in stock are offered or picked."
+msgstr ""
+
+msgid "Orders placed after this day get no free game from this offer."
+msgstr ""
+
+msgid "Per order"
+msgstr ""
+
+msgid "Price range (%)"
+msgstr ""
+
+msgid "Random games are picked when the order is paid (Processing or Completed); the customer sees \"a surprise game\" until then."
+msgstr ""
+
+msgid "That free game is not available. Choose another one."
+msgstr ""
+
+msgid "The customer chooses from a list"
+msgstr ""
+
+msgid "The free game costs between this percent less than the bought game and the bought game's price (never more). Example: 20 with a game of 100 gives a free game from 80 to 100."
+msgstr ""
+
+msgid "The free game"
+msgstr ""
+
+msgid "The free games of this offer are out of stock right now."
+msgstr ""
+
+msgid "The offer was NOT saved."
+msgstr ""
+
+msgid "The price range must be a whole number from 1 to 100."
+msgstr ""
+
+msgid "This offer gives free games"
+msgstr ""
+
+msgid "Too many offers."
+msgstr ""
+
+msgid "up to %d%% cheaper"
+msgstr ""

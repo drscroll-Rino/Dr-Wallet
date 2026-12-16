@@ -1,6 +1,6 @@
 # Dr Wallet connector functions (Social)
 
-Contract version **1.5** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
+Contract version **1.6** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
 site**: no HTTP and no API. The connector calls these PHP functions directly and listens to the wallet's WordPress
 actions. Only the connector talks to Social.
 
@@ -427,6 +427,41 @@ How the cashback of a completed order is counted:
 
 The event `cashback_rule.changed` is fired on every save, enable, disable and delete.
 
+### Bonus games (buy a game, get a free game)
+
+Switch "Bonus games". An offer says which games earn a free game and how the free game is given. The free game is a
+line at price 0 in the same order.
+
+| `mode` | The free game |
+|---|---|
+| `fixed` | One game, `gift_products[0]`. Added when the order is placed. |
+| `choose` | The customer picks one of the free games on the game's page. Added when the order is placed. |
+| `random` | A random free game, picked when the order becomes Processing or Completed. |
+| `similar` | A random free game whose price is between `percent`% below the bought game's price and that price (never above). Picked after payment. |
+
+- The free games are `gift_products` plus every game in `gift_categories` (and their sub-categories). Only games in
+  stock are offered or picked.
+- One free game per copy bought, up to `max` per order (1-50, default 1).
+- When a game is in several offers, the oldest offer (lowest `id`) counts.
+- Gift purchases (buy as a gift), gift recipient orders and wallet top-ups get no free game.
+- A cancelled order gives the free game's stock back like any line.
+
+**`drwallet_bonus_offers()`**
+
+```
+{ok, enabled, items: [{id, name, enabled, products, categories, mode, gift_products, gift_categories, percent, max, until}]}
+```
+
+**`drwallet_bonus_offer_save( $args )`** is a write. It takes the fields above and `actor`; no `id` creates an offer.
+`until` is the last day (site date `Y-m-d`, `''` = none). Errors: `invalid_input` (with `errors`), `not_found`,
+`feature_disabled`.
+
+**`drwallet_bonus_offer_status( $args )`** is a write. It takes `id`, `enable` and `actor`.
+
+**`drwallet_bonus_offer_delete( $args )`** is a write. It takes `id` and `actor`.
+
+The event `bonus_offer.changed` is fired on every save, enable, disable and delete.
+
 ### Code guessing protection and frozen wallets
 
 Switch "Stronger protection against guessing codes". The numbers are settings.
@@ -582,6 +617,7 @@ When events fire:
 | `withdrawal.requested`, `withdrawal.decided` | Withdrawals | audit data: `withdrawal_id, currency, amount, ...` |
 | `rule.changed` | Discount rules | audit data |
 | `cashback_rule.changed` | Cashback rules | audit data: `rule_id, name, rule` |
+| `bonus_offer.changed` | Bonus game offers | audit data: `offer_id, name, offer` |
 | `security.code_guessing` | An account stopped, a group blocked, or the site alarm | audit data: `user_id(s), until, network (masked), why` |
 | `wallet.frozen`, `wallet.unfrozen` | A wallet frozen (automatically or by an admin) or unfrozen after review | audit data: `reason` / `note` |
 | `platform_credit.added`, `platform_credit.cancelled` | Platform cashback | audit data |

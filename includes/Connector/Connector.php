@@ -48,7 +48,7 @@ use DrWallet\WithdrawGate;
 final class Connector {
 
 	/** Version of this contract (docs/connector.md). */
-	const CONTRACT = '1.5';
+	const CONTRACT = '1.6';
 
 	/** Option prefix of the remembered answers of calls sent with a ref (codes, gift codes, redemptions). */
 	const REF_OPTION = 'dr_wallet_conn_ref_';
@@ -1368,6 +1368,74 @@ final class Connector {
 				return \DrWallet\CashbackRuleStore::delete( get_current_user_id(), $id )
 					? array( 'ok' => true, 'id' => $id, 'deleted' => true )
 					: self::fail( 'not_found', 'No cashback rule has this id.' );
+			}
+		);
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Bonus games (buy a game, get a free game)                           */
+	/* ------------------------------------------------------------------ */
+
+	/** Bonus game offers. */
+	public function bonusOffers(): array {
+		return $this->read(
+			static function () {
+				return array( 'ok' => true, 'enabled' => Features::enabled( 'bonus_games' ), 'items' => \DrWallet\BonusOffers::all() );
+			}
+		);
+	}
+
+	/**
+	 * Create (no id) or replace a bonus game offer.
+	 *
+	 * @param array $args id, name, enabled, products, categories (games that earn it), mode (fixed|choose|random|similar),
+	 *                    gift_products, gift_categories (the free games; fixed: exactly one gift product), percent (similar:
+	 *                    1-100), max (free games per order, 1-50), until (last day, site date Y-m-d, '' = none), actor.
+	 */
+	public function bonusOfferSave( array $args ): array {
+		return $this->control(
+			self::arg( $args, 'actor' ),
+			static function () use ( $args ) {
+				if ( ! Features::enabled( 'bonus_games' ) ) {
+					return self::fail( 'feature_disabled', 'Bonus games are turned off in Dr Wallet settings.' );
+				}
+				$in = $args;
+				unset( $in['actor'] );
+				foreach ( array( 'percent', 'max' ) as $k ) {
+					if ( isset( $in[ $k ] ) && is_scalar( $in[ $k ] ) ) {
+						$in[ $k ] = (string) $in[ $k ];
+					}
+				}
+				$res = \DrWallet\BonusOfferStore::save( get_current_user_id(), $in );
+				if ( ! empty( $res['errors'] ) ) {
+					$code = in_array( 'Offer not found.', $res['errors'], true ) ? 'not_found' : 'invalid_input';
+					return self::fail( $code, $res['errors'][0], array( 'errors' => $res['errors'] ) );
+				}
+				return array( 'ok' => true, 'offer' => $res['offer'] );
+			}
+		);
+	}
+
+	/** @param array $args id, enable, actor. */
+	public function bonusOfferStatus( array $args ): array {
+		return $this->control(
+			self::arg( $args, 'actor' ),
+			static function () use ( $args ) {
+				$r = \DrWallet\BonusOfferStore::setEnabled( get_current_user_id(), (int) self::arg( $args, 'id', 0 ), Input::flag( self::arg( $args, 'enable', false ) ) );
+				return null === $r ? self::fail( 'not_found', 'No bonus game offer has this id.' ) : array( 'ok' => true, 'offer' => $r );
+			}
+		);
+	}
+
+	/** @param array $args id, actor. */
+	public function bonusOfferDelete( array $args ): array {
+		return $this->control(
+			self::arg( $args, 'actor' ),
+			static function () use ( $args ) {
+				$id = (int) self::arg( $args, 'id', 0 );
+				return \DrWallet\BonusOfferStore::delete( get_current_user_id(), $id )
+					? array( 'ok' => true, 'id' => $id, 'deleted' => true )
+					: self::fail( 'not_found', 'No bonus game offer has this id.' );
 			}
 		);
 	}
