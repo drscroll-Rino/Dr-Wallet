@@ -165,4 +165,46 @@ final class GuessGuardTest extends TestCase {
 		$this->assertFalse( \DrWallet\CloudflareIp::in( '104.24.0.0', '104.16.0.0/13' ) );
 		$this->assertFalse( \DrWallet\CloudflareIp::in( '::1', '104.16.0.0/13' ) );
 	}
+	public function test_only_stops_within_24_hours_count_and_a_lock_starts_a_new_count() {
+		$g = $this->guard();
+		$this->tries( $g, '203.0.113.50', 41, 5 ); // Stopped at t0.
+		$this->now += 23 * 3600;
+		$this->tries( $g, '203.0.113.50', 42, 5 ); // +23h.
+		$this->now += 2 * 3600;
+		$this->tries( $g, '203.0.113.50', 43, 5 ); // +25h: the first stop is older than 24 hours.
+		$this->assertNotContains( 'group_lock', array_column( $this->alerts, 0 ), 'three stops, but not within 24 hours' );
+		$this->now += 3600;
+		$this->tries( $g, '203.0.113.50', 44, 5 ); // +26h: 42, 43, 44 within 24 hours.
+		$kinds = array_column( $this->alerts, 0 );
+		$this->assertContains( 'group_lock', $kinds );
+		$this->assertEqualsCanonicalizing( array( 42, 43, 44 ), $this->alerts[ array_search( 'group_lock', $kinds, true ) ][1]['user_ids'], 'the old stop is not frozen' );
+		$this->assertNotContains( 41, $this->frozen );
+		// The block ends; one more stopped account does not freeze the earlier three again.
+		$this->now += 86401;
+		$this->frozen = array();
+		$this->alerts = array();
+		$this->tries( $g, '203.0.113.50', 45, 5 );
+		$this->assertNotContains( 'group_lock', array_column( $this->alerts, 0 ) );
+	}
+
+	public function test_a_shared_proxy_address_is_not_a_connection() {
+		$g = $this->guard( array( 'shared_ip' => true ) );
+		foreach ( array( 51, 52, 53 ) as $uid ) {
+			$this->tries( $g, '10.0.0.1', $uid, 5 );
+		}
+		$this->assertNotContains( 'group_lock', array_column( $this->alerts, 0 ), 'everybody behind one proxy is not one connection' );
+		$this->assertTrue( $g->check( '10.0.0.1', 60 )['allowed'] );
+		$this->assertTrue( \DrWallet\CloudflareIp::shared( '10.0.0.1', false ) );
+		$this->assertTrue( \DrWallet\CloudflareIp::shared( '127.0.0.1', true ) );
+		$this->assertTrue( \DrWallet\CloudflareIp::shared( '172.68.1.2', false ), 'Cloudflare with the setting off' );
+		$this->assertFalse( \DrWallet\CloudflareIp::shared( '172.68.1.2', true ) );
+		$this->assertFalse( \DrWallet\CloudflareIp::shared( '41.33.10.5', false ) );
+	}
+
+	public function test_ipv4_mapped_addresses_are_ipv4() {
+		$this->assertSame( '1.2.3.4', \DrWallet\CloudflareIp::unmap( '::ffff:1.2.3.4' ) );
+		$this->assertSame( '2001:db8::1', \DrWallet\CloudflareIp::unmap( '2001:db8::1' ) );
+		$this->assertSame( '41.33.10.5', \DrWallet\CloudflareIp::resolve( '::ffff:172.68.1.2', '41.33.10.5' ), 'a mapped Cloudflare address is still Cloudflare' );
+		$this->assertNotSame( GuessGuard::network( \DrWallet\CloudflareIp::unmap( '::ffff:1.2.3.4' ) ), GuessGuard::network( \DrWallet\CloudflareIp::unmap( '::ffff:5.6.7.8' ) ) );
+	}
 }

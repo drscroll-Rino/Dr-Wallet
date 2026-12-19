@@ -203,4 +203,10 @@ final class ConnectorPureTest extends TestCase {
 		$this->assertSame( 'transaction.created', $got['event'] );
 		$this->assertMatchesRegularExpression( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $got['event_at'] );
 	}
+
+	public function test_dates_that_do_not_exist_are_refused() {
+		$this->assertNull( \DrWallet\Connector\Input::utc( '2026-02-31T10:00:00Z' ) );
+		$this->assertNull( \DrWallet\Connector\Input::utc( '2026-03-01T24:00:00Z' ) );
+		$this->assertSame( '2026-03-01 08:00:00', \DrWallet\Connector\Input::utc( '2026-03-01T10:00:00+02:00' ) );
+	}
 }

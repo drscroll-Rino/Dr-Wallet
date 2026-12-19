@@ -77,6 +77,9 @@ final class Input {
 		} catch ( \Exception $e ) {
 			return null;
 		}
+		if ( $d->format( 'Y-m-d H:i' ) !== str_replace( 'T', ' ', substr( $v, 0, 16 ) ) ) {
+			return null; // A day or time that does not exist (2026-02-31, 25:00) is refused, not rolled over.
+		}
 		return $d->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
 	}
 

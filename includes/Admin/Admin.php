@@ -200,6 +200,7 @@ class Admin {
 			'The rate must be a positive decimal.'                   => __( 'The rate must be a positive decimal.', 'dr-wallet' ),
 			/* translators: %s: wallet currencies. */
 			'Legacy currency must be USD or EGP.'                    => sprintf( __( 'Choose one of the wallet currencies: %s', 'dr-wallet' ), implode( ', ', Currency::all() ) ),
+			'The legacy currency cannot leave the list until the old balances have moved to the wallet.' => __( 'The legacy currency cannot leave the list until the old balances have moved to the wallet.', 'dr-wallet' ),
 			'Hours must be a whole number of at least 1.'            => __( 'Hours must be a whole number of at least 1.', 'dr-wallet' ),
 			'Cashback type must be percent or fixed.'                => __( 'Cashback type must be percent or fixed.', 'dr-wallet' ),
 			'Cashback must be between 0 and 100.'                    => __( 'Cashback must be between 0 and 100.', 'dr-wallet' ),
@@ -951,6 +952,9 @@ class Admin {
 		$row( __( 'Customers allowed to withdraw', 'dr-wallet' ), 'withdraw_users', '<textarea name="withdraw_users" rows="2">' . esc_textarea( $v( 'withdraw_users' ) ) . '</textarea>', __( 'User ids, logins or emails, separated by commas, when the mode is "Selected customers only".', 'dr-wallet' ) );
 		$row( __( 'Failed code attempts allowed (per IP and per user, 15 minutes)', 'dr-wallet' ), 'code_attempts_max', $text( 'code_attempts_max' ), __( 'Default 10.', 'dr-wallet' ) );
 		echo '<div data-drw-show-if="features[code_guard]">';
+		if ( \DrWallet\Util::shared_ip() ) { // Every visitor shows the same address: only the device cookie links accounts.
+			echo '<p class="drw-err">' . esc_html__( 'Every visitor reaches this site from the same address (a proxy, or Cloudflare with "Behind Cloudflare" off). Until the real visitor address is available, the protection links accounts by device only, not by connection.', 'dr-wallet' ) . '</p>';
+		}
 		$row( __( 'Wrong codes per account (1 hour)', 'dr-wallet' ), 'code_guard_account_max', $text( 'code_guard_account_max' ), __( 'Default 5: after that many wrong codes in an hour, code redemption stops on the account.', 'dr-wallet' ) );
 		$row( __( 'Account stop (minutes)', 'dr-wallet' ), 'code_guard_account_lock', $text( 'code_guard_account_lock' ), __( 'Default 60.', 'dr-wallet' ) );
 		$row( __( 'Stopped accounts before freezing', 'dr-wallet' ), 'code_guard_accounts', $text( 'code_guard_accounts' ), __( 'Default 3: when this many accounts were stopped (each with its own wrong codes) from the same connection or device within 24 hours, their wallets are frozen until an admin reviews them, and the customers get an email.', 'dr-wallet' ) );

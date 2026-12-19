@@ -104,6 +104,9 @@ class CodeService {
 	 * @param int $held Uses of this period to leave out (a use the same unpaid order already holds).
 	 */
 	public function periodReason( array $row, int $held = 0 ): ?string {
+		if ( ! self::feature( 'code_period_limit' ) ) {
+			return null; // Switch off: codes made while it was on have no period limit.
+		}
 		$limit = CodePeriod::of( isset( $row['rules'] ) && is_array( $row['rules'] ) ? $row['rules'] : array() );
 		if ( null === $limit ) {
 			return null;
@@ -113,6 +116,11 @@ class CodeService {
 	}
 
 	/** When the code works again after a full period (UTC), or null when it has no period limit. */
+	/** A feature switch; outside WordPress (unit tests) every switch counts as on. */
+	private static function feature( string $key ): bool {
+		return ! function_exists( 'get_option' ) || \DrWallet\Features::enabled( $key );
+	}
+
 	public function periodEnd( array $row ): ?string {
 		$limit = CodePeriod::of( isset( $row['rules'] ) && is_array( $row['rules'] ) ? $row['rules'] : array() );
 		if ( null === $limit ) {
@@ -814,7 +822,7 @@ class CodeService {
 		} catch ( RateNotConfigured $e ) {
 			return $fail( 'rate' );
 		}
-		$cashback = CodeRules::hasCashback( $rules );
+		$cashback = CodeRules::hasCashback( $rules ) && self::feature( 'code_cashback' ); // Off: no promise, no cashback-only code.
 		$res      = DiscountMath::compute( $lines, $rules, (string) $code['discount_kind'], $value, array( 'completed_orders' => $completedOrders, 'allow_zero' => $cashback ) );
 		$res['cashback'] = null;
 		if ( $res['eligible'] && $cashback ) {

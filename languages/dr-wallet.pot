@@ -3861,3 +3861,18 @@ msgstr ""
 
 msgid "up to %d%% cheaper"
 msgstr ""
+
+msgid "Every visitor reaches this site from the same address (a proxy, or Cloudflare with \"Behind Cloudflare\" off). Until the real visitor address is available, the protection links accounts by device only, not by connection."
+msgstr ""
+
+msgid "Only with: %s"
+msgstr ""
+
+msgid "Part of this order is already paid from your wallet. Pay the rest with another payment method."
+msgstr ""
+
+msgid "The fixed free game must be a game or one variation, not a variable game."
+msgstr ""
+
+msgid "The legacy currency cannot leave the list until the old balances have moved to the wallet."
+msgstr ""

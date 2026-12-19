@@ -420,6 +420,9 @@ class Redeem {
 		if ( $codeId <= 0 || $uid <= 0 ) {
 			return;
 		}
+		if ( \DrWallet\WalletFreeze::isFrozen( $uid ) ) {
+			return; // A frozen wallet uses no code until an admin's review (the saved code stays saved).
+		}
 		if ( \DrWallet\Topup::cartHoldsTopup( $cart ) && 'refuse' === \DrWallet\TopupPolicy::coupon( Settings::topup_allow_coupons() ) ) {
 			if ( function_exists( 'wc_has_notice' ) && ! wc_has_notice( __( 'Discount codes cannot be used on a wallet top-up.', 'dr-wallet' ), 'error' ) ) {
 				wc_add_notice( __( 'Discount codes cannot be used on a wallet top-up.', 'dr-wallet' ), 'error' );
@@ -633,6 +636,9 @@ class Redeem {
 	 * the wallet. It ends at the earlier of "days after the order" and the code's last day; past that day nothing is given.
 	 */
 	public function award_code_cashback( $orderId ): void {
+		if ( ! Features::enabled( 'code_cashback' ) ) {
+			return; // Switch off: no code cashback, even for an order placed while it was on.
+		}
 		$order = wc_get_order( $orderId );
 		if ( ! $order || 'yes' !== $order->get_meta( self::META_APPLIED ) || 'yes' === $order->get_meta( self::META_RELEASED ) ) {
 			return;
@@ -683,7 +689,12 @@ class Redeem {
 		// A gift bought with the order already prepared (GiftReserve): that order moves to this account.
 		$claimed = GiftReserve::claim( (int) $code['id'], $uid );
 		if ( null !== $claimed ) {
-			$this->svc->recordGiftOrder( (int) $code['id'], $uid, (int) $claimed->get_id() );
+			try {
+				$this->svc->recordGiftOrder( (int) $code['id'], $uid, (int) $claimed->get_id() );
+			} catch ( \Throwable $e ) {
+				GiftReserve::unclaim( $claimed ); // Back to no account: the code is still unused and can be redeemed again.
+				throw $e;
+			}
 			return (int) $claimed->get_id();
 		}
 		// The legacy (posts) order storage ignores `meta_query` in wc_get_orders(): filter on `created_via` (supported by

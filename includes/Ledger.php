@@ -1074,16 +1074,15 @@ class Ledger {
 
 	/**
 	 * Batch sources that a cancelled order gives back to the same batch (same source, reference and expiry) instead of
-	 * as an ordinary open `refund` batch: platform cashback while `platform_cashback` is on, and all cashback while
-	 * `cashback_purchase_only` is on. Empty with both switches off (the old behaviour).
+	 * as an ordinary open `refund` batch: platform cashback always, and all cashback while `cashback_purchase_only` is
+	 * on. With both switches off and no platform credit ever made, nothing changes (the old behaviour).
 	 *
 	 * @return string[]
 	 */
 	public function restoredSources(): array {
-		$out = array();
-		if ( call_user_func( $this->featuresFn, 'platform_cashback' ) ) {
-			$out[] = self::PLATFORM_SOURCE;
-		}
+		// Platform cashback stays purchase-only even after its switch is turned off (the switch only stops new credits);
+		// a site that never had it has no such batch, so the old behaviour is unchanged.
+		$out = array( self::PLATFORM_SOURCE );
 		if ( call_user_func( $this->featuresFn, 'cashback_purchase_only' ) ) {
 			$out = array_merge( $out, self::PURCHASE_ONLY_SOURCES );
 		}
@@ -1402,9 +1401,11 @@ class Ledger {
 			}
 			$result = $work();
 			$this->store->completeOperation( $key, array( '_operation' => $operation ) + $result );
-			$this->store->commit();
+			// Out of the transaction BEFORE commit: commit() fires the connector events, and a listener may start a new
+			// ledger operation.
 			$this->inTx    = false;
 			$this->txUsers = array();
+			$this->store->commit();
 			return $result;
 		} catch ( \Throwable $e ) {
 			$this->inTx    = false;

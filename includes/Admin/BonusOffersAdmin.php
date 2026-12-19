@@ -56,6 +56,7 @@ class BonusOffersAdmin {
 			'Enter a valid last day (YYYY-MM-DD).'                            => __( 'Enter a valid last day (YYYY-MM-DD).', 'dr-wallet' ),
 			'The last day cannot be in the past.'                             => __( 'The last day cannot be in the past.', 'dr-wallet' ),
 			'Offer not found.'                                                => __( 'Offer not found.', 'dr-wallet' ),
+			'The fixed free game must be a game or one variation, not a variable game.' => __( 'The fixed free game must be a game or one variation, not a variable game.', 'dr-wallet' ),
 			'Too many offers.'                                                => __( 'Too many offers.', 'dr-wallet' ),
 		);
 		return isset( $map[ $m ] ) ? $map[ $m ] : $m;

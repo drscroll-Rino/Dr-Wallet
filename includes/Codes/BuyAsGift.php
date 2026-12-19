@@ -130,19 +130,26 @@ final class BuyAsGift {
 				$found[ (int) $id ] = true;
 			}
 		}
-		$slow = get_users(
-			array(
-				'meta_key'     => 'billing_phone', // phpcs:ignore WordPress.DB.SlowDBQuery
-				'meta_value'   => substr( $key, -4 ), // phpcs:ignore WordPress.DB.SlowDBQuery
-				'meta_compare' => 'LIKE',
-				'fields'       => 'ID',
-				'number'       => 200,
-				'orderby'      => 'ID',
-			)
-		);
-		foreach ( $slow as $id ) {
-			if ( GiftPolicy::phoneMatches( (string) get_user_meta( (int) $id, 'billing_phone', true ), $key ) ) {
-				$found[ (int) $id ] = true;
+		// Every account whose phone ends like this one, page by page, until a second match proves it ambiguous.
+		for ( $page = 1; count( $found ) < 2; $page++ ) {
+			$slow = get_users(
+				array(
+					'meta_key'     => 'billing_phone', // phpcs:ignore WordPress.DB.SlowDBQuery
+					'meta_value'   => substr( $key, -4 ), // phpcs:ignore WordPress.DB.SlowDBQuery
+					'meta_compare' => 'LIKE',
+					'fields'       => 'ID',
+					'number'       => 500,
+					'paged'        => $page,
+					'orderby'      => 'ID',
+				)
+			);
+			foreach ( $slow as $id ) {
+				if ( GiftPolicy::phoneMatches( (string) get_user_meta( (int) $id, 'billing_phone', true ), $key ) ) {
+					$found[ (int) $id ] = true;
+				}
+			}
+			if ( count( $slow ) < 500 ) {
+				break;
 			}
 		}
 		return 1 === count( $found ) ? (int) key( $found ) : 0;
@@ -157,8 +164,8 @@ final class BuyAsGift {
 
 	/** `added_user_meta` / `updated_user_meta`: keep the digits-only copy of `billing_phone` in step. */
 	public function sync_phone_digits( $metaId, $userId, $metaKey, $value ): void {
-		if ( 'billing_phone' !== $metaKey ) {
-			return;
+		if ( 'billing_phone' !== $metaKey || ! Features::enabled( 'buy_as_gift' ) ) {
+			return; // Switch off: nothing written (the phone lookup also reads billing_phone itself).
 		}
 		$d = GiftPolicy::phoneDigits( is_scalar( $value ) ? (string) $value : '' );
 		if ( '' === $d ) {

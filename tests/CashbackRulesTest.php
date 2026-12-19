@@ -134,4 +134,14 @@ final class CashbackRulesTest extends TestCase {
 		$min = DiscountMath::compute( $lines, array( 'min_amount' => '100' ), 'percent', '0', array( 'allow_zero' => true ) );
 		$this->assertFalse( $min['eligible'], 'the code rules still apply' );
 	}
+
+	public function test_flat_general_cashback_is_not_paid_on_shipping_alone() {
+		$rule  = self::rule( array( 'products' => array( 1 ) ) );
+		$all   = CashbackRules::plan( array( self::line( 1, '100' ) ), array( $rule ), self::general( true, '5', 'fixed' ), '120', '120' );
+		$this->assertTrue( $all['general']->isZero(), 'every product has a rule: no flat cashback for the shipping' );
+		$some  = CashbackRules::plan( array( self::line( 1, '100' ), self::line( 2, '50' ) ), array( $rule ), self::general( true, '5', 'fixed' ), '150', '150' );
+		$this->assertSame( '5.00', $some['general']->toDecimalString( 2 ), 'a product without a rule: the flat cashback as before' );
+		$pct   = CashbackRules::plan( array( self::line( 1, '100' ) ), array( $rule ), self::general( true, '10' ), '120', '120' );
+		$this->assertSame( '2.00', $pct['general']->toDecimalString( 2 ), 'a percent still pays on shipping / tax' );
+	}
 }

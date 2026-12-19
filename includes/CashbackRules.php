@@ -124,6 +124,7 @@ final class CashbackRules {
 		}
 		$byRule  = array();
 		$covered = Money::zero();
+		$open    = 0; // Product lines no rule covers.
 		foreach ( $lines as $l ) {
 			$total = Money::fromNumeric( (string) $l['total'] );
 			$qty   = max( 0, (int) $l['qty'] );
@@ -145,6 +146,7 @@ final class CashbackRules {
 				}
 			}
 			if ( null === $best ) {
+				++$open;
 				continue;
 			}
 			$covered = $covered->add( $base );
@@ -163,7 +165,8 @@ final class CashbackRules {
 			}
 		}
 		$out['covered'] = $covered;
-		if ( ! empty( $general['on'] ) ) {
+		// A flat general cashback is per order: it is not paid again on shipping / tax alone when every product has a rule.
+		if ( ! empty( $general['on'] ) && ( 'fixed' !== (string) $general['type'] || $open > 0 || empty( $byRule ) ) ) {
 			$rest = $paidM->sub( Money::min( $covered, $paidM ) ); // Shipping, tax and the lines no rule covers.
 			if ( $rest->isPositive() ) {
 				$out['general'] = Cashback::compute( $rest, (string) $general['type'], (string) $general['value'], (string) $general['max'] );

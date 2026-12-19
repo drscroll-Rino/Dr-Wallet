@@ -247,6 +247,9 @@ final class Handler {
 		if ( null !== $throttle ) {
 			$gate = $throttle->check( null, $uid );
 			if ( ! $gate['allowed'] ) {
+				if ( 'frozen' === ( isset( $gate['reason'] ) ? $gate['reason'] : '' ) ) {
+					return Response::error( 403, 'wallet_frozen', 'This wallet is frozen until an admin reviews it.' );
+				}
 				return Response::error( 429, 'too_many_attempts', 'Too many failed attempts. Try again later.', null, array( 'Retry-After' => (string) $gate['retry_after'] ) );
 			}
 		}
@@ -277,7 +280,18 @@ final class Handler {
 			}
 			return Response::error( 422, 'invalid_code', 'Invalid code.' );
 		};
-		$row = $codes->lookupUsable( $code, $uid );
+		$look = $codes->lookupReason( $code, $uid );
+		$row  = null === $look['reason'] ? $look['row'] : null;
+		if ( null === $row && null !== $look['row'] && $allowed && 'wallet_credit' === $look['row']['type'] && null === $codes->priorWalletRedemption( $code, $uid ) ) {
+			// A real code that is full for this period, or used (with the "already redeemed" notice on): said as it is,
+			// not counted as a guess, like on the website.
+			if ( 'period_limit' === $look['reason'] ) {
+				return Response::error( 422, 'period_limit', 'This code has reached its limit for now.', array( 'available_at' => (string) $codes->periodEnd( $look['row'] ) ) );
+			}
+			if ( in_array( $look['reason'], array( 'used_up', 'already_used', 'user_limit' ), true ) && function_exists( 'get_option' ) && \DrWallet\Features::enabled( 'code_used_notice' ) ) {
+				return Response::error( 422, 'already_redeemed', 'This code has already been redeemed.' );
+			}
+		}
 		if ( null === $row || 'wallet_credit' !== $row['type'] || ! $allowed ) {
 			return $refuse();
 		}

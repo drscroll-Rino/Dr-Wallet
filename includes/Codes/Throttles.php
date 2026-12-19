@@ -78,6 +78,7 @@ final class Throttles {
 				'pause'        => $g['pause'],
 				'device'       => self::device(),
 				'frozen'       => array( \DrWallet\WalletFreeze::class, 'isFrozen' ),
+				'shared_ip'    => \DrWallet\Util::shared_ip(),
 			),
 			array( __CLASS__, 'alert' )
 		);

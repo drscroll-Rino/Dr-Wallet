@@ -48,7 +48,7 @@ use DrWallet\WithdrawGate;
 final class Connector {
 
 	/** Version of this contract (docs/connector.md). */
-	const CONTRACT = '1.6';
+	const CONTRACT = '1.7';
 
 	/** Option prefix of the remembered answers of calls sent with a ref (codes, gift codes, redemptions). */
 	const REF_OPTION = 'dr_wallet_conn_ref_';
@@ -157,6 +157,30 @@ final class Connector {
 	 * @param array    $fingerprint Input that defines "the same call".
 	 * @param callable $work        Returns the answer; [ 'store' => array, 'answer' => array ] keeps secrets out of storage.
 	 */
+	/** A settings value as the settings form sends it: booleans (and "true" / "yes" / "on"...) become "1" / "0". */
+	private static function formValue( $v ): string {
+		if ( is_bool( $v ) ) {
+			return $v ? '1' : '0';
+		}
+		if ( ! is_scalar( $v ) ) {
+			return '';
+		}
+		$l = strtolower( trim( (string) $v ) );
+		if ( in_array( $l, array( 'true', 'yes', 'on' ), true ) ) {
+			return '1';
+		}
+		return in_array( $l, array( 'false', 'no', 'off' ), true ) ? '0' : (string) $v;
+	}
+
+	/** Store a ref's first state atomically (add_option() is not atomic): false when the ref is already there. */
+	private static function claimRef( string $key, array $value ): bool {
+		global $wpdb;
+		$ok = 1 === (int) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $key, maybe_serialize( $value ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		wp_cache_delete( 'notoptions', 'options' ); // The option API must see the row written behind its back.
+		wp_cache_delete( $key, 'options' );
+		return $ok;
+	}
+
 	private function once( string $op, ?string $ref, array $fingerprint, callable $work ): array {
 		if ( null === $ref ) {
 			$res = $work();
@@ -164,7 +188,8 @@ final class Connector {
 		}
 		$key = self::REF_OPTION . md5( $op . '|' . $ref );
 		$fp  = hash( 'sha256', (string) wp_json_encode( $fingerprint ) );
-		if ( ! add_option( $key, array( 'state' => 'running', 'fp' => $fp, 'at' => time() ), '', false ) ) {
+		if ( ! self::claimRef( $key, array( 'state' => 'running', 'fp' => $fp, 'at' => time() ) ) ) {
+			wp_cache_delete( $key, 'options' );
 			$seen = get_option( $key );
 			if ( ! is_array( $seen ) || ! isset( $seen['fp'] ) ) {
 				return self::fail( 'busy', 'This ref is being processed. Try again in a moment.' );
@@ -173,6 +198,10 @@ final class Connector {
 				return self::fail( 'ref_conflict', 'This ref was already used for a different call.' );
 			}
 			if ( 'done' !== ( isset( $seen['state'] ) ? $seen['state'] : '' ) ) {
+				if ( (int) ( $seen['at'] ?? 0 ) < time() - 600 ) {
+					// The first call stopped half-way (a timeout): what it did is unknown, so it is not run again blindly.
+					return self::fail( 'ref_stuck', 'The first call with this ref stopped before it finished. Check what it did, then send it again with a new ref if needed.' );
+				}
 				return self::fail( 'busy', 'This ref is being processed. Try again in a moment.' );
 			}
 			return array( 'duplicate' => true ) + ( isset( $seen['result'] ) && is_array( $seen['result'] ) ? $seen['result'] : array( 'ok' => true ) );
@@ -483,10 +512,13 @@ final class Connector {
 						return self::fail( 'invalid_expires_at', 'expires_at is for credits only: a future ISO 8601 date-time with its zone.' );
 					}
 				}
-				$key = 'connector:adjust:' . $ref;
+				$key = 'connector:adjust:' . sha1( $ref ); // Hashed: refs differing only in case are different refs.
 				$fp  = hash( 'sha256', implode( '|', array( $uid, $op, $amount, $currency, (string) $expires ) ) );
 				$old = Plugin::store()->findOperation( $key );
-				if ( null !== $old && ( array() === $old || ! isset( $old['_fp'] ) || ! hash_equals( (string) $old['_fp'], $fp ) ) ) {
+				if ( array() === $old ) {
+					return self::fail( 'busy', 'This ref is being processed. Try again in a moment.' );
+				}
+				if ( null !== $old && ( ! isset( $old['_fp'] ) || ! hash_equals( (string) $old['_fp'], $fp ) ) ) {
 					return self::fail( 'ref_conflict', 'This ref was already used for a different adjustment.' );
 				}
 				$text = '' === $reason ? '' : ': ' . $reason;
@@ -698,7 +730,12 @@ final class Connector {
 						if ( $each && Input::flag( self::arg( $args, 'email_customers', false ) ) ) {
 							$mailed = array( 'sent' => 0, 'failed' => 0 );
 							foreach ( $items as $it ) {
-								++$mailed[ \DrWallet\Admin\CodesAdmin::emailCode( (int) $it['user_id'], $it['code'], $spec ) ? 'sent' : 'failed' ];
+								try { // The codes exist already: a failing mailer must not make the call look undone.
+									$ok = \DrWallet\Admin\CodesAdmin::emailCode( (int) $it['user_id'], $it['code'], $spec );
+								} catch ( \Throwable $e ) {
+									$ok = false;
+								}
+								++$mailed[ $ok ? 'sent' : 'failed' ];
 							}
 						}
 						$ids = array_map( 'intval', $res['ids'] );
@@ -846,6 +883,9 @@ final class Connector {
 					return self::fail( 'invalid_code', 'Invalid code.' );
 				}
 				$ref = null === self::arg( $args, 'ref' ) ? null : Input::ref( $args['ref'] );
+				if ( null !== self::arg( $args, 'ref' ) && null === $ref ) {
+					return self::fail( 'invalid_ref', 'ref must be 1-100 printable characters, no spaces.' ); // Never run without the idempotency asked for.
+				}
 				return $this->once(
 					'redeem',
 					$ref,
@@ -894,21 +934,28 @@ final class Connector {
 					return self::fail( 'invalid_ref', 'ref is required: 1-100 printable characters, no spaces.' );
 				}
 				$currency = self::currency( self::arg( $args, 'currency' ) );
-				if ( ! WithdrawGate::permits( $uid, Features::enabled( 'withdrawals' ), Settings::withdraw_gate() ) ) {
+				$key      = 'connector:withdraw:' . sha1( $ref );
+				$old      = Plugin::store()->findOperation( $key );
+				if ( array() === $old ) {
+					return self::fail( 'busy', 'This ref is being processed. Try again in a moment.' );
+				}
+				// A repeat answers the first result even if withdrawals were closed since (the ledger replays it).
+				if ( null === $old && ! WithdrawGate::permits( $uid, Features::enabled( 'withdrawals' ), Settings::withdraw_gate() ) ) {
 					return self::fail( 'withdrawals_closed', 'This customer cannot ask for a withdrawal (Dr Wallet settings).' );
 				}
-				$key = 'connector:withdraw:' . $ref;
-				$old = Plugin::store()->findOperation( $key );
-				if ( null !== $old && ( array() === $old || (int) $old['user_id'] !== $uid || (string) $old['currency'] !== $currency || 0 !== Money::fromDecimalString( (string) $old['amount'] )->compare( Money::fromDecimalString( $amount ) ) ) ) {
+				if ( null !== $old && ( (int) $old['user_id'] !== $uid || (string) $old['currency'] !== $currency || 0 !== Money::fromDecimalString( (string) $old['amount'] )->compare( Money::fromDecimalString( $amount ) ) ) ) {
 					return self::fail( 'ref_conflict', 'This ref was already used for a different withdrawal.' );
 				}
-				try {
-					$res = Plugin::ledger()->requestWithdrawal( $uid, $currency, $amount, array( 'idempotency_key' => $key, 'note' => Input::text( self::arg( $args, 'note', '' ) ) ) );
-				} catch ( InvalidOperation $e ) {
-					if ( false !== strpos( $e->getMessage(), 'minimum' ) ) {
-						return self::fail( 'below_minimum', 'The amount is below the minimum withdrawal (' . Settings::withdraw_min() . ').' );
+				$res = $old; // A repeat: the first result, whatever changed since (closed, frozen).
+				if ( null === $old ) {
+					try {
+						$res = Plugin::ledger()->requestWithdrawal( $uid, $currency, $amount, array( 'idempotency_key' => $key, 'note' => Input::text( self::arg( $args, 'note', '' ) ) ) );
+					} catch ( InvalidOperation $e ) {
+						if ( false !== strpos( $e->getMessage(), 'minimum' ) ) {
+							return self::fail( 'below_minimum', 'The amount is below the minimum withdrawal (' . Settings::withdraw_min() . ').' );
+						}
+						throw $e;
 					}
-					throw $e;
 				}
 				return array(
 					'ok'             => true,
@@ -982,6 +1029,9 @@ final class Connector {
 					return self::fail( 'not_found', 'This customer has no order with this id.' );
 				}
 				$ref = null === self::arg( $args, 'ref' ) ? null : Input::ref( $args['ref'] );
+				if ( null !== self::arg( $args, 'ref' ) && null === $ref ) {
+					return self::fail( 'invalid_ref', 'ref must be 1-100 printable characters, no spaces.' ); // Never run without the idempotency asked for.
+				}
 				return $this->once(
 					'order_gift',
 					$ref,
@@ -1086,7 +1136,7 @@ final class Connector {
 							continue;
 						}
 						foreach ( $v as $sub => $val ) {
-							$form[ $k ][ (string) $sub ] = is_bool( $val ) ? ( $val ? '1' : '0' ) : ( is_scalar( $val ) ? (string) $val : '' );
+							$form[ $k ][ (string) $sub ] = self::formValue( $val );
 						}
 						continue;
 					}
@@ -1094,7 +1144,7 @@ final class Connector {
 						$form[ $k ] = is_array( $v ) ? array_values( array_map( 'strval', array_filter( $v, 'is_scalar' ) ) ) : array();
 						continue;
 					}
-					$form[ $k ] = is_bool( $v ) ? ( $v ? '1' : '0' ) : ( is_scalar( $v ) ? (string) $v : '' );
+					$form[ $k ] = self::formValue( $v );
 				}
 				if ( ! empty( $bad ) ) {
 					return self::fail( 'invalid_input', 'Unknown or malformed settings: ' . implode( ', ', array_keys( $bad ) ) . '.', array( 'fields' => $bad ) );

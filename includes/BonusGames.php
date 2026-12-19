@@ -83,18 +83,25 @@ final class BonusGames {
 	}
 
 	/** The offer shown on a game's page: its own, or the one of any of its variations. */
+	/**
+	 * @return array{0:array,1:int[]}|null The offer, and the variations it covers when it covers only some of them
+	 *                                     (empty: the whole game).
+	 */
 	private static function offerForPage( $product ): ?array {
 		$o = self::offerFor( (int) $product->get_id(), 0 );
 		if ( null !== $o ) {
-			return $o;
+			return array( $o, array() );
 		}
+		$found = null;
+		$only  = array();
 		foreach ( (array) $product->get_children() as $vid ) {
-			$o = self::offerFor( (int) $product->get_id(), (int) $vid );
-			if ( null !== $o ) {
-				return $o;
+			$v = self::offerFor( (int) $product->get_id(), (int) $vid );
+			if ( null !== $v && ( null === $found || $v['id'] === $found['id'] ) ) {
+				$found  = $v;
+				$only[] = (int) $vid;
 			}
 		}
-		return null;
+		return null === $found ? null : array( $found, $only );
 	}
 
 	/** @return int[] The product's categories and all their parents. */
@@ -180,6 +187,26 @@ final class BonusGames {
 		);
 	}
 
+	/** @return array<int,int> Units of each product / variation already in the order (paid and free lines). */
+	private static function inOrder( $order ): array {
+		$out = array();
+		foreach ( $order->get_items( 'line_item' ) as $item ) {
+			$id         = (int) $item->get_variation_id() ?: (int) $item->get_product_id();
+			$out[ $id ] = ( $out[ $id ] ?? 0 ) + (int) $item->get_quantity();
+		}
+		return $out;
+	}
+
+	/** Candidates with the units this order already takes left out of their stock. */
+	private static function minusOrder( array $cands, array $used ): array {
+		foreach ( $cands as $i => $c ) {
+			if ( null !== $c['stock'] ) {
+				$cands[ $i ]['stock'] = max( 0, $c['stock'] - (int) ( $used[ $c['id'] ] ?? 0 ) );
+			}
+		}
+		return $cands;
+	}
+
 	private static function isGiftCartItem( array $item ): bool {
 		return isset( $item[ BuyAsGift::CART_KEY ] ) && GiftPolicy::isGift( $item[ BuyAsGift::CART_KEY ] );
 	}
@@ -193,12 +220,24 @@ final class BonusGames {
 		if ( ! is_object( $product ) || ! method_exists( $product, 'get_id' ) ) {
 			return;
 		}
-		$o = self::offerForPage( $product );
-		if ( null === $o ) {
+		$page = self::offerForPage( $product );
+		if ( null === $page ) {
 			return;
 		}
+		list( $o, $only ) = $page;
 		echo '<div class="drw-bonus" style="margin:0 0 1em;padding:.75em 1em;border:1px dashed currentColor;border-radius:8px">';
 		echo '<strong>' . esc_html__( 'Free game with this game', 'dr-wallet' ) . '</strong><br />';
+		if ( ! empty( $only ) ) { // Only some variations earn it: name them; the choice is checked when one of them is added.
+			$names = array();
+			foreach ( $only as $vid ) {
+				$v = wc_get_product( $vid );
+				if ( $v ) {
+					$names[] = wp_strip_all_tags( wc_get_formatted_variation( $v, true, false, false ) );
+				}
+			}
+			/* translators: %s: variation names. */
+			echo '<small>' . esc_html( sprintf( __( 'Only with: %s', 'dr-wallet' ), implode( ', ', $names ) ) ) . '</small><br />';
+		}
 		switch ( $o['mode'] ) {
 			case 'fixed':
 				$p = wc_get_product( (int) ( $o['gift_products'][0] ?? 0 ) );
@@ -212,7 +251,7 @@ final class BonusGames {
 					break;
 				}
 				echo '<label for="drw-bonus-choice">' . esc_html__( 'Choose your free game', 'dr-wallet' ) . '</label> ';
-				echo '<select id="drw-bonus-choice" name="' . esc_attr( self::FIELD ) . '" required><option value="">' . esc_html__( 'Choose…', 'dr-wallet' ) . '</option>';
+				echo '<select id="drw-bonus-choice" name="' . esc_attr( self::FIELD ) . '"' . ( empty( $only ) ? ' required' : '' ) . '><option value="">' . esc_html__( 'Choose…', 'dr-wallet' ) . '</option>';
 				foreach ( $c as $g ) {
 					echo '<option value="' . (int) $g['id'] . '">' . esc_html( $g['name'] ) . '</option>';
 				}
@@ -378,12 +417,13 @@ final class BonusGames {
 			$max[ $o['id'] ]     = $o['max'];
 		}
 		$pending = array();
+		$used    = self::inOrder( $order ); // Paid lines first: a free game never takes the stock they need.
 		foreach ( BonusOffers::counts( $lines, $max ) as $key => $n ) {
 			list( $item, $o ) = $by[ $key ];
 			if ( 'fixed' === $o['mode'] || 'choose' === $o['mode'] ) {
 				$gid = 'fixed' === $o['mode'] ? (int) ( $o['gift_products'][0] ?? 0 ) : (int) $item->get_meta( self::ITEM_CHOICE );
 				$c   = null;
-				foreach ( self::candidates( $o ) as $x ) {
+				foreach ( self::minusOrder( self::candidates( $o ), $used ) as $x ) {
 					if ( $x['id'] === $gid ) {
 						$c = $x;
 					}
@@ -391,6 +431,7 @@ final class BonusGames {
 				$give = null === $c ? 0 : ( null === $c['stock'] ? $n : min( $n, $c['stock'] ) );
 				if ( $give > 0 ) {
 					self::addLine( $order, $gid, $give, $item, $o );
+					$used[ $gid ] = ( $used[ $gid ] ?? 0 ) + $give;
 				}
 				if ( $give < $n ) {
 					/* translators: 1: number, 2: game name, 3: offer name. */
@@ -444,6 +485,7 @@ final class BonusGames {
 		$order->save();
 		$pending = json_decode( $raw, true );
 		$added   = 0;
+		$used    = self::inOrder( $order );
 		foreach ( is_array( $pending ) ? $pending : array() as $p ) {
 			$item = $order->get_item( (int) ( $p['line'] ?? 0 ) );
 			$o    = BonusOffers::normalize( $p['offer'] ?? array() );
@@ -451,7 +493,7 @@ final class BonusGames {
 			if ( ! $item || $n <= 0 ) {
 				continue;
 			}
-			$pool = BonusOffers::eligible( $o, self::candidates( $o ), (array) ( $p['exclude'] ?? array() ), (string) ( $p['price'] ?? '0' ) );
+			$pool = BonusOffers::eligible( $o, self::minusOrder( self::candidates( $o ), $used ), (array) ( $p['exclude'] ?? array() ), (string) ( $p['price'] ?? '0' ) );
 			$ids  = BonusOffers::pick(
 				$pool,
 				$n,
@@ -461,7 +503,8 @@ final class BonusGames {
 			);
 			foreach ( array_count_values( $ids ) as $gid => $qty ) {
 				self::addLine( $order, (int) $gid, (int) $qty, $item, $o );
-				$added += (int) $qty;
+				$added             += (int) $qty;
+				$used[ (int) $gid ] = ( $used[ (int) $gid ] ?? 0 ) + (int) $qty;
 			}
 			if ( count( $ids ) < $n ) {
 				/* translators: 1: number, 2: game name, 3: offer name. */

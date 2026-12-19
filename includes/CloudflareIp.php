@@ -31,11 +31,31 @@ final class CloudflareIp {
 	 * @return string The visitor's address (the header when trusted and valid, else REMOTE_ADDR).
 	 */
 	public static function resolve( string $remote, string $header, array $ranges = self::RANGES ): string {
-		$header = trim( $header );
+		$remote = self::unmap( $remote );
+		$header = self::unmap( trim( $header ) );
 		if ( '' === $header || false === filter_var( $header, FILTER_VALIDATE_IP ) || ! self::inAny( $remote, $ranges ) ) {
 			return $remote;
 		}
 		return $header;
+	}
+
+	/** An IPv4-mapped IPv6 address (::ffff:a.b.c.d) in its IPv4 form; any other address as it is. */
+	public static function unmap( string $ip ): string {
+		return preg_match( '/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/iD', $ip, $m ) && false !== filter_var( $m[1], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ? $m[1] : $ip;
+	}
+
+	/**
+	 * Is REMOTE_ADDR shared by many visitors (a private / loopback / reserved address of a proxy or load balancer, or a
+	 * Cloudflare address while "Behind Cloudflare" is off)? Then it cannot tell one visitor from another.
+	 *
+	 * @param string[] $ranges CIDR ranges of Cloudflare.
+	 */
+	public static function shared( string $remote, bool $behindCloudflare, array $ranges = self::RANGES ): bool {
+		$remote = self::unmap( $remote );
+		if ( false === filter_var( $remote, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
+			return true;
+		}
+		return ! $behindCloudflare && self::inAny( $remote, $ranges );
 	}
 
 	/** @param string[] $ranges CIDR. */

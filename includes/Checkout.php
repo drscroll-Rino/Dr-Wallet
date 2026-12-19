@@ -382,7 +382,17 @@ class Checkout {
 			$order->update_meta_data( '_dr_wallet_alloc_attempt', $attempt ); // Saved BEFORE the debit: a replay reuses it.
 			$order->save();
 		}
-		$this->ledger->spendForOrder( $order, $alloc, $attempt > 0 ? array( 'idempotency_key' => 'order:' . (int) $order->get_id() . ':spend:a' . $attempt ) : array() );
+		try {
+			$this->ledger->spendForOrder( $order, $alloc, $attempt > 0 ? array( 'idempotency_key' => 'order:' . (int) $order->get_id() . ':spend:a' . $attempt ) : array() );
+		} catch ( \Throwable $e ) {
+			if ( $attempt > 0 && '' !== (string) $order->get_meta( '_dr_wallet_alloc_attempt' ) ) {
+				// Nothing was debited: the next try allocates again from the wallet as it is then (a frozen wallet, a
+				// batch spent meanwhile...). The idempotency key still prevents a second debit.
+				$order->delete_meta_data( '_dr_wallet_alloc_attempt' );
+				$order->save();
+			}
+			throw $e;
+		}
 		$order->update_meta_data( self::META_SPENT, 'yes' );
 		$order->save();
 	}
@@ -505,8 +515,8 @@ class Checkout {
 	 */
 	private function award_rule_cashback( $orderId ): void {
 		$order = wc_get_order( $orderId );
-		if ( ! $order || ! self::earnsCashback( $order ) ) {
-			return;
+		if ( ! $order || ! self::earnsCashback( $order ) || '' !== (string) $order->get_meta( '_dr_wallet_cashback_amount' ) ) {
+			return; // Once per order: completing it again after the rules changed never pays a line twice.
 		}
 		$currency = strtoupper( (string) $order->get_currency() );
 		if ( ! Currency::isSupported( $currency ) ) {
@@ -528,8 +538,20 @@ class Checkout {
 		}
 		$paid  = 'dr_wallet' === $order->get_payment_method() ? Money::zero() : Money::fromNumeric( (string) $order->get_total() );
 		$gross = $paid->add( self::walletPart( $order ) );
-		$cfg   = Settings::cashback();
-		$rules = CashbackRules::all();
+		$cfg      = Settings::cashback();
+		$created  = $order->get_date_created();
+		$orderUtc = $created ? gmdate( 'Y-m-d H:i:s', $created->getTimestamp() ) : $this->ledger->now();
+		$rules    = array();
+		$ends     = array();
+		foreach ( CashbackRules::all() as $r ) {
+			// A rule past its end for this order is left out: the line falls to the next best rule or the general cashback.
+			$until   = '' === $r['until'] ? null : get_gmt_from_date( $r['until'] . ' 23:59:59' );
+			$expires = CashbackRules::expiresAt( $orderUtc, (int) $r['days'], $until );
+			if ( null === $expires || strcmp( $expires, $this->ledger->now() ) > 0 ) {
+				$rules[]                 = $r;
+				$ends[ (int) $r['id'] ] = $expires;
+			}
+		}
 		$plan  = CashbackRules::plan( $lines, $rules, $cfg + array( 'on' => Features::enabled( 'cashback' ) ), $paid->toDecimalString( 8 ), $gross->toDecimalString( 8 ) );
 		$given = Money::zero();
 		try {
@@ -537,20 +559,12 @@ class Checkout {
 				$this->ledger->cashback( $order, $plan['general'], $currency, $cfg['expiry_days'] );
 				$given = $given->add( $plan['general'] );
 			}
-			$created  = $order->get_date_created();
-			$orderUtc = $created ? gmdate( 'Y-m-d H:i:s', $created->getTimestamp() ) : $this->ledger->now();
 			foreach ( $rules as $r ) {
 				$id = (int) $r['id'];
 				if ( ! isset( $plan['rules'][ $id ] ) ) {
 					continue;
 				}
-				$until   = '' === $r['until'] ? null : get_gmt_from_date( $r['until'] . ' 23:59:59' );
-				$expires = CashbackRules::expiresAt( $orderUtc, (int) $r['days'], $until );
-				if ( null !== $expires && strcmp( $expires, $this->ledger->now() ) <= 0 ) {
-					/* translators: %s: rule name. */
-					$order->add_order_note( sprintf( __( 'Cashback rule "%s": not given, its last day has passed.', 'dr-wallet' ), $r['name'] ) );
-					continue;
-				}
+				$expires = $ends[ $id ];
 				$this->ledger->orderCashback( $order, 'rule:' . $id, $plan['rules'][ $id ], $currency, $expires, 'Cashback for order #' . (int) $order->get_id() . ' (' . $r['name'] . ')' );
 				$given = $given->add( $plan['rules'][ $id ] );
 			}
@@ -625,6 +639,10 @@ class Checkout {
 	 * full wallet payments (gateway dr_wallet) are subtracted here.
 	 */
 	public function award_cashback( $orderId ): void {
+		$check = wc_get_order( $orderId );
+		if ( $check && ( ! $check->has_status( 'completed' ) || ( '' !== (string) $check->get_meta( self::META_ALLOC ) && 'yes' !== $check->get_meta( self::META_SPENT ) ) ) ) {
+			return; // The wallet part was not debited (the order went on hold): no cashback until it is.
+		}
 		if ( Features::enabled( 'cashback_rules' ) ) {
 			$this->award_rule_cashback( $orderId ); // Rules for chosen products, the general cashback for the rest.
 			return;

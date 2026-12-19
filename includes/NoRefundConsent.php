@@ -161,6 +161,9 @@ final class NoRefundConsent {
 			if ( ! is_object( $item ) || ! method_exists( $item, 'get_product_id' ) ) {
 				continue;
 			}
+			if ( '' !== (string) $item->get_meta( \DrWallet\BonusGames::ITEM_FOR, true ) ) {
+				continue; // A free game (bonus games) is not in the cart the customer agreed on.
+			}
 			$lines[] = array(
 				'product_id'   => (int) $item->get_product_id(),
 				'variation_id' => (int) $item->get_variation_id(),
@@ -305,6 +308,7 @@ final class NoRefundConsent {
 		}
 		if ( is_object( $order ) && method_exists( $order, 'update_meta_data' ) ) {
 			self::record( $order ); // Saved by WooCommerce right after this hook.
+			$this->forget();         // The order keeps the consent for its retries; the next cart asks again.
 		}
 	}
 

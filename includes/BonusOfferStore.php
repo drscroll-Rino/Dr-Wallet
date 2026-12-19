@@ -25,6 +25,12 @@ final class BonusOfferStore {
 			return array( 'offer' => null, 'errors' => $res['errors'] );
 		}
 		$rule  = $res['offer'];
+		if ( 'fixed' === $rule['mode'] && function_exists( 'wc_get_product' ) ) {
+			$p = wc_get_product( (int) ( $rule['gift_products'][0] ?? 0 ) );
+			if ( $p && $p->is_type( 'variable' ) ) {
+				return array( 'offer' => null, 'errors' => array( 'The fixed free game must be a game or one variation, not a variable game.' ) );
+			}
+		}
 		$rules = BonusOffers::all();
 		if ( $rule['id'] > 0 ) {
 			$found = false;

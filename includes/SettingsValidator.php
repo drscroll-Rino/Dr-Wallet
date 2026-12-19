@@ -158,10 +158,13 @@ final class SettingsValidator {
 		if ( '' === $legacy ) {
 			// "Automatic": stays unset (the shop's own currency is used, and the migration waits when that is unknown).
 		} elseif ( ! in_array( $legacy, $codes, true ) ) {
-			if ( ! in_array( $legacy, Currency::all(), true ) ) { // A currency removed in this same save just follows the new base.
+			if ( ! in_array( $legacy, Currency::all(), true ) ) {
 				$err['legacy_currency'] = 'Legacy currency must be USD or EGP.';
+			} elseif ( function_exists( 'get_option' ) && ! get_option( Plugin::MIGRATION_DONE ) ) {
+				// Removed in this same save while old balances still wait to move: they would move as another currency.
+				$err['legacy_currency'] = 'The legacy currency cannot leave the list until the old balances have moved to the wallet.';
 			}
-			$legacy = (string) reset( $codes );
+			$legacy = (string) reset( $codes ); // Otherwise (old balances all moved) it follows the new base.
 		}
 		$v['dr_wallet_legacy_currency'] = $legacy;
 

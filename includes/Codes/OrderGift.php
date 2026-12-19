@@ -39,7 +39,32 @@ final class OrderGift {
 	private static $made = array();
 
 	public static function enabled(): bool {
-		return Features::enabled( 'order_gift' );
+		return Features::enabled( 'order_gift' ) && \DrWallet\FeatureGate::codesAllowed( Features::all() ); // Its code is redeemed on Redeem Code.
+	}
+
+	/**
+	 * An atomic lock (INSERT IGNORE; add_option() is not atomic). A lock older than 5 minutes is left behind by a crash
+	 * and is taken over.
+	 */
+	private static function lock( string $name ): bool {
+		global $wpdb;
+		$take = static function () use ( $wpdb, $name ): bool {
+			return 1 === (int) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $name, (string) time() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		};
+		if ( $take() ) {
+			return true;
+		}
+		$at = (int) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( $at > 0 && $at < time() - 300 && 1 === (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $name, (string) $at ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			return $take();
+		}
+		return false;
+	}
+
+	private static function unlock( string $name ): void {
+		global $wpdb;
+		$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		wp_cache_delete( $name, 'options' );
 	}
 
 	public function register(): void {
@@ -97,8 +122,14 @@ final class OrderGift {
 
 	/** @return array{offered:bool,eligible:bool,wait:int} */
 	public static function state( \WC_Order $order, int $uid ): array {
-		if ( ! self::enabled() ) {
+		if ( ! self::enabled() || $order->get_meta( \DrWallet\Topup::META ) ) {
 			return array( 'offered' => false, 'eligible' => false, 'wait' => 0 );
+		}
+		foreach ( $order->get_items() as $item ) {
+			// A gift purchase: its codes are already in the buyer's hands; moving the order would show them to someone else.
+			if ( ! empty( $item->get_meta( BuyAsGift::ITEM_META, true ) ) ) {
+				return array( 'offered' => false, 'eligible' => false, 'wait' => 0 );
+			}
 		}
 		$products   = self::ids( self::OPT_PRODUCTS );
 		$categories = self::ids( self::OPT_CATEGORIES );
@@ -182,7 +213,7 @@ final class OrderGift {
 	public static function make_code( int $orderId, int $uid ): array {
 		$order = wc_get_order( $orderId );
 		$lock  = 'dr_wallet_ogift_lock_' . $orderId;
-		if ( ! $order || $uid <= 0 || ! add_option( $lock, time(), '', false ) ) {
+		if ( ! $order || $uid <= 0 || ! self::lock( $lock ) ) {
 			return array( 'ok' => false, 'error' => 'not_allowed' );
 		}
 		try {
@@ -205,7 +236,7 @@ final class OrderGift {
 			error_log( 'Dr Wallet: order gift code failed for order ' . $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 			return array( 'ok' => false, 'error' => 'internal_error' );
 		} finally {
-			delete_option( $lock );
+			self::unlock( $lock );
 		}
 	}
 
@@ -276,8 +307,8 @@ final class OrderGift {
 	 * @return array{ok:bool,message:string,order:int}|null Null when the text is not an order gift code.
 	 */
 	public static function redeem( string $code, int $uid ): ?array {
-		if ( '' === trim( $code ) ) {
-			return null;
+		if ( '' === trim( $code ) || ! self::enabled() ) {
+			return null; // Switch off: no order moves (the text is then tried as any other code).
 		}
 		try {
 			$hash = CodeHasher::hash( $code, Secret::get() );
@@ -296,7 +327,7 @@ final class OrderGift {
 			return array( 'ok' => false, 'message' => $m, 'order' => $orderId );
 		};
 		$lock = 'dr_wallet_ogift_lock_' . $orderId;
-		if ( ! add_option( $lock, time(), '', false ) ) {
+		if ( ! self::lock( $lock ) ) {
 			return $fail( __( 'This gift is being redeemed right now. Please try again in a moment.', 'dr-wallet' ) );
 		}
 		try {
@@ -348,7 +379,7 @@ final class OrderGift {
 			error_log( 'Dr Wallet: order gift redemption failed for order ' . $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 			return $fail( __( 'Could not process the code. Please try again.', 'dr-wallet' ) );
 		} finally {
-			delete_option( $lock );
+			self::unlock( $lock );
 		}
 	}
 

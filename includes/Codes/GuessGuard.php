@@ -39,6 +39,7 @@ final class GuessGuard implements Throttle {
 		'pause_for'      => 900,
 		'device'         => '',    // This browser's device id (a long-lived cookie): counted like a connection.
 		'frozen'         => null,  // fn(int $userId): bool - a wallet frozen until an admin reviews it.
+		'shared_ip'      => false, // Every visitor has the same address (a proxy): the address is not a connection.
 	);
 
 	const SITE_KEY  = 'drw_gg_site';
@@ -110,7 +111,7 @@ final class GuessGuard implements Throttle {
 	/** @return string[] Hashes of this request's connections: the network, and the device when known. */
 	private function connections( ?string $ip ): array {
 		$out = array();
-		$ni  = self::netHash( $ip );
+		$ni  = empty( $this->cfg['shared_ip'] ) ? self::netHash( $ip ) : null;
 		if ( null !== $ni ) {
 			$out[] = $ni;
 		}
@@ -187,14 +188,21 @@ final class GuessGuard implements Throttle {
 				$this->put( 'drw_gg_al_' . $ha, array( 'kind' => 'account', 'until' => $until ), $this->cfg['account_lock'] );
 				$this->raise( 'account_lock', array( 'user_id' => $userId, 'until' => $until, 'network' => self::mask( self::network( $ip ) ) ) );
 				// Rule 2: count the stopped accounts of each connection / device this account used.
+				// Each stop keeps its own time: only stops within the last link_window count.
 				foreach ( array_keys( $this->links( 'drw_gg_ai_' . $ha, $now ) ) as $net ) {
-					$mark    = $this->load( 'drw_gg_it_' . $net );
-					$users   = isset( $mark['until'] ) && (int) $mark['until'] > $now ? array_map( 'intval', (array) $mark['users'] ) : array();
-					$users[] = $userId;
-					$users   = array_values( array_unique( $users ) );
-					$this->put( 'drw_gg_it_' . $net, array( 'until' => $now + $lw, 'users' => $users ), $lw );
-					if ( count( $users ) >= $this->cfg['accounts'] && $this->int( 'drw_gg_il_' . $net ) <= $now ) {
-						$this->groupLock( $net, $ip, $users );
+					$mark  = $this->load( 'drw_gg_it_' . $net );
+					$stops = array();
+					foreach ( isset( $mark['stops'] ) && is_array( $mark['stops'] ) ? $mark['stops'] : array() as $uid => $at ) {
+						if ( (int) $uid > 0 && (int) $at > $now - $lw ) {
+							$stops[ (int) $uid ] = (int) $at;
+						}
+					}
+					$stops[ $userId ] = $now;
+					if ( count( $stops ) >= $this->cfg['accounts'] && $this->int( 'drw_gg_il_' . $net ) <= $now ) {
+						$this->put( 'drw_gg_it_' . $net, array( 'stops' => array() ), 1 ); // Counted once: a later stop starts a new count.
+						$this->groupLock( $net, $ip, array_keys( $stops ) );
+					} else {
+						$this->put( 'drw_gg_it_' . $net, array( 'stops' => $stops ), $lw );
 					}
 				}
 			}

@@ -1,6 +1,6 @@
 # Dr Wallet connector functions (Social)
 
-Contract version **1.6** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
+Contract version **1.7** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
 site**: no HTTP and no API. The connector calls these PHP functions directly and listens to the wallet's WordPress
 actions. Only the connector talks to Social.
 
@@ -59,7 +59,7 @@ Show your own text for each `error` code. The `message` is not translated.
 | Amounts | Decimal **strings** with 2 decimals (`"12.50"`). Send amounts as strings too; floats are refused. |
 | Dates | ISO 8601 UTC (`"2026-12-12T10:00:00Z"`). Send dates with their zone (`Z` or `+02:00`); a date-time without a zone is refused. Rule windows (`starts_at`, `ends_at`) are the exception: they are site time, `"Y-m-d H:i:s"`. |
 | Customers | `user` takes a WordPress user id (`5`), `{"id":5}`, `{"email":"..."}` (account or billing email) or `{"phone":"..."}` (billing phone). More than one match gives `user_not_found`: send the id. |
-| `ref` | 1-100 printable characters, no spaces. A repeat with the same input answers the first result with `duplicate: true` and changes nothing. A repeat with other input gives `ref_conflict`. A call still running gives `busy`. |
+| `ref` | 1-100 printable characters, no spaces. A repeat with the same input answers the first result with `duplicate: true` and changes nothing. A repeat with other input gives `ref_conflict`. A call still running gives `busy`. Refs are case-sensitive (`aB3` and `Ab3` are two refs). A ref sent in a wrong format gives `invalid_ref` (the call is never run without it). A first call that stopped half-way (a timeout) gives `ref_stuck` after 10 minutes: check what it did before sending it again with a new ref. |
 | Lists | `cursor` + `limit` (1-100, default 20): send back `next_cursor` to get the next, older, page. `null` means the end. Screen-like lists use `page` + `per_page`. |
 
 Error codes:
@@ -74,7 +74,7 @@ Error codes:
 | `invalid_input` | See `fields` (setting => message) or `errors` (list). |
 | `invalid_user`, `user_not_found` | The customer could not be found. |
 | `invalid_amount`, `invalid_currency`, `invalid_expires_at`, `invalid_ref` | That argument is invalid. |
-| `ref_conflict`, `busy` | See `ref` above. |
+| `ref_conflict`, `busy`, `ref_stuck` | See `ref` above. |
 | `insufficient_balance` | Nothing was changed. |
 | `not_found` | No such id. |
 | `conflict` | The state does not allow it, e.g. a withdrawal that is not pending. |
@@ -483,7 +483,10 @@ Switch "Stronger protection against guessing codes". The numbers are settings.
 How the protection counts and records:
 
 - A connection is the network address; IPv6 counts per /64. The device is a browser cookie, so the website has one
-  and Social and the API do not.
+  and Social and the API do not: redemptions through Social and the API count per account only (5 wrong codes stop
+  the account for an hour); the "3 stopped accounts" rule needs the website's connection or device.
+- When every visitor reaches the site from the same address (a proxy, or Cloudflare with "Behind Cloudflare" off),
+  the address is not used as a connection; only the device is.
 - Every stop and freeze is in the audit log.
 - Behind Cloudflare, the setting "Behind Cloudflare" must be on: the visitor's address is then read from
   `CF-Connecting-IP`, trusted only when the request comes from a Cloudflare address.
@@ -610,7 +613,7 @@ When events fire:
 |---|---|---|
 | `transaction.created` | Any history row | `id, user_id, type, direction, amount, currency, source (credits), note, created_at` |
 | `balance.changed` | After the transactions of one save, once per customer | `user_id, balances {CUR: {balance, cashback, withdrawable}}` |
-| `credit.expiring` | Expiry notice time (Settings: notice hours) | `user_id, credit {id, source, currency, remaining, expires_at, ref, ...}` |
+| `credit.expiring` | Expiry notice time (Settings: notice hours) | `user_id, credit {id, source, currency, remaining, expires_at, ref, ...}`. Not raised for a platform credit sent with `notify: false`: Social set its expiry and sends its own reminder. |
 | `credit.expired` | A credit expired | audit data: `batch_id, currency, expired_amount, expires_at` |
 | `wallet.adjusted` | Manual credit or debit (screen, API or connector) | audit data |
 | `code.created`, `code.updated`, `code.used` | Codes | audit data: `code_id`, ... |

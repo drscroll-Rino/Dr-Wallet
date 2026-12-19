@@ -112,6 +112,11 @@ class Gateway extends \WC_Payment_Gateway {
 			// A top-up paid from the wallet would turn scoped/expiring or other-currency balance into a fresh open batch.
 			return $this->fail( __( 'A wallet top-up cannot be paid with the wallet.', 'dr-wallet' ) );
 		}
+		if ( '' !== (string) $order->get_meta( Checkout::META_ALLOC ) ) {
+			// The order already has a wallet part (partial payment): a new allocation would replace it and that part would
+			// never be debited. The rest is paid with another method.
+			return $this->fail( __( 'Part of this order is already paid from your wallet. Pay the rest with another payment method.', 'dr-wallet' ) );
+		}
 		$currency = strtoupper( (string) $order->get_currency() );
 		if ( ! Currency::isSupported( $currency ) ) {
 			return $this->fail( __( 'Wallet payment is not available for this currency.', 'dr-wallet' ) );

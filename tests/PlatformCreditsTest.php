@@ -325,9 +325,9 @@ class PlatformCreditsTest extends TestCase {
 
 		// Switch off: platform cashback still stays (always purchase-only), order cashback may leave as before.
 		$this->assertSame( '5.00', $this->f->ledger->withdrawableBalance( 5, 'USD' )->toDecimalString( 2 ) );
-		// Both switches off: the old behaviour, every unscoped batch may be withdrawn.
+		// Platform switch off later: credits already made stay purchase-only (the switch only stops new ones).
 		$this->f->features['platform_cashback'] = false;
-		$this->assertSame( '15.00', $this->f->ledger->withdrawableBalance( 5, 'USD' )->toDecimalString( 2 ) );
+		$this->assertSame( '5.00', $this->f->ledger->withdrawableBalance( 5, 'USD' )->toDecimalString( 2 ) );
 		$this->f->features['platform_cashback'] = true;
 
 		$this->f->features['cashback_purchase_only'] = true;
@@ -375,7 +375,7 @@ class PlatformCreditsTest extends TestCase {
 	public function test_both_switches_off_keep_old_withdrawal_of_order_cashback() {
 		$this->f->features['platform_cashback'] = false;
 		$this->f->ledger->cashback( new FakeOrder( 61, 5 ), '10', 'USD', 0 );
-		$this->assertSame( array(), $this->f->ledger->purchaseOnlySources() );
+		$this->assertSame( array( 'platform_cashback' ), $this->f->ledger->purchaseOnlySources() ); // No such batch here: nothing changes.
 		$this->f->ledger->requestWithdrawal( 5, 'USD', '10', array( 'idempotency_key' => 'w1' ) );
 		$this->assertSame( '0.00', $this->f->ledger->balance( 5, 'USD' )->toDecimalString( 2 ) );
 	}
@@ -461,7 +461,7 @@ class PlatformCreditsTest extends TestCase {
 
 	public function test_restored_sources_follow_the_switches() {
 		$this->f->features['platform_cashback'] = false;
-		$this->assertSame( array(), $this->f->ledger->restoredSources() );
+		$this->assertSame( array( 'platform_cashback' ), $this->f->ledger->restoredSources() ); // Always: old credits stay purchase-only.
 		$this->f->features['platform_cashback'] = true;
 		$this->assertSame( array( 'platform_cashback' ), $this->f->ledger->restoredSources() );
 		$this->f->features['cashback_purchase_only'] = true;

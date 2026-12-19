@@ -109,14 +109,14 @@ final class GiftReserve {
 	 * the feature was off when it was issued). Billing comes from the redeemer.
 	 */
 	public static function claim( int $codeId, int $uid ): ?\WC_Order {
-		$id    = (int) get_option( self::OPTION . $codeId, 0 );
-		$order = $id > 0 ? wc_get_order( $id ) : null;
-		if ( ! $order instanceof \WC_Order || ! $order->has_status( 'pending' ) || (int) $order->get_meta( Redeem::META_GIFT ) !== $codeId || ! $order->get_meta( self::META_FROM ) ) {
+		$order = self::reserved( $codeId );
+		if ( null === $order ) {
 			return null;
 		}
 		$owner = (int) $order->get_user_id();
 		if ( 0 !== $owner && $uid !== $owner ) {
-			return null; // Already claimed by another account (a later redemption is refused by the code itself).
+			// Being claimed by another account right now: refuse rather than make a second order for the same code.
+			throw new \RuntimeException( 'The gift order of this code is being redeemed by another account.' );
 		}
 		$order->set_customer_id( $uid );
 		$order->set_billing_first_name( (string) get_user_meta( $uid, 'billing_first_name', true ) );
@@ -130,12 +130,28 @@ final class GiftReserve {
 		return $order;
 	}
 
+	/**
+	 * The prepared order of a code still waiting to be redeemed, whatever status the shop gave it while preparing it
+	 * (pending, on hold, processing...); null when there is none or it was cancelled / refunded.
+	 */
+	public static function reserved( int $codeId ): ?\WC_Order {
+		$id    = (int) get_option( self::OPTION . $codeId, 0 );
+		$order = $id > 0 ? wc_get_order( $id ) : null;
+		if ( ! $order instanceof \WC_Order || $order->has_status( array( 'cancelled', 'refunded', 'failed', 'trash' ) ) || (int) $order->get_meta( Redeem::META_GIFT ) !== $codeId || ! $order->get_meta( self::META_FROM ) || $order->get_meta( Redeem::META_GIFT_DONE ) ) {
+			return null;
+		}
+		return $order;
+	}
+
 	/** A claim that could not be finished: back to no account, still waiting. */
 	public static function unclaim( \WC_Order $order ): void {
 		if ( ! $order->get_meta( self::META_FROM ) ) {
 			return;
 		}
+		$buyer = wc_get_order( (int) $order->get_meta( self::META_FROM ) ); // The prepared order carried the buyer's names.
 		$order->set_customer_id( 0 );
+		$order->set_billing_first_name( $buyer ? $buyer->get_billing_first_name() : '' );
+		$order->set_billing_last_name( $buyer ? $buyer->get_billing_last_name() : '' );
 		$order->set_billing_email( '' );
 		$order->set_billing_phone( '' );
 		$order->save();
@@ -173,7 +189,7 @@ final class GiftReserve {
 		$map = $buyerOrder->get_meta( self::ORDER_MAP );
 		foreach ( is_array( $map ) ? $map : array() as $codeId => $orderId ) {
 			$o = wc_get_order( (int) $orderId );
-			if ( $o && $o->has_status( 'pending' ) && 0 === (int) $o->get_user_id() ) {
+			if ( $o && 0 === (int) $o->get_user_id() && null !== self::reserved( (int) $codeId ) ) {
 				$o->update_status( 'cancelled', __( 'The gift purchase was refunded or cancelled; the code was disabled.', 'dr-wallet' ) );
 				delete_option( self::OPTION . (int) $codeId );
 			}

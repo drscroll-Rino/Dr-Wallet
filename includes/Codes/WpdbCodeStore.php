@@ -91,7 +91,10 @@ class WpdbCodeStore implements CodeStore {
 		$db  = $this->db();
 		$row = $db->get_row(
 			$db->prepare(
-				"SELECT SUM(CASE WHEN kind IN ('redeemed_wallet','applied_discount','gift_card_completed') THEN 1 ELSE 0 END) AS used, SUM(CASE WHEN kind = 'released' THEN 1 ELSE 0 END) AS back FROM " . Tables::code_usages() . ' WHERE code_id = %d AND created_at >= %s',
+				// A release counts back only when the use it gives back was made in this period too. A locking read: two
+				// redemptions at once wait for each other on the code row and then see each other's use.
+				"SELECT SUM(CASE WHEN u.kind IN ('redeemed_wallet','applied_discount','gift_card_completed') THEN 1 ELSE 0 END) AS used, SUM(CASE WHEN u.kind = 'released' AND EXISTS (SELECT 1 FROM " . Tables::code_usages() . " a WHERE a.code_id = u.code_id AND a.order_id = u.order_id AND a.kind = 'applied_discount' AND a.created_at >= %s) THEN 1 ELSE 0 END) AS back FROM " . Tables::code_usages() . ' u WHERE u.code_id = %d AND u.created_at >= %s LOCK IN SHARE MODE',
+				$sinceUtc,
 				$codeId,
 				$sinceUtc
 			),
