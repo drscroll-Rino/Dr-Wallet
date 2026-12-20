@@ -4016,3 +4016,9 @@ msgstr "عملاء قدامى"
 
 msgid "up to %s"
 msgstr "حتى %s"
+
+msgid "Arabic / English switch"
+msgstr "التبديل بين العربي والإنجليزي"
+
+msgid "Links at the top of the Dr Wallet screens to show them in Arabic or English. Each admin chooses for themselves; the rest of WordPress and the shop keep the site language. Off: the site language, as before."
+msgstr "روابط أعلى صفحات Dr Wallet لعرضها بالعربي أو بالإنجليزي. كل مدير يختار لنفسه، وباقي ووردبريس والمتجر يبقون بلغة الموقع. عند الإيقاف: لغة الموقع، كما كان."

@@ -2,6 +2,7 @@
 
 ## Unreleased - Feature switches
 
+- **Arabic / English switch** (feature `admin_lang_switch`, on by default: owner's choice; `AdminLanguage`): links at the top of the Dr Wallet screens; each admin's choice is kept in their user meta and changes only the plugin's own text in the dashboard (with the right text direction). The shop, the customer pages and the rest of WordPress keep the site language.
 - **Cashback tab next to Codes** (feature `cashback_rules`): a cashback rule takes every filter of a code - products, categories or product groups (include or exclude), minimum / maximum amount and items (on the chosen products or the whole order), the customer's order (new customer = first order, returning, Nth, listed numbers), chosen customers, orders per customer, and orders per day / week / month - alone or together (all must pass). Kinds: percent, fixed per unit, fixed per order (shared by the matching lines). Older rules (products / categories) still work and open in the new form as one product group. Codes also get the "returning customer" order rule. Connector contract 1.8.
 - Review fixes (Fable review of c89c820..HEAD):
   - Money: the wallet gateway refuses an order that already has a wallet part (the part was never debited); no cashback while an order's wallet part is not debited; a failed re-payment allocates again next time; platform cashback stays purchase-only after its switch is turned off; the legacy currency cannot leave the wallet list before the old balances moved.

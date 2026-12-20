@@ -27,7 +27,8 @@ final class Features {
 			'transfers'      => false,
 			'withdrawals'    => false,
 			'wallet_page'    => true,  // My Account > My wallet: balances, expiry, transactions, withdrawal requests (form also needs the withdrawal gate). On by default (owner's choice).
-			'account_design' => true,  // Designed My wallet and Redeem a code pages (off: the plain tables and form). On by default (owner's choice).
+			'account_design' => true,
+			'admin_lang_switch' => true, // Arabic / English links on the Dr Wallet screens (owner's choice: on by default).  // Designed My wallet and Redeem a code pages (off: the plain tables and form). On by default (owner's choice).
 			'expiry'         => true,
 			'expiry_notice'  => true,
 			'discount_rules' => true,

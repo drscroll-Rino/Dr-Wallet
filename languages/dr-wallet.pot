@@ -4041,3 +4041,9 @@ msgstr ""
 
 msgid "up to %s"
 msgstr ""
+
+msgid "Arabic / English switch"
+msgstr ""
+
+msgid "Links at the top of the Dr Wallet screens to show them in Arabic or English. Each admin chooses for themselves; the rest of WordPress and the shop keep the site language. Off: the site language, as before."
+msgstr ""

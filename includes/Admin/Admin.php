@@ -50,6 +50,7 @@ class Admin {
 		$this->codes()->register();
 		$this->rules()->register();
 		( new CashbackRulesAdmin() )->register();
+		\DrWallet\AdminLanguage::register();
 		( new BonusOffersAdmin() )->register();
 		ProductPicker::register();
 		$this->apiKeys()->register();
@@ -295,7 +296,8 @@ class Admin {
 		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'overview'; // phpcs:ignore WordPress.Security.NonceVerification
 		$tab  = isset( $tabs[ $tab ] ) ? $tab : 'overview';
 
-		echo '<div class="wrap drw"><h1>' . esc_html__( 'Dr Wallet', 'dr-wallet' ) . '</h1>';
+		$dir = \DrWallet\AdminLanguage::dir();
+		echo '<div class="wrap drw"' . ( '' !== $dir ? ' dir="' . esc_attr( $dir ) . '"' : '' ) . '><h1>' . esc_html__( 'Dr Wallet', 'dr-wallet' ) . \DrWallet\AdminLanguage::links() . '</h1>'; // phpcs:ignore WordPress.Security.EscapeOutput -- links() escapes.
 		foreach ( $this->take( 'flash' ) as $f ) {
 			printf( '<div class="notice notice-%s is-dismissible"><p>%s</p></div>', esc_attr( 'success' === $f[0] ? 'success' : 'error' ), esc_html( $f[1] ) );
 		}
@@ -1054,6 +1056,7 @@ class Admin {
 				$f( 'withdrawals', __( 'Withdrawals', 'dr-wallet' ), __( 'Let customers request a withdrawal (only the customers chosen in the withdrawal gate below).', 'dr-wallet' ) ),
 				$f( 'expiry', __( 'Balance expiry', 'dr-wallet' ), __( 'Expire balances that have an expiry date.', 'dr-wallet' ) ),
 				$f( 'expiry_notice', __( 'Expiry notice emails', 'dr-wallet' ), __( 'Email customers before a balance expires.', 'dr-wallet' ) ),
+				$f( 'admin_lang_switch', __( 'Arabic / English switch', 'dr-wallet' ), __( 'Links at the top of the Dr Wallet screens to show them in Arabic or English. Each admin chooses for themselves; the rest of WordPress and the shop keep the site language. Off: the site language, as before.', 'dr-wallet' ) ),
 				$f( 'wallets_filters', __( 'Wallets screen: filters and sorting', 'dr-wallet' ), __( 'The Wallets tab gets filters (status, role, balance, deposits and spent ranges, cashback, expiring balance, pending withdrawal, registration and last activity dates), sorting on every column, a page size choice, and Registered / Last activity columns.', 'dr-wallet' ) ),
 				$f( 'bonus_games', __( 'Bonus games (buy a game, get a free game)', 'dr-wallet' ), __( 'A Bonus games tab: choose the games that earn a free game (search, several at once) and how it is given: a fixed game, the customer chooses from a list on the game\'s page, a random game from a list, or a random game close to the bought game\'s price (never above it). The free game is a line at price 0 in the same order; random games are picked after payment. Off: no free games, as before.', 'dr-wallet' ) ),
 				$f( 'cashback_rules', __( 'Cashback tab (rules with filters)', 'dr-wallet' ), __( 'A Cashback tab next to Codes: cashback rules with the same filters as codes (products, categories, product groups, order amount and items, first / returning / Nth order, chosen customers, orders per customer and per day / week / month), one or several together. Percent, fixed per order or per unit, a cap, days to use it and a last day. Each product gets the rule that pays the most for it; the general cashback above pays on the rest. Off: only the general cashback, as before.', 'dr-wallet' ) ),

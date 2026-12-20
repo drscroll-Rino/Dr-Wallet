@@ -78,6 +78,9 @@ final class Plugin {
 	}
 
 	public static function load_textdomain(): void {
+		if ( AdminLanguage::load() ) {
+			return; // The admin chose Arabic or English for the Dr Wallet screens.
+		}
 		load_plugin_textdomain( 'dr-wallet', false, dirname( plugin_basename( DR_WALLET_FILE ) ) . '/languages' );
 	}
 
