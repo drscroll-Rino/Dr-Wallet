@@ -203,8 +203,8 @@ try {
 	$check( 'customer B redeems it: +5', ! empty( $rd['ok'] ) && 'wallet_credit' === $rd['kind'] && '5.00' === $rd['amount'], $rd );
 	$check( 'event code.used', in_array( 'code.used', array_column( $events, 0 ), true ), array_column( $events, 0 ) );
 	$rd2 = drwallet_redeem_code( array( 'user' => $B, 'code' => $plain, 'actor' => $actor ) );
-	$usedErr = Features::enabled( 'code_used_notice' ) ? 'already_redeemed' : 'invalid_code'; // The "already redeemed" message switch.
-	$check( 'used code again = ' . $usedErr, $usedErr === ( $rd2['error'] ?? '' ), $rd2 );
+	// The connector always names a used code (the website's message follows the code_used_notice switch).
+	$check( 'used code again = already_redeemed', 'already_redeemed' === ( $rd2['error'] ?? '' ), $rd2 );
 	$cd = drwallet_code( $c['ids'][0] ?? 0 );
 	$check( 'code detail: 1 use', ! empty( $cd['ok'] ) && 1 === $cd['summary']['uses'], $cd );
 	$cs = drwallet_code_status( array( 'id' => $c['ids'][0] ?? 0, 'enable' => false, 'actor' => $actor ) );
@@ -246,12 +246,14 @@ try {
 	$setFeat( array( 'withdrawals' => true ) );
 	update_option( 'dr_wallet_withdraw_mode', 'all' );
 	update_option( 'dr_wallet_withdraw_min', '0' );
-	$wr = drwallet_withdrawal_request( array( 'user' => $A, 'amount' => '2', 'currency' => $cur, 'note' => 'self-test', 'ref' => 'conntest-' . $stamp . '-wd', 'actor' => $actor ) );
+	$before = drwallet_wallet( $A )['balances'][ $cur ]['balance'] ?? '';
+	$wr     = drwallet_withdrawal_request( array( 'user' => $A, 'amount' => '2', 'currency' => $cur, 'note' => 'self-test', 'ref' => 'conntest-' . $stamp . '-wd', 'actor' => $actor ) );
 	$check( 'withdrawal request for A', ! empty( $wr['ok'] ) && 'pending' === $wr['status'], $wr );
 	$wl = drwallet_withdrawals( array( 'status' => 'pending' ) );
 	$check( 'pending list holds it', ! empty( $wl['ok'] ) && in_array( $wr['id'] ?? 0, array_column( $wl['items'], 'id' ), true ), $wl );
 	$wd = drwallet_withdrawal_decide( array( 'id' => $wr['id'] ?? 0, 'decision' => 'reject', 'note' => 'self-test', 'actor' => $actor ) );
-	$check( 'reject: money back', ! empty( $wd['ok'] ) && 'rejected' === $wd['status'] && '8.00' === drwallet_wallet( $A )['balances'][ $cur ]['balance'], $wd );
+	$after = drwallet_wallet( $A )['balances'][ $cur ]['balance'] ?? '';
+	$check( 'reject: money back', ! empty( $wd['ok'] ) && 'rejected' === $wd['status'] && $before === $after, array( $wd, 'before' => $before, 'after' => $after ) );
 
 	$section( 'Settings' );
 	$s = drwallet_settings();
