@@ -203,7 +203,8 @@ try {
 	$check( 'customer B redeems it: +5', ! empty( $rd['ok'] ) && 'wallet_credit' === $rd['kind'] && '5.00' === $rd['amount'], $rd );
 	$check( 'event code.used', in_array( 'code.used', array_column( $events, 0 ), true ), array_column( $events, 0 ) );
 	$rd2 = drwallet_redeem_code( array( 'user' => $B, 'code' => $plain, 'actor' => $actor ) );
-	$check( 'used code again = already_redeemed', 'already_redeemed' === ( $rd2['error'] ?? '' ), $rd2 );
+	$usedErr = Features::enabled( 'code_used_notice' ) ? 'already_redeemed' : 'invalid_code'; // The "already redeemed" message switch.
+	$check( 'used code again = ' . $usedErr, $usedErr === ( $rd2['error'] ?? '' ), $rd2 );
 	$cd = drwallet_code( $c['ids'][0] ?? 0 );
 	$check( 'code detail: 1 use', ! empty( $cd['ok'] ) && 1 === $cd['summary']['uses'], $cd );
 	$cs = drwallet_code_status( array( 'id' => $c['ids'][0] ?? 0, 'enable' => false, 'actor' => $actor ) );
