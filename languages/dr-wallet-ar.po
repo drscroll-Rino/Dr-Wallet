@@ -10,10 +10,10 @@ msgstr ""
 "Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
 
 msgid "Dr Wallet"
-msgstr "دكتور واليت (Dr Wallet)"
+msgstr "Dr Wallet"
 
 msgid "Let customers pay the whole order from their wallet balance."
-msgstr "اسمح للعملاء بدفع قيمة الطلب كاملة من رصيد محفظتهم."
+msgstr "اسمح للعملاء بدفع الطلب كله من رصيد المحفظة."
 
 msgid "Enable/Disable"
 msgstr "تفعيل/تعطيل"
@@ -42,13 +42,13 @@ msgid "Wallet balance deducted for this order."
 msgstr "تم خصم رصيد المحفظة لهذا الطلب."
 
 msgid "Wallet balance returned to the customer."
-msgstr "تمت إعادة رصيد المحفظة إلى العميل."
+msgstr "تم إرجاع رصيد المحفظة للعميل."
 
 msgid "Wallet deduction FAILED - check the customer wallet before shipping."
-msgstr "فشل خصم رصيد المحفظة - راجع محفظة العميل قبل الشحن."
+msgstr "فشل الخصم من المحفظة - راجع محفظة العميل قبل الشحن."
 
 msgid "Wallet refund could NOT be issued automatically (refunds disabled or error). Credit it manually."
-msgstr "تعذّر رد المبلغ إلى المحفظة تلقائيًا (الاسترداد معطّل أو حدث خطأ). أضف الرصيد يدويًا."
+msgstr "لم يتم استرجاع المبلغ للمحفظة تلقائيًا (الاسترجاع معطّل أو حدث خطأ). أضفه يدويًا."
 
 msgid "You must be logged in to pay with your wallet."
 msgstr "يجب تسجيل الدخول للدفع من المحفظة."
@@ -57,15 +57,15 @@ msgid "Wallet payment is not available for this currency."
 msgstr "الدفع من المحفظة غير متاح لهذه العملة."
 
 msgid "Your eligible wallet balance is not enough for this order."
-msgstr "رصيد محفظتك المؤهل لا يكفي لهذا الطلب."
+msgstr "رصيد محفظتك الصالح لهذا الطلب لا يكفي."
 
 msgid "The wallet payment could not be completed. Please try again."
-msgstr "تعذّر إتمام الدفع من المحفظة. حاول مرة أخرى."
+msgstr "لم يتم الدفع من المحفظة. حاول مرة أخرى."
 
 #. translators: %s: amount with currency code.
 #, php-format
 msgid "Your wallet balance of %s expires soon"
-msgstr "رصيدك في المحفظة بقيمة %s سينتهي قريبًا"
+msgstr "رصيد %s في محفظتك سينتهي قريبًا"
 
 #. translators: 1: customer name, 2: amount, 3: expiry date, 4: site name.
 #, php-format
@@ -74,22 +74,18 @@ msgid ""
 "\n"
 "%2$s of your wallet balance will expire on %3$s.\n"
 "Use it before then on your next order at %4$s."
-msgstr ""
-"مرحبًا %1$s،\n"
-"\n"
-"سينتهي رصيد بقيمة %2$s من محفظتك بتاريخ %3$s.\n"
-"استخدمه قبل ذلك في طلبك القادم من %4$s."
+msgstr "مرحبًا %1$s،\n\nسينتهي %2$s من رصيد محفظتك يوم %3$s.\nاستخدمه قبل ذلك في طلبك القادم من %4$s."
 
 msgid "Dr Wallet is disabled because the legacy wallet plugin is still active. Deactivate it (its tables are kept and read by Dr Wallet) to avoid double-processing wallet balances."
-msgstr "تم تعطيل Dr Wallet لأن إضافة المحفظة القديمة ما زالت مفعّلة. عطّلها (جداوله محفوظة ويقرؤها Dr Wallet) لتجنب معالجة أرصدة المحفظة مرتين."
+msgstr "تم تعطيل Dr Wallet لأن إضافة المحفظة القديمة ما زالت مفعّلة. عطّلها (جداولها تبقى محفوظة ويقرؤها Dr Wallet) حتى لا تتم معالجة أرصدة المحفظة مرتين."
 
 msgid "Dr Wallet requires WooCommerce to be installed and active."
-msgstr "يتطلب Dr Wallet تثبيت ووكومرس وتفعيله."
+msgstr "يحتاج Dr Wallet إلى تثبيت WooCommerce وتفعيله."
 
 # Phase 2
 
 msgid "You are not allowed to do this."
-msgstr "غير مسموح لك بتنفيذ هذا الإجراء."
+msgstr "غير مسموح لك بهذا."
 
 msgid "Invalid top-up mode."
 msgstr "وضع الشحن غير صالح."
@@ -98,34 +94,34 @@ msgid "Invalid rate source."
 msgstr "مصدر السعر غير صالح."
 
 msgid "A rate greater than 0 is required when the source is manual."
-msgstr "لازم تدخل سعرًا أكبر من 0 لما يكون المصدر يدوي."
+msgstr "يجب إدخال سعر أكبر من 0 عندما يكون المصدر يدويًا."
 
 msgid "The rate must be a positive decimal."
-msgstr "السعر لازم يكون رقمًا عشريًا موجبًا."
+msgstr "يجب أن يكون السعر رقمًا عشريًا موجبًا."
 
 msgid "Hours must be a whole number of at least 1."
-msgstr "عدد الساعات لازم يكون رقمًا صحيحًا 1 أو أكثر."
+msgstr "يجب أن تكون الساعات رقمًا صحيحًا، 1 أو أكثر."
 
 msgid "Cashback type must be percent or fixed."
-msgstr "نوع الكاش باك لازم يكون نسبة أو مبلغ ثابت."
+msgstr "يجب أن يكون نوع الكاش باك نسبة أو مبلغًا ثابتًا."
 
 msgid "Cashback must be between 0 and 100."
-msgstr "الكاش باك لازم يكون بين 0 و100."
+msgstr "يجب أن يكون الكاش باك بين 0 و100."
 
 msgid "Cashback must be 0 or more."
-msgstr "الكاش باك لازم يكون 0 أو أكثر."
+msgstr "يجب أن يكون الكاش باك 0 أو أكثر."
 
 msgid "The cap must be 0 or more (0 = no cap)."
-msgstr "الحد الأقصى لازم يكون 0 أو أكثر (0 = بدون حد)."
+msgstr "يجب أن يكون الحد الأقصى 0 أو أكثر (0 = بدون حد)."
 
 msgid "Days must be a whole number, 0 or more (0 = open)."
-msgstr "الأيام لازم تكون رقمًا صحيحًا 0 أو أكثر (0 = مفتوح)."
+msgstr "يجب أن تكون الأيام رقمًا صحيحًا، 0 أو أكثر (0 = مفتوح)."
 
 msgid "The minimum must be 0 or more."
-msgstr "الحد الأدنى لازم يكون 0 أو أكثر."
+msgstr "يجب أن يكون الحد الأدنى 0 أو أكثر."
 
 msgid "The top-up maximum must be greater than 0."
-msgstr "الحد الأقصى للشحن لازم يكون أكبر من 0."
+msgstr "يجب أن يكون الحد الأقصى للشحن أكبر من 0."
 
 msgid "Choose an existing customer."
 msgstr "اختر عميلًا موجودًا."
@@ -140,7 +136,7 @@ msgid "A reason is required."
 msgstr "السبب مطلوب."
 
 msgid "Invalid form token; reload the page."
-msgstr "رمز النموذج غير صالح؛ حدّث الصفحة."
+msgstr "رمز النموذج غير صالح، حدّث الصفحة."
 
 msgid "Choose open or a date."
 msgstr "اختر مفتوح أو تاريخ."
@@ -149,7 +145,7 @@ msgid "Enter a valid expiry date and time."
 msgstr "أدخل تاريخ ووقت انتهاء صحيحين."
 
 msgid "The expiry must be in the future."
-msgstr "تاريخ الانتهاء لازم يكون في المستقبل."
+msgstr "يجب أن يكون تاريخ الانتهاء في المستقبل."
 
 msgid "Unknown users: %s"
 msgstr "مستخدمون غير موجودين: %s"
@@ -164,7 +160,7 @@ msgid "Withdrawals"
 msgstr "السحب"
 
 msgid "Audit log"
-msgstr "سجل المراجعة"
+msgstr "سجل العمليات"
 
 msgid "Settings"
 msgstr "الإعدادات"
@@ -182,10 +178,10 @@ msgid "Pending withdrawals"
 msgstr "طلبات سحب معلّقة"
 
 msgid "Latest activity"
-msgstr "آخر النشاطات"
+msgstr "آخر النشاط"
 
 msgid "Nothing here yet."
-msgstr "لا يوجد شيء بعد."
+msgstr "لا يوجد شيء هنا بعد."
 
 msgid "Date"
 msgstr "التاريخ"
@@ -218,7 +214,7 @@ msgid "Pending"
 msgstr "معلّق"
 
 msgid "Approved"
-msgstr "موافَق عليه"
+msgstr "تمت الموافقة"
 
 msgid "Rejected"
 msgstr "مرفوض"
@@ -242,7 +238,7 @@ msgid "Decision"
 msgstr "القرار"
 
 msgid "Admin note"
-msgstr "ملاحظة الإدارة"
+msgstr "ملاحظة المدير"
 
 msgid "Approve"
 msgstr "موافقة"
@@ -326,7 +322,7 @@ msgid "Scope (optional)"
 msgstr "النطاق (اختياري)"
 
 msgid "Notify the customer by email"
-msgstr "ابعت إشعار للعميل بالبريد"
+msgstr "إرسال إشعار للعميل بالبريد"
 
 msgid "Apply"
 msgstr "تنفيذ"
@@ -338,7 +334,7 @@ msgid "Cashback"
 msgstr "كاش باك"
 
 msgid "Refund to wallet"
-msgstr "الاسترداد للمحفظة"
+msgstr "الاسترجاع للمحفظة"
 
 msgid "Transfers between customers"
 msgstr "التحويل بين العملاء"
@@ -347,13 +343,13 @@ msgid "Balance expiry"
 msgstr "انتهاء الرصيد"
 
 msgid "Expiry notice emails"
-msgstr "رسائل تنبيه الانتهاء"
+msgstr "رسائل تنبيه انتهاء الرصيد"
 
 msgid "Features"
-msgstr "الميزات"
+msgstr "المفاتيح"
 
 msgid "Top-up gate"
-msgstr "بوابة الشحن"
+msgstr "صلاحية شحن المحفظة"
 
 msgid "Closed (nobody)"
 msgstr "مغلق (لا أحد)"
@@ -368,16 +364,16 @@ msgid "Mode"
 msgstr "الوضع"
 
 msgid "The top-up page is also hidden unless the \"Customer top-up\" feature above is on."
-msgstr "صفحة الشحن تظل مخفية ما لم تكن ميزة \"شحن الرصيد بواسطة العميل\" أعلاه مفعّلة."
+msgstr "تبقى صفحة الشحن مخفية إلا إذا كان مفتاح \"شحن الرصيد بواسطة العميل\" بالأعلى مفعّلًا."
 
 msgid "Selected customers"
 msgstr "العملاء المحددون"
 
 msgid "User ids, logins or emails, separated by commas. Only existing users are accepted."
-msgstr "أرقام أو أسماء مستخدمين أو بريد، مفصولة بفواصل. يُقبل المستخدمون الموجودون فقط."
+msgstr "أرقام المستخدمين أو أسماء الدخول أو البريد، مفصولة بفواصل. يُقبل المستخدمون الموجودون فقط."
 
 msgid "Maximum per top-up"
-msgstr "الحد الأقصى للشحنة"
+msgstr "الحد الأقصى لكل شحنة"
 
 msgid "Top-up expiry (days, 0 = open)"
 msgstr "انتهاء رصيد الشحن (أيام، 0 = مفتوح)"
@@ -386,7 +382,7 @@ msgid "Exchange rate and expiry"
 msgstr "سعر الصرف والانتهاء"
 
 msgid "Rate in force (USD→EGP):"
-msgstr "السعر الساري (دولار→جنيه):"
+msgstr "السعر الحالي (دولار→جنيه):"
 
 msgid "none available - cross-currency payments are refused"
 msgstr "لا يوجد سعر متاح - الدفع بعملة مختلفة مرفوض"
@@ -404,7 +400,7 @@ msgid "not available"
 msgstr "غير متاح"
 
 msgid "FOX currency switcher (manual value is the fallback)"
-msgstr "بلجن العملات FOX (القيمة اليدوية احتياطية)"
+msgstr "إضافة العملات FOX (القيمة اليدوية هي البديل)"
 
 msgid "Manual"
 msgstr "يدوي"
@@ -419,16 +415,16 @@ msgid "Legacy balance currency"
 msgstr "عملة الرصيد القديم"
 
 msgid "Currency mirrored into the legacy wallet balance field."
-msgstr "العملة التي تُنسخ إلى حقل رصيد المحفظة القديمة."
+msgstr "العملة التي تُنسخ إلى حقل رصيد المحفظة القديم."
 
 msgid "Expiry notice window (hours)"
-msgstr "نافذة تنبيه الانتهاء (ساعات)"
+msgstr "مدة تنبيه الانتهاء (ساعات)"
 
 msgid "Used by the expiry notice emails and the overview."
-msgstr "تُستخدم في رسائل التنبيه ونظرة عامة."
+msgstr "تُستخدم في رسائل تنبيه الانتهاء وفي صفحة نظرة عامة."
 
 msgid "Cashback, refunds and withdrawals"
-msgstr "الكاش باك والاسترداد والسحب"
+msgstr "الكاش باك والاسترجاع والسحب"
 
 msgid "Percent"
 msgstr "نسبة"
@@ -446,13 +442,13 @@ msgid "Percent: 0-100."
 msgstr "النسبة: من 0 إلى 100."
 
 msgid "Cashback cap (0 = none)"
-msgstr "سقف الكاش باك (0 = بدون)"
+msgstr "الحد الأقصى للكاش باك (0 = بدون)"
 
 msgid "Cashback expiry (days, 0 = open)"
 msgstr "انتهاء الكاش باك (أيام، 0 = مفتوح)"
 
 msgid "Refund expiry (days, 0 = open)"
-msgstr "انتهاء رصيد الاسترداد (أيام، 0 = مفتوح)"
+msgstr "انتهاء رصيد الاسترجاع (أيام، 0 = مفتوح)"
 
 msgid "Minimum withdrawal"
 msgstr "الحد الأدنى للسحب"
@@ -461,7 +457,7 @@ msgid "Save settings"
 msgstr "حفظ الإعدادات"
 
 msgid "Migration from the legacy wallet"
-msgstr "الترحيل من المحفظة القديمة"
+msgstr "النقل من المحفظة القديمة"
 
 msgid "Dry run"
 msgstr "معاينة"
@@ -470,40 +466,40 @@ msgid "Reconcile (show drift)"
 msgstr "مطابقة (عرض الفروقات)"
 
 msgid "Dry run result (nothing written)"
-msgstr "نتيجة المعاينة (لم يُكتب شيء)"
+msgstr "نتيجة المعاينة (لم يتم حفظ شيء)"
 
 msgid "Migration applied"
-msgstr "تم تنفيذ الترحيل"
+msgstr "تم النقل"
 
 msgid "Users scanned"
 msgstr "المستخدمون الذين تم فحصهم"
 
 msgid "To migrate"
-msgstr "سيتم ترحيلهم"
+msgstr "سيتم نقلهم"
 
 msgid "Migrated now"
-msgstr "تم ترحيلهم الآن"
+msgstr "تم نقلهم الآن"
 
 msgid "Already migrated"
-msgstr "تم ترحيلهم سابقًا"
+msgstr "تم نقلهم من قبل"
 
 msgid "Skipped (zero/invalid balance)"
-msgstr "تم تخطيهم (رصيد صفر/غير صالح)"
+msgstr "تم تخطيهم (رصيد صفر أو غير صالح)"
 
 msgid "Skipped (already has batches, review)"
-msgstr "تم تخطيهم (لديهم دفعات بالفعل، راجِعهم)"
+msgstr "تم تخطيهم (لديهم دفعات بالفعل، راجعهم)"
 
 msgid "Amount to migrate"
-msgstr "المبلغ المراد ترحيله"
+msgstr "المبلغ المطلوب نقله"
 
 msgid "Reconcile: %1$d users with batches checked (%2$s)"
 msgstr "المطابقة: تم فحص %1$d مستخدمًا لديهم دفعات (%2$s)"
 
 msgid "No drift: the legacy balance field matches the batches."
-msgstr "لا فروقات: حقل الرصيد القديم يطابق الدفعات."
+msgstr "لا توجد فروقات: حقل الرصيد القديم يطابق الدفعات."
 
 msgid "Drift detected (nothing was adjusted):"
-msgstr "تم اكتشاف فروقات (لم يتم تعديل أي شيء):"
+msgstr "توجد فروقات (لم يتم تعديل أي شيء):"
 
 msgid "Legacy field"
 msgstr "الحقل القديم"
@@ -515,25 +511,25 @@ msgid "Please fix the highlighted fields."
 msgstr "من فضلك صحّح الحقول المظللة."
 
 msgid "Insufficient balance (matching the chosen scope). Nothing was changed."
-msgstr "الرصيد غير كافٍ (ضمن النطاق المختار). لم يتغير شيء."
+msgstr "الرصيد لا يكفي (ضمن النطاق المختار). لم يتغير شيء."
 
 msgid "The operation was refused."
 msgstr "تم رفض العملية."
 
 msgid "Something went wrong; nothing was changed. See the error log."
-msgstr "حدث خطأ؛ لم يتغير شيء. راجع سجل الأخطاء."
+msgstr "حدث خطأ ولم يتغير شيء. راجع سجل الأخطاء."
 
 msgid "Balance updated."
 msgstr "تم تحديث الرصيد."
 
 msgid "The customer has no valid email; no notification sent."
-msgstr "العميل ليس لديه بريد صالح؛ لم يُرسل إشعار."
+msgstr "العميل ليس لديه بريد صالح، لذلك لم يتم إرسال إشعار."
 
 msgid "The balance was updated but the email could not be sent."
-msgstr "تم تحديث الرصيد لكن تعذّر إرسال البريد."
+msgstr "تم تحديث الرصيد لكن لم يتم إرسال البريد."
 
 msgid "Settings were NOT saved. Please fix the highlighted fields."
-msgstr "لم يتم حفظ الإعدادات. صحّح الحقول المظللة."
+msgstr "لم يتم حفظ الإعدادات. من فضلك صحّح الحقول المظللة."
 
 msgid "Settings saved."
 msgstr "تم حفظ الإعدادات."
@@ -551,16 +547,16 @@ msgid "Withdrawals are disabled."
 msgstr "السحب معطّل."
 
 msgid "Could not process the withdrawal (already decided or unknown)."
-msgstr "تعذّرت معالجة طلب السحب (تم البت فيه أو غير موجود)."
+msgstr "لم تتم معالجة طلب السحب (تم الرد عليه من قبل أو غير موجود)."
 
 msgid "Migration finished."
-msgstr "انتهى الترحيل."
+msgstr "انتهى النقل."
 
 msgid "Dry run finished. Nothing was written."
-msgstr "انتهت المعاينة. لم يُكتب شيء."
+msgstr "انتهت المعاينة. لم يتم حفظ شيء."
 
 msgid "The migration failed. See the error log."
-msgstr "فشل الترحيل. راجع سجل الأخطاء."
+msgstr "فشل النقل. راجع سجل الأخطاء."
 
 msgid "Reconcile failed. See the error log."
 msgstr "فشلت المطابقة. راجع سجل الأخطاء."
@@ -578,7 +574,7 @@ msgid "Hello %1$s,\n\n%2$s was deducted from your wallet at %3$s."
 msgstr "مرحبًا %1$s،\n\nتم خصم %2$s من محفظتك في %3$s."
 
 msgid "This balance expires on %s."
-msgstr "هذا الرصيد ينتهي في %s."
+msgstr "ينتهي هذا الرصيد في %s."
 
 msgid "Reason: %s"
 msgstr "السبب: %s"
@@ -593,7 +589,7 @@ msgid "Wallet top-up is not available for your account."
 msgstr "شحن المحفظة غير متاح لحسابك."
 
 msgid "Continue to payment"
-msgstr "المتابعة للدفع"
+msgstr "متابعة الدفع"
 
 msgid "Security check failed, please try again."
 msgstr "فشل التحقق الأمني، حاول مرة أخرى."
@@ -605,43 +601,43 @@ msgid "Enter a valid currency and an amount greater than zero."
 msgstr "اختر عملة صحيحة وأدخل مبلغًا أكبر من صفر."
 
 msgid "Could not start the top-up. Please try again."
-msgstr "تعذّر بدء الشحن. حاول مرة أخرى."
+msgstr "لم يتم بدء الشحن. حاول مرة أخرى."
 
 msgid "Wallet top-up NOT credited: order data does not match the requested top-up. Review manually."
-msgstr "لم يتم إضافة رصيد الشحن: بيانات الطلب لا تطابق الشحنة المطلوبة. راجع يدويًا."
+msgstr "لم تتم إضافة رصيد الشحن: بيانات الطلب لا تطابق الشحن المطلوب. راجعه يدويًا."
 
 msgid "Wallet credited for this top-up."
-msgstr "تمت إضافة الرصيد لهذه الشحنة."
+msgstr "تمت إضافة رصيد الشحن للمحفظة."
 
 msgid "Wallet top-up could NOT be credited automatically. Credit it manually."
-msgstr "تعذّرت إضافة رصيد الشحن تلقائيًا. أضفه يدويًا."
+msgstr "لم تتم إضافة رصيد الشحن تلقائيًا. أضفه يدويًا."
 
 msgid "Code"
 msgstr "الكود"
 
 msgid "Redeem"
-msgstr "استبدال"
+msgstr "شحن الكود"
 
 msgid "A discount code is saved for your next checkout."
-msgstr "تم حفظ كود خصم لعملية الدفع القادمة."
+msgstr "تم حفظ كود خصم لطلبك القادم."
 
 msgid "Please log in to redeem a code."
-msgstr "سجّل الدخول أولاً لاستبدال الكود."
+msgstr "سجّل الدخول أولًا لشحن الكود."
 
 msgid "Too many attempts. Try again in %d minutes."
-msgstr "محاولات كثيرة جداً. حاول مرة أخرى بعد %d دقيقة."
+msgstr "محاولات كثيرة. حاول مرة أخرى بعد %d دقيقة."
 
 msgid "Invalid code"
 msgstr "الكود غير صالح"
 
 msgid "Could not process the code. Please try again."
-msgstr "تعذّرت معالجة الكود. حاول مرة أخرى."
+msgstr "لم تتم معالجة الكود. حاول مرة أخرى."
 
 msgid "%s was added to your wallet."
 msgstr "تمت إضافة %s إلى محفظتك."
 
 msgid "The discount code was saved. It is applied at checkout when your cart qualifies."
-msgstr "تم حفظ كود الخصم. يُطبَّق عند الدفع إذا كانت سلتك مؤهلة."
+msgstr "تم حفظ كود الخصم. سيُطبَّق عند الدفع إذا كانت سلتك تستوفي الشروط."
 
 msgid "Discount code"
 msgstr "كود الخصم"
@@ -650,13 +646,13 @@ msgid "The discount code could not be applied, order cancelled."
 msgstr "تعذّر تطبيق كود الخصم، تم إلغاء الطلب."
 
 msgid "The discount code is no longer valid. Please review your cart and try again."
-msgstr "كود الخصم لم يعد صالحاً. راجع سلتك وحاول مرة أخرى."
+msgstr "كود الخصم لم يعد صالحًا. راجع سلتك وحاول مرة أخرى."
 
 msgid "Discount code use released."
 msgstr "تم إرجاع استخدام كود الخصم."
 
 msgid "The discount code use could NOT be released automatically."
-msgstr "تعذّر إرجاع استخدام كود الخصم تلقائياً."
+msgstr "لم يتم إرجاع استخدام كود الخصم تلقائيًا."
 
 msgid "Wallet credit"
 msgstr "رصيد محفظة"
@@ -674,10 +670,10 @@ msgid "Disabled"
 msgstr "معطّل"
 
 msgid "Used up"
-msgstr "مُستنفد"
+msgstr "تم استخدامه بالكامل"
 
 msgid "Wallet credit redeemed"
-msgstr "تم استبدال رصيد محفظة"
+msgstr "تم شحن رصيد للمحفظة"
 
 msgid "Discount applied to an order"
 msgstr "تم تطبيق الخصم على طلب"
@@ -695,31 +691,31 @@ msgid "Choose a code type."
 msgstr "اختر نوع الكود."
 
 msgid "Enter a value greater than 0 (up to 8 decimals)."
-msgstr "أدخل قيمة أكبر من 0 (حتى 8 خانات عشرية)."
+msgstr "أدخل قيمة أكبر من 0 (حتى 8 أرقام عشرية)."
 
 msgid "The value is too large."
-msgstr "القيمة كبيرة جداً."
+msgstr "القيمة كبيرة جدًا."
 
 msgid "Choose percent or fixed."
-msgstr "اختر نسبة مئوية أو مبلغاً ثابتاً."
+msgstr "اختر نسبة أو مبلغًا ثابتًا."
 
 msgid "A percentage cannot exceed 100."
-msgstr "لا يمكن أن تتجاوز النسبة 100."
+msgstr "النسبة لا يمكن أن تزيد عن 100."
 
 msgid "Max uses must be a whole number, 0 or more (0 = unlimited)."
-msgstr "الحد الأقصى للاستخدام يجب أن يكون عدداً صحيحاً 0 أو أكثر (0 = بلا حد)."
+msgstr "يجب أن يكون أقصى عدد للاستخدام رقمًا صحيحًا، 0 أو أكثر (0 = بلا حد)."
 
 msgid "Enter valid dates."
 msgstr "أدخل تواريخ صحيحة."
 
 msgid "The expiry must be after the start date."
-msgstr "يجب أن يكون الانتهاء بعد تاريخ البدء."
+msgstr "يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء."
 
 msgid "A gift card needs a product."
 msgstr "بطاقة الهدية تحتاج إلى منتج."
 
 msgid "Choose product groups and define them."
-msgstr "اختر مجموعات المنتجات وعرّفها."
+msgstr "اختر مجموعات المنتجات وحدّدها."
 
 msgid "Give each product group a name."
 msgstr "أعطِ كل مجموعة منتجات اسمًا."
@@ -728,40 +724,40 @@ msgid "Enter the order number (1 or more)."
 msgstr "أدخل رقم الطلب (1 أو أكثر)."
 
 msgid "Enter at least one order number."
-msgstr "أدخل رقم طلب واحداً على الأقل."
+msgstr "أدخل رقم طلب واحدًا على الأقل."
 
 msgid "The minimum amount cannot exceed the maximum."
-msgstr "الحد الأدنى للمبلغ لا يمكن أن يتجاوز الحد الأقصى."
+msgstr "الحد الأدنى للمبلغ لا يمكن أن يزيد عن الحد الأقصى."
 
 msgid "The minimum items cannot exceed the maximum."
-msgstr "الحد الأدنى للعناصر لا يمكن أن يتجاوز الحد الأقصى."
+msgstr "الحد الأدنى للعناصر لا يمكن أن يزيد عن الحد الأقصى."
 
 msgid "This form was already submitted. Codes are shown only once; check the list instead of resubmitting."
-msgstr "تم إرسال هذا النموذج من قبل. تُعرض الأكواد مرة واحدة فقط؛ راجع القائمة بدلاً من إعادة الإرسال."
+msgstr "تم إرسال هذا النموذج من قبل. الأكواد تظهر مرة واحدة فقط؛ راجع القائمة بدل إعادة الإرسال."
 
 msgid "The number of codes must be between 1 and %d."
 msgstr "عدد الأكواد يجب أن يكون بين 1 و %d."
 
 msgid "The codes could not be created. Nothing was saved."
-msgstr "تعذّر إنشاء الأكواد. لم يتم حفظ أي شيء."
+msgstr "لم يتم إنشاء الأكواد. لم يتم حفظ أي شيء."
 
 msgid "Code status is now: %s"
 msgstr "حالة الكود الآن: %s"
 
 msgid "Could not change the code status."
-msgstr "تعذّر تغيير حالة الكود."
+msgstr "لم يتم تغيير حالة الكود."
 
 msgid "Enter a future expiry (or leave it empty) and a whole number of max uses."
-msgstr "أدخل تاريخ انتهاء مستقبلياً (أو اتركه فارغاً) وعدداً صحيحاً للحد الأقصى للاستخدام."
+msgstr "أدخل تاريخ انتهاء في المستقبل (أو اتركه فارغًا) ورقمًا صحيحًا لأقصى عدد للاستخدام."
 
 msgid "Code updated."
 msgstr "تم تحديث الكود."
 
 msgid "Max uses cannot be below the number of uses already made."
-msgstr "لا يمكن أن يقل الحد الأقصى عن عدد مرات الاستخدام الفعلية."
+msgstr "أقصى عدد للاستخدام لا يمكن أن يقل عن عدد مرات الاستخدام الحالية."
 
 msgid "Copy the code now. It is shown only this once and cannot be recovered; only a hash is stored."
-msgstr "انسخ الكود الآن. يظهر هذه المرة فقط ولا يمكن استرجاعه؛ يتم تخزين بصمته فقط."
+msgstr "انسخ الكود الآن. يظهر هذه المرة فقط ولا يمكن استرجاعه؛ يتم حفظ بصمة مشفرة منه فقط."
 
 msgid "All codes"
 msgstr "كل الأكواد"
@@ -782,13 +778,13 @@ msgid "Value"
 msgstr "القيمة"
 
 msgid "Uses"
-msgstr "الاستخدام"
+msgstr "مرات الاستخدام"
 
 msgid "Locked to"
-msgstr "مقيّد بالعميل"
+msgstr "مقيّد بـ"
 
 msgid "Never"
-msgstr "أبداً"
+msgstr "أبدًا"
 
 msgid "Product #%d"
 msgstr "المنتج رقم %d"
@@ -803,7 +799,7 @@ msgid "Valid from"
 msgstr "صالح من"
 
 msgid "Immediately"
-msgstr "فوراً"
+msgstr "فورًا"
 
 msgid "Created"
 msgstr "تم الإنشاء"
@@ -818,10 +814,10 @@ msgid "Edit"
 msgstr "تعديل"
 
 msgid "Expires at (empty = never)"
-msgstr "ينتهي في (فارغ = أبداً)"
+msgstr "ينتهي في (فارغ = لا ينتهي)"
 
 msgid "Max uses (0 = unlimited, not below uses made)"
-msgstr "الحد الأقصى للاستخدام (0 = بلا حد، وليس أقل من المستخدم فعلياً)"
+msgstr "أقصى عدد للاستخدام (0 = بلا حد، ولا يقل عن المستخدم فعلًا)"
 
 msgid "Save"
 msgstr "حفظ"
@@ -845,13 +841,13 @@ msgid "Number of codes (1-500)"
 msgstr "عدد الأكواد (1-500)"
 
 msgid "More than one: the codes are downloaded once as a CSV file and are not kept anywhere."
-msgstr "أكثر من كود: تُنزَّل الأكواد مرة واحدة كملف CSV ولا يتم الاحتفاظ بها في أي مكان."
+msgstr "أكثر من كود: يتم تنزيل الأكواد مرة واحدة كملف CSV ولا يتم حفظها في أي مكان."
 
 msgid "Discount kind"
 msgstr "نوع الخصم"
 
 msgid "Max uses (0 = unlimited)"
-msgstr "الحد الأقصى للاستخدام (0 = بلا حد)"
+msgstr "أقصى عدد للاستخدام (0 = بلا حد)"
 
 msgid "Valid from (empty = now)"
 msgstr "صالح من (فارغ = الآن)"
@@ -860,10 +856,10 @@ msgid "Lock to customer (id, login or email)"
 msgstr "تقييد بعميل (رقم أو اسم دخول أو بريد)"
 
 msgid "Uses per customer (0 = no limit)"
-msgstr "الاستخدام لكل عميل (0 = بلا حد)"
+msgstr "مرات الاستخدام لكل عميل (0 = بلا حد)"
 
 msgid "Visible to admins only. Do not write the code here."
-msgstr "تظهر للمشرفين فقط. لا تكتب الكود هنا."
+msgstr "تظهر للمدير فقط. لا تكتب الكود هنا."
 
 msgid "Credit expires after (days, 0 = open)"
 msgstr "ينتهي الرصيد بعد (أيام، 0 = مفتوح)"
@@ -911,10 +907,10 @@ msgid "Any order"
 msgstr "أي طلب"
 
 msgid "Only the customer's Nth order"
-msgstr "الطلب رقم N للعميل فقط"
+msgstr "طلب العميل رقم N فقط"
 
 msgid "Only the listed order numbers"
-msgstr "أرقام الطلبات المذكورة فقط"
+msgstr "أرقام الطلبات المكتوبة فقط"
 
 msgid "N (Nth order)"
 msgstr "N (رقم الطلب)"
@@ -923,19 +919,19 @@ msgid "Order numbers"
 msgstr "أرقام الطلبات"
 
 msgid "Comma separated, e.g. 1, 3. Counted from the customer's completed orders (the order being placed is completed + 1)."
-msgstr "مفصولة بفواصل، مثل 1, 3. تُحسب من طلبات العميل المكتملة (الطلب الجاري = المكتمل + 1)."
+msgstr "مفصولة بفواصل، مثل 1, 3. تُحسب من طلبات العميل المكتملة (الطلب الحالي = المكتملة + 1)."
 
 msgid "Create"
 msgstr "إنشاء"
 
 msgid "Attempts must be a whole number from 1 to 1000."
-msgstr "عدد المحاولات يجب أن يكون عدداً صحيحاً من 1 إلى 1000."
+msgstr "يجب أن يكون عدد المحاولات رقمًا صحيحًا من 1 إلى 1000."
 
 msgid "Codes"
 msgstr "الأكواد"
 
 msgid "Failed code attempts allowed (per IP and per user, 15 minutes)"
-msgstr "المحاولات الفاشلة المسموحة للكود (لكل IP ولكل مستخدم، خلال 15 دقيقة)"
+msgstr "عدد المحاولات الفاشلة المسموحة للكود (لكل IP ولكل مستخدم، خلال 15 دقيقة)"
 
 msgid "Default 10."
 msgstr "الافتراضي 10."
@@ -944,7 +940,7 @@ msgid "Discount rules (master switch)"
 msgstr "قواعد الخصم (المفتاح الرئيسي)"
 
 msgid "Percent / fixed discount"
-msgstr "خصم بنسبة مئوية / مبلغ ثابت"
+msgstr "خصم بنسبة / مبلغ ثابت"
 
 msgid "Quantity tiers"
 msgstr "شرائح الكمية"
@@ -968,22 +964,22 @@ msgid "The stored settings are not valid; edit and save the rule."
 msgstr "الإعدادات المحفوظة غير صالحة؛ عدّل القاعدة واحفظها."
 
 msgid "This rule type is switched off."
-msgstr "نوع القاعدة هذا متوقف."
+msgstr "هذا النوع من القواعد معطّل."
 
 msgid "Outside its date / day / time window."
-msgstr "خارج نافذة التاريخ / اليوم / الوقت الخاصة بها."
+msgstr "خارج التاريخ / اليوم / الوقت المحدد لها."
 
 msgid "A discount code is applied and the rule does not combine with codes."
-msgstr "يوجد كود خصم مطبّق والقاعدة لا تجتمع مع الأكواد."
+msgstr "يوجد كود خصم مطبّق، والقاعدة لا تعمل مع الأكواد."
 
 msgid "Condition: logged-in / guest audience not met."
-msgstr "الشرط: فئة العملاء (مسجّل / زائر) غير متحققة."
+msgstr "الشرط: نوع العميل (مسجّل / زائر) غير مطابق."
 
 msgid "Condition: user role not met."
-msgstr "الشرط: دور المستخدم غير متحقق."
+msgstr "الشرط: دور المستخدم غير مطابق."
 
 msgid "Condition: not one of the chosen customers."
-msgstr "الشرط: ليس من العملاء المحددين."
+msgstr "الشرط: ليس من العملاء المختارين."
 
 msgid "Condition: not a first order (or history unknown)."
 msgstr "الشرط: ليس الطلب الأول (أو السجل غير معروف)."
@@ -998,7 +994,7 @@ msgid "Condition: payment method does not match."
 msgstr "الشرط: وسيلة الدفع غير مطابقة."
 
 msgid "Condition: not paying with the wallet gateway."
-msgstr "الشرط: الدفع ليس عبر بوابة المحفظة."
+msgstr "الشرط: الدفع ليس من المحفظة."
 
 msgid "Condition: shipping country does not match."
 msgstr "الشرط: دولة الشحن غير مطابقة."
@@ -1010,10 +1006,10 @@ msgid "Condition: wallet balance below the minimum."
 msgstr "الشرط: رصيد المحفظة أقل من الحد الأدنى."
 
 msgid "A non-stackable rule already applied."
-msgstr "تم تطبيق قاعدة غير قابلة للتجميع بالفعل."
+msgstr "تم تطبيق قاعدة لا تُدمج مع غيرها بالفعل."
 
 msgid "No cart line matches."
-msgstr "لا يوجد بند في السلة مطابق."
+msgstr "لا يوجد سطر مطابق في السلة."
 
 msgid "The cart has not reached the first tier."
 msgstr "لم تصل السلة إلى الشريحة الأولى."
@@ -1031,7 +1027,7 @@ msgid "Cart subtotal below the minimum."
 msgstr "إجمالي السلة الفرعي أقل من الحد الأدنى."
 
 msgid "The discount comes to nothing."
-msgstr "قيمة الخصم تساوي صفرًا."
+msgstr "الخصم يساوي صفرًا."
 
 msgid "Calculation error."
 msgstr "خطأ في الحساب."
@@ -1055,7 +1051,7 @@ msgid "Priority must be a whole number from 0 to 9999."
 msgstr "يجب أن تكون الأولوية عددًا صحيحًا من 0 إلى 9999."
 
 msgid "The end must not be before the start."
-msgstr "يجب ألا تسبق النهاية البداية."
+msgstr "النهاية لا يمكن أن تكون قبل البداية."
 
 msgid "Choose valid days of the week."
 msgstr "اختر أيام أسبوع صحيحة."
@@ -1070,7 +1066,7 @@ msgid "The start and end time must differ."
 msgstr "يجب أن يختلف وقت البداية عن وقت النهاية."
 
 msgid "Choose what the tiers are based on."
-msgstr "اختر أساس الشرائح."
+msgstr "اختر ما تعتمد عليه الشرائح."
 
 msgid "Choose free or percent for the reward."
 msgstr "اختر مجانًا أو نسبة مئوية للمكافأة."
@@ -1082,7 +1078,7 @@ msgid "Unknown shipping method."
 msgstr "طريقة شحن غير معروفة."
 
 msgid "Choose who the rule is for."
-msgstr "اختر الفئة التي تخصها القاعدة."
+msgstr "اختر لمن تكون القاعدة."
 
 msgid "Unknown role."
 msgstr "دور غير معروف."
@@ -1100,13 +1096,13 @@ msgid "Each tier needs a minimum and a value."
 msgstr "كل شريحة تحتاج إلى حد أدنى وقيمة."
 
 msgid "Tier minimums must be whole numbers of 1 or more."
-msgstr "يجب أن تكون الحدود الدنيا للشرائح أعدادًا صحيحة 1 أو أكثر."
+msgstr "الحد الأدنى لكل شريحة يجب أن يكون رقمًا صحيحًا 1 أو أكثر."
 
 msgid "Tier minimums must be amounts greater than 0."
-msgstr "يجب أن تكون الحدود الدنيا للشرائح مبالغ أكبر من 0."
+msgstr "الحد الأدنى لكل شريحة يجب أن يكون مبلغًا أكبر من 0."
 
 msgid "Tier minimums must be strictly increasing."
-msgstr "يجب أن تتزايد الحدود الدنيا للشرائح تزايدًا صارمًا."
+msgstr "الحد الأدنى لكل شريحة يجب أن يكون أكبر من الشريحة التي قبلها."
 
 msgid "Add at least one tier."
 msgstr "أضف شريحة واحدة على الأقل."
@@ -1133,7 +1129,7 @@ msgid "Choose what the rule applies to."
 msgstr "اختر ما تنطبق عليه القاعدة."
 
 msgid "IDs must be positive whole numbers separated by commas."
-msgstr "يجب أن تكون المعرّفات أعدادًا صحيحة موجبة مفصولة بفواصل."
+msgstr "يجب أن تكون أرقام ID أعدادًا صحيحة موجبة مفصولة بفواصل."
 
 msgid "Enter at least one sample line."
 msgstr "أدخل سطرًا تجريبيًا واحدًا على الأقل."
@@ -1145,7 +1141,7 @@ msgid "Rule not found."
 msgstr "القاعدة غير موجودة."
 
 msgid "The rule was NOT saved. Please fix the problems listed in the form."
-msgstr "لم تُحفظ القاعدة. يرجى إصلاح المشكلات الموضحة في النموذج."
+msgstr "لم يتم حفظ القاعدة. صحّح الأخطاء الظاهرة في النموذج."
 
 msgid "Rule saved."
 msgstr "تم حفظ القاعدة."
@@ -1226,7 +1222,7 @@ msgid "Discount rules"
 msgstr "قواعد الخصم"
 
 msgid "Discount rules are switched OFF (Settings > Features). Nothing below is applied to carts."
-msgstr "قواعد الخصم متوقفة (الإعدادات > الميزات). لا يُطبَّق شيء مما يلي على السلال."
+msgstr "قواعد الخصم متوقفة (الإعدادات > الميزات). لن يُطبَّق أي شيء بالأسفل على السلة."
 
 msgid "Add a rule:"
 msgstr "أضف قاعدة:"
@@ -1244,7 +1240,7 @@ msgid "Priority"
 msgstr "الأولوية"
 
 msgid "Window"
-msgstr "النافذة الزمنية"
+msgstr "الفترة الزمنية"
 
 msgid "No rules yet."
 msgstr "لا توجد قواعد بعد."
@@ -1271,10 +1267,10 @@ msgid "Save rule types"
 msgstr "حفظ أنواع القواعد"
 
 msgid "A category (or categories)"
-msgstr "تصنيف (أو عدة تصنيفات)"
+msgstr "قسم (أو عدة أقسام)"
 
 msgid "A named group of products"
-msgstr "مجموعة منتجات مسمّاة"
+msgstr "مجموعة منتجات لها اسم"
 
 msgid "Applies to"
 msgstr "تنطبق على"
@@ -1289,13 +1285,13 @@ msgid "Shown on the cart line \"Discount: name\" and in the order record."
 msgstr "يظهر في سطر السلة \"خصم: الاسم\" وفي سجل الطلب."
 
 msgid "Stacking"
-msgstr "التجميع"
+msgstr "الدمج"
 
 msgid "Stackable: can combine with other rules"
-msgstr "قابلة للتجميع: يمكن دمجها مع قواعد أخرى"
+msgstr "قابلة للدمج: يمكن جمعها مع قواعد أخرى"
 
 msgid "Once a non-stackable rule applied, later non-stackable rules are skipped."
-msgstr "بعد تطبيق قاعدة غير قابلة للتجميع، تُتخطى القواعد اللاحقة غير القابلة للتجميع."
+msgstr "بعد تطبيق قاعدة لا تُدمج، يتم تخطي القواعد التالية التي لا تُدمج."
 
 msgid "Discount codes"
 msgstr "أكواد الخصم"
@@ -1304,7 +1300,7 @@ msgid "Combine with a discount code"
 msgstr "الدمج مع كود خصم"
 
 msgid "Off: the rule is skipped while a discount code is applied."
-msgstr "متوقف: تُتخطى القاعدة أثناء تطبيق كود خصم."
+msgstr "متوقف: يتم تخطي القاعدة إذا كان هناك كود خصم مستخدم."
 
 msgid "Fixed amount (store currency)"
 msgstr "مبلغ ثابت (بعملة المتجر)"
@@ -1325,7 +1321,7 @@ msgid "Tiers"
 msgstr "الشرائح"
 
 msgid "One per line: \"minimum quantity:value\", e.g. \"5:10\". Quantities must increase. The total quantity of the matching cart lines picks the tier."
-msgstr "واحدة في كل سطر: \"الحد الأدنى للكمية:القيمة\"، مثل \"5:10\". يجب أن تتزايد الكميات. إجمالي كمية بنود السلة المطابقة يحدد الشريحة."
+msgstr "شريحة في كل سطر: \"الحد الأدنى للكمية:القيمة\"، مثل \"5:10\". الكميات يجب أن تزيد. إجمالي كمية سطور السلة المطابقة يحدد الشريحة."
 
 msgid "Tiers are based on"
 msgstr "تعتمد الشرائح على"
@@ -1340,25 +1336,25 @@ msgid "Total quantity"
 msgstr "إجمالي الكمية"
 
 msgid "One per line: \"minimum:value\", e.g. \"100:5\". Minimums must increase."
-msgstr "واحدة في كل سطر: \"الحد الأدنى:القيمة\"، مثل \"100:5\". يجب أن تتزايد الحدود الدنيا."
+msgstr "شريحة في كل سطر: \"الحد الأدنى:القيمة\"، مثل \"100:5\". الحدود الدنيا يجب أن تزيد."
 
 msgid "Buy"
-msgstr "الشراء"
+msgstr "اشترِ"
 
 msgid "Buy quantity (X)"
 msgstr "كمية الشراء (X)"
 
 msgid "Get"
-msgstr "الحصول"
+msgstr "احصل على"
 
 msgid "Same products"
 msgstr "المنتجات نفسها"
 
 msgid "The reward comes from the same set as the purchase"
-msgstr "المكافأة من المجموعة نفسها التي تم شراؤها"
+msgstr "المكافأة من نفس مجموعة المنتجات المشتراة"
 
 msgid "Get quantity (Y)"
-msgstr "كمية الحصول (Y)"
+msgstr "الكمية التي يحصل عليها (Y)"
 
 msgid "Reward"
 msgstr "المكافأة"
@@ -1370,7 +1366,7 @@ msgid "Percent off"
 msgstr "خصم بنسبة مئوية"
 
 msgid "Only for the percent reward. The cheapest eligible units are rewarded."
-msgstr "للمكافأة بنسبة مئوية فقط. تُمنح المكافأة لأرخص الوحدات المؤهلة."
+msgstr "للمكافأة بالنسبة المئوية فقط. المكافأة تكون على أرخص الوحدات المؤهلة."
 
 msgid "Maximum times (0 = no limit)"
 msgstr "الحد الأقصى لعدد المرات (0 = بلا حد)"
@@ -1388,13 +1384,13 @@ msgid "Units per bundle (N)"
 msgstr "الوحدات في كل باقة (N)"
 
 msgid "Set mode only."
-msgstr "لوضع المجموعة فقط."
+msgstr "في وضع المجموعة فقط."
 
 msgid "Bundle price"
 msgstr "سعر الباقة"
 
 msgid "Price of one bundle in the store currency. Applied as many times as the cart allows; leftovers are not discounted."
-msgstr "سعر باقة واحدة بعملة المتجر. تُطبَّق بقدر ما تسمح السلة؛ والوحدات المتبقية لا تُخصم."
+msgstr "سعر الباقة الواحدة بعملة المتجر. يُطبَّق أكثر من مرة حسب ما تسمح السلة، والوحدات الزائدة لا يتم خصمها."
 
 msgid "Minimum subtotal (0 = none)"
 msgstr "الحد الأدنى للإجمالي الفرعي (0 = بلا حد)"
@@ -1403,7 +1399,7 @@ msgid "Shipping methods"
 msgstr "طرق الشحن"
 
 msgid "Rates of these methods cost 0. Select none to cover every rate."
-msgstr "تكلفة أسعار هذه الطرق 0. لا تختر شيئًا لتشمل كل الأسعار."
+msgstr "أسعار هذه الطرق تصبح 0. لا تختر أي طريقة لتشمل كل الأسعار."
 
 msgid "When"
 msgstr "التوقيت"
@@ -1412,7 +1408,7 @@ msgid "Starts"
 msgstr "تبدأ"
 
 msgid "Site time zone. Included."
-msgstr "بتوقيت الموقع. تشمل لحظة البداية."
+msgstr "بتوقيت الموقع. هذه اللحظة محسوبة."
 
 msgid "Ends"
 msgstr "تنتهي"
@@ -1445,22 +1441,22 @@ msgid "Days"
 msgstr "الأيام"
 
 msgid "None ticked = every day. For a window that crosses midnight the day is the day it starts."
-msgstr "بدون تحديد = كل الأيام. للنافذة التي تعبر منتصف الليل، اليوم هو يوم البداية."
+msgstr "بدون تحديد = كل يوم. إذا كانت الفترة تمتد بعد منتصف الليل، فاليوم هو يوم بدايتها."
 
 msgid "From time"
 msgstr "من الساعة"
 
 msgid "Included. Leave both times empty for all day."
-msgstr "تشمل. اترك الوقتين فارغين ليوم كامل."
+msgstr "هذا الوقت محسوب. اترك الوقتين فارغين ليشمل اليوم كله."
 
 msgid "To time"
 msgstr "إلى الساعة"
 
 msgid "Not included. A time earlier than \"from\" crosses midnight."
-msgstr "لا تشمل. وقت أبكر من \"من\" يعني عبور منتصف الليل."
+msgstr "هذا الوقت غير محسوب. إذا كان الوقت قبل \"من\" فالفترة تمتد بعد منتصف الليل."
 
 msgid "Conditions (all must hold)"
-msgstr "الشروط (يجب تحققها جميعًا)"
+msgstr "الشروط (يجب أن تتحقق كلها)"
 
 msgid "Everyone"
 msgstr "الجميع"
@@ -1481,13 +1477,13 @@ msgid "Specific customers"
 msgstr "عملاء محددون"
 
 msgid "User IDs, comma separated. Empty = no restriction."
-msgstr "معرّفات المستخدمين مفصولة بفواصل. فارغ = بلا قيد."
+msgstr "أرقام ID للمستخدمين، مفصولة بفواصل. فارغ = بلا قيد."
 
 msgid "First order"
 msgstr "الطلب الأول"
 
 msgid "Only customers with no completed order"
-msgstr "العملاء الذين ليس لديهم طلب مكتمل فقط"
+msgstr "العملاء الذين ليس لهم أي طلب مكتمل فقط"
 
 msgid "Lifetime spend at least"
 msgstr "إجمالي الإنفاق لا يقل عن"
@@ -1499,7 +1495,7 @@ msgid "Payment methods"
 msgstr "وسائل الدفع"
 
 msgid "Checked on the gateway chosen at checkout. Until one is chosen the rule does not apply; it is applied again when the customer picks it."
-msgstr "يُفحص على البوابة المختارة عند الدفع. حتى يتم اختيار واحدة لا تنطبق القاعدة؛ وتُطبَّق مجددًا عند اختيار العميل لها."
+msgstr "يتم التحقق من بوابة الدفع المختارة في صفحة الدفع. قبل اختيار بوابة لا تُطبَّق القاعدة، وتُطبَّق مرة أخرى عندما يختارها العميل."
 
 msgid "Wallet payment"
 msgstr "الدفع بالمحفظة"
@@ -1508,7 +1504,7 @@ msgid "Only when paying with the Dr Wallet gateway"
 msgstr "فقط عند الدفع عبر بوابة Dr Wallet"
 
 msgid "Same rule: evaluated on the gateway chosen at checkout."
-msgstr "القاعدة نفسها: تُقيَّم على البوابة المختارة عند الدفع."
+msgstr "نفس القاعدة: يتم التحقق من بوابة الدفع المختارة في صفحة الدفع."
 
 msgid "Shipping countries"
 msgstr "دول الشحن"
@@ -1517,7 +1513,7 @@ msgid "Shipping cities"
 msgstr "مدن الشحن"
 
 msgid "Optional, one per line. Compared case-insensitively."
-msgstr "اختياري، واحدة في كل سطر. تُقارن دون اعتبار لحالة الأحرف."
+msgstr "اختياري، واحدة في كل سطر. لا فرق بين الحروف الكبيرة والصغيرة."
 
 msgid "Wallet balance at least"
 msgstr "رصيد المحفظة لا يقل عن"
@@ -1532,13 +1528,13 @@ msgid "Back to the list"
 msgstr "العودة إلى القائمة"
 
 msgid "Read-only: runs every stored rule (also disabled ones, shown as skipped) over a sample cart. Nothing is saved or applied."
-msgstr "للقراءة فقط: يشغّل كل القواعد المحفوظة (حتى المعطّلة، وتظهر كمتخطاة) على سلة تجريبية. لا يُحفظ أو يُطبَّق شيء."
+msgstr "للعرض فقط: يجرّب كل القواعد المحفوظة (حتى المعطّلة، وتظهر كمتخطاة) على سلة تجريبية. لا يتم حفظ أو تطبيق أي شيء."
 
 msgid "Cart lines"
-msgstr "بنود السلة"
+msgstr "سطور السلة"
 
 msgid "Customer ID"
-msgstr "معرّف العميل"
+msgstr "رقم ID للعميل"
 
 msgid "0 or empty = guest."
 msgstr "0 أو فارغ = زائر."
@@ -1556,10 +1552,10 @@ msgid "Shipping city"
 msgstr "مدينة الشحن"
 
 msgid "Discount code taking"
-msgstr "قيمة يخصمها كود الخصم"
+msgstr "المبلغ الذي يخصمه كود الخصم"
 
 msgid "Optional: simulate a discount code that takes this amount."
-msgstr "اختياري: محاكاة كود خصم يخصم هذا المبلغ."
+msgstr "اختياري: جرّب كود خصم يخصم هذا المبلغ."
 
 msgid "Pretend it is"
 msgstr "افترض أن الوقت هو"
@@ -1574,7 +1570,7 @@ msgid "Result"
 msgstr "النتيجة"
 
 msgid "Evaluated at %1$s (site time). Subtotal %2$s, total discount %3$s %4$s."
-msgstr "التقييم عند %1$s (توقيت الموقع). الإجمالي الفرعي %2$s، إجمالي الخصم %3$s %4$s."
+msgstr "تم الحساب عند %1$s (توقيت الموقع). الإجمالي الفرعي %2$s، إجمالي الخصم %3$s %4$s."
 
 msgid "Applied rules"
 msgstr "القواعد المطبّقة"
@@ -1583,7 +1579,7 @@ msgid "Rule"
 msgstr "القاعدة"
 
 msgid "Per line"
-msgstr "لكل بند"
+msgstr "لكل سطر"
 
 msgid "None."
 msgstr "لا يوجد."
@@ -1634,13 +1630,13 @@ msgid "Read customer transactions"
 msgstr "قراءة معاملات العملاء"
 
 msgid "Read company data (placeholder, not implemented yet)"
-msgstr "قراءة بيانات الشركة (مؤقت، غير مُنفَّذ بعد)"
+msgstr "قراءة بيانات الشركة (مؤقت، غير جاهز بعد)"
 
 msgid "Adjust balances and decide withdrawals (powerful: moves money)"
-msgstr "تعديل الأرصدة والبتّ في طلبات السحب (صلاحية قوية: تحرّك الأموال)"
+msgstr "تعديل الأرصدة والموافقة على طلبات السحب أو رفضها (صلاحية قوية: تنقل الأموال)"
 
 msgid "This form was already submitted. The secret is shown only once; check the list instead of resubmitting."
-msgstr "تم إرسال هذا النموذج من قبل. السر يظهر مرة واحدة فقط؛ راجع القائمة بدل إعادة الإرسال."
+msgstr "هذا النموذج تم إرساله من قبل. السر يظهر مرة واحدة فقط؛ راجع القائمة ولا ترسله مرة أخرى."
 
 msgid "A label is required."
 msgstr "الاسم التعريفي مطلوب."
@@ -1652,25 +1648,25 @@ msgid "The key could not be created. See the error log."
 msgstr "تعذّر إنشاء المفتاح. راجع سجل الأخطاء."
 
 msgid "API key revoked."
-msgstr "تم إلغاء مفتاح الواجهة."
+msgstr "تم إلغاء مفتاح API."
 
 msgid "The key was not found or is already revoked."
 msgstr "المفتاح غير موجود أو تم إلغاؤه بالفعل."
 
 msgid "The Application API is turned off: every endpoint answers 503. Turn on \"Application API\" under Settings > Features when you are ready."
-msgstr "واجهة التطبيق متوقفة: كل المسارات ترد بالخطأ 503. فعّل \"واجهة التطبيق\" من الإعدادات > الميزات عندما تكون جاهزًا."
+msgstr "واجهة التطبيق متوقفة: كل الروابط ترد بالخطأ 503. فعّل \"واجهة التطبيق\" من الإعدادات > الميزات عندما تكون جاهزًا."
 
 msgid "Copy the secret now. It is shown only this once and cannot be recovered. If it is lost, revoke the key and create a new one."
 msgstr "انسخ السر الآن. يظهر هذه المرة فقط ولا يمكن استرجاعه. إذا فُقد، ألغِ المفتاح وأنشئ مفتاحًا جديدًا."
 
 msgid "Key ID"
-msgstr "معرّف المفتاح"
+msgstr "ID المفتاح"
 
 msgid "Secret"
 msgstr "السر"
 
 msgid "Create an API key"
-msgstr "إنشاء مفتاح واجهة"
+msgstr "إنشاء مفتاح API"
 
 msgid "Label"
 msgstr "الاسم التعريفي"
@@ -1685,7 +1681,7 @@ msgid "Create key"
 msgstr "إنشاء المفتاح"
 
 msgid "API keys"
-msgstr "مفاتيح الواجهة"
+msgstr "مفاتيح API"
 
 msgid "No keys yet."
 msgstr "لا توجد مفاتيح بعد."
@@ -1715,7 +1711,7 @@ msgid "Requests per minute per key"
 msgstr "الطلبات في الدقيقة لكل مفتاح"
 
 msgid "Default 120. Keys are managed under the API tab."
-msgstr "الافتراضي 120. تُدار المفاتيح من تبويب الواجهة."
+msgstr "الافتراضي 120. تتم إدارة المفاتيح من تبويب الواجهة (API)."
 
 msgid "Invite friends"
 msgstr "ادعُ أصدقاءك"
@@ -1727,19 +1723,19 @@ msgid "Your referral link:"
 msgstr "رابط الإحالة الخاص بك:"
 
 msgid "The top-up minimum must be 0 or more."
-msgstr "يجب ألا يقل الحد الأدنى للشحن عن 0."
+msgstr "الحد الأدنى لشحن المحفظة يجب أن يكون 0 أو أكثر."
 
 msgid "The top-up minimum cannot be greater than the maximum."
-msgstr "لا يمكن أن يزيد الحد الأدنى للشحن عن الحد الأقصى."
+msgstr "الحد الأدنى لشحن المحفظة لا يمكن أن يكون أكبر من الحد الأقصى."
 
 msgid "The gateway charge percentage must be between 0 and 100."
-msgstr "يجب أن تكون نسبة رسوم البوابة بين 0 و100."
+msgstr "نسبة رسوم البوابة يجب أن تكون بين 0 و100."
 
 msgid "The fixed gateway charge must be 0 or more."
-msgstr "يجب ألا تقل رسوم البوابة الثابتة عن 0."
+msgstr "رسوم البوابة الثابتة يجب أن تكون 0 أو أكثر."
 
 msgid "The amount must be 0 or more."
-msgstr "يجب ألا يقل المبلغ عن 0."
+msgstr "المبلغ يجب أن يكون 0 أو أكثر."
 
 msgid "An enabled action needs an amount greater than 0."
 msgstr "الإجراء المفعّل يحتاج مبلغًا أكبر من 0."
@@ -1752,10 +1748,10 @@ msgid "Wallets"
 msgstr "المحافظ"
 
 msgid "Minimum per top-up"
-msgstr "الحد الأدنى لكل شحن"
+msgstr "الحد الأدنى لكل شحن للمحفظة"
 
 msgid "Same number in every currency (no conversion). Default 1. Cannot exceed the maximum."
-msgstr "نفس الرقم في كل عملة (بدون تحويل). الافتراضي 1. لا يتجاوز الحد الأقصى."
+msgstr "نفس الرقم في كل العملات (بدون تحويل). الافتراضي 1. لا يمكن أن يزيد عن الحد الأقصى."
 
 msgid "Default 100000."
 msgstr "الافتراضي 100000."
@@ -1767,15 +1763,15 @@ msgid "No payment gateways found."
 msgstr "لا توجد بوابات دفع."
 
 msgid "Payment gateways allowed for top-up"
-msgstr "بوابات الدفع المسموحة للشحن"
+msgstr "بوابات الدفع المسموحة لشحن المحفظة"
 
 msgid "Only the ticked gateways are offered when a customer pays a top-up order. With none ticked, top-up cannot be paid and the customer page says so."
-msgstr "تظهر البوابات المحددة فقط عند دفع طلب شحن. إذا لم تحدد أي بوابة يتعذر دفع الشحن وتوضح صفحة العميل ذلك."
+msgstr "تظهر البوابات المحددة فقط عندما يدفع العميل طلب شحن المحفظة. إذا لم تحدد أي بوابة، لا يمكن دفع الشحن وتظهر رسالة بذلك في صفحة العميل."
 
 #. translators: 1: selected offline gateway ids, 2: gateway ids credited at Processing ("-" when none).
 #, php-format
 msgid "Warning: an offline gateway is selected (%1$s). Money is not collected online, so the wallet is credited only when the order is moved to Processing (only for: %2$s) or to Completed (every gateway). Check the payment before you do that."
-msgstr "تحذير: تم اختيار بوابة دفع غير إلكترونية (%1$s). لا يُحصَّل المال إلكترونيًا، لذلك تُضاف الأموال إلى المحفظة فقط عند نقل الطلب إلى قيد المعالجة (فقط لـ: %2$s) أو إلى مكتمل (كل البوابات). تحقق من الدفع قبل ذلك."
+msgstr "تحذير: اخترت بوابة دفع غير إلكترونية (%1$s). المال لا يُدفع أونلاين، لذلك يُضاف الرصيد إلى المحفظة فقط عند نقل الطلب إلى \"قيد التنفيذ\" (فقط لـ: %2$s) أو إلى \"مكتمل\" (كل البوابات). تأكد من الدفع قبل ذلك."
 
 msgid "Gateway charge percentage (0-100)"
 msgstr "نسبة رسوم البوابة (0-100)"
@@ -1796,10 +1792,10 @@ msgid "New user (referee) amount"
 msgstr "مبلغ المستخدم الجديد (المُحال)"
 
 msgid "Either amount may be 0 to pay only the other side."
-msgstr "يمكن أن يكون أي من المبلغين 0 لدفع الطرف الآخر فقط."
+msgstr "يمكن جعل أي مبلغ 0 للدفع للطرف الآخر فقط."
 
 msgid "Expiry (days, 0 = open)"
-msgstr "الصلاحية (بالأيام، 0 = مفتوحة)"
+msgstr "الانتهاء (بالأيام، 0 = بلا انتهاء)"
 
 msgid "New user registration"
 msgstr "تسجيل مستخدم جديد"
@@ -1811,7 +1807,7 @@ msgid "WooCommerce product review"
 msgstr "تقييم منتج في WooCommerce"
 
 msgid "One credit per user per product (key review:{user}:{product}); replies and guest reviews earn nothing."
-msgstr "إضافة واحدة لكل مستخدم عن كل منتج (المفتاح review:{user}:{product})؛ الردود وتقييمات الزوار لا تكسب شيئًا."
+msgstr "إضافة واحدة لكل مستخدم عن كل منتج (المفتاح review:{user}:{product})؛ الردود وتقييمات الزوار لا تحصل على شيء."
 
 msgid "Approved reviews only"
 msgstr "التقييمات المعتمدة فقط"
@@ -1820,19 +1816,19 @@ msgid "Pay only when the review is approved"
 msgstr "ادفع فقط عند اعتماد التقييم"
 
 msgid "When off, a review waiting for moderation also pays (and stays paid if it is deleted later)."
-msgstr "عند الإيقاف يُكافأ أيضًا التقييم المنتظر للمراجعة (ويبقى مدفوعًا إذا حُذف لاحقًا)."
+msgstr "عند الإيقاف، التقييم الذي ينتظر المراجعة يحصل على المكافأة أيضًا (ولا تُسحب إذا حُذف لاحقًا)."
 
 msgid "Daily visits"
 msgstr "الزيارات اليومية"
 
 msgid "A logged-in customer's first page view of each calendar day (site time zone) is credited once (key visit:{user}:{date})."
-msgstr "أول مشاهدة صفحة لعميل مسجّل الدخول في كل يوم تقويمي (بتوقيت الموقع) تُحتسب مرة واحدة (المفتاح visit:{user}:{date})."
+msgstr "أول صفحة يفتحها العميل المسجّل في كل يوم (بتوقيت الموقع) تُحسب مرة واحدة (المفتاح visit:{user}:{date})."
 
 msgid "Referrals"
 msgstr "الإحالات"
 
 msgid "A link with ?dr_ref=<user id or referral code> stores a 30-day cookie. When a new user registers from it, the referrer and the new user are credited once each. Self-referral is refused. Customers see their code and link on My Account."
-msgstr "الرابط الذي يحمل ?dr_ref=<رقم المستخدم أو كود الإحالة> يحفظ كوكي لمدة 30 يومًا. عند تسجيل مستخدم جديد من خلاله يُضاف مبلغ لصاحب الإحالة وللمستخدم الجديد مرة واحدة لكل منهما. تُرفض الإحالة الذاتية. يرى العملاء الكود والرابط في حسابي."
+msgstr "الرابط الذي فيه ?dr_ref=<رقم المستخدم أو كود الإحالة> يحفظ كوكي لمدة 30 يومًا. عندما يسجّل مستخدم جديد من هذا الرابط، يحصل صاحب الإحالة والمستخدم الجديد على مبلغ مرة واحدة لكل منهما. لا يمكن أن يُحيل الشخص نفسه. يرى العملاء الكود والرابط في صفحة حسابي."
 
 msgid "Sell content"
 msgstr "بيع المحتوى"
@@ -1841,7 +1837,7 @@ msgid "Username or email"
 msgstr "اسم المستخدم أو البريد الإلكتروني"
 
 msgid "Remaining = spendable balance now. Total deposits = every credit except the migration of an old balance. Total spent = payments made from the wallet. A user whose old legacy wallet balance is not migrated yet shows 0 until their first wallet operation or the migration."
-msgstr "المتبقي = الرصيد القابل للصرف الآن. إجمالي الإيداعات = كل إضافة عدا ترحيل الرصيد القديم. إجمالي المصروف = المدفوعات من المحفظة. المستخدم الذي لم يُرحَّل رصيده القديم من the legacy wallet بعد يظهر صفرًا حتى أول عملية على محفظته أو حتى الترحيل."
+msgstr "المتبقي = الرصيد الذي يمكن صرفه الآن. إجمالي الإيداعات = كل إضافة ما عدا نقل الرصيد القديم. إجمالي المصروف = المدفوعات من المحفظة. المستخدم الذي لم يُنقل رصيده من المحفظة القديمة بعد يظهر له 0 حتى أول عملية على محفظته أو حتى النقل."
 
 msgid "Username"
 msgstr "اسم المستخدم"
@@ -1902,29 +1898,29 @@ msgid "Minimum per top-up: %1$s. Maximum per top-up: %2$s."
 msgstr "الحد الأدنى لكل شحن: %1$s. الحد الأقصى لكل شحن: %2$s."
 
 msgid "A gateway charge is added to the amount you pay. Your wallet is credited with the amount you enter."
-msgstr "تُضاف رسوم بوابة الدفع إلى المبلغ الذي تدفعه. يُضاف إلى محفظتك المبلغ الذي تدخله فقط."
+msgstr "تُضاف رسوم بوابة الدفع إلى المبلغ الذي تدفعه. ويُضاف إلى محفظتك المبلغ الذي أدخلته."
 
 #, php-format
 msgid "The amount is below the minimum of %s."
-msgstr "المبلغ أقل من الحد الأدنى وهو %s."
+msgstr "المبلغ أقل من الحد الأدنى (%s)."
 
 msgid "Gateway charge"
 msgstr "رسوم بوابة الدفع"
 
 msgid "A feature switch must be 0 or 1."
-msgstr "قيمة مفتاح الميزة يجب أن تكون 0 أو 1."
+msgstr "مفتاح الميزة يجب أن يكون 0 أو 1."
 
 msgid "Add a gateway charge line to top-up orders (percentage and fixed amount below)."
-msgstr "أضف بند رسوم بوابة الدفع لطلبات الشحن (النسبة والمبلغ الثابت بالأسفل)."
+msgstr "أضف سطر رسوم بوابة الدفع لطلبات شحن المحفظة (النسبة والمبلغ الثابت بالأسفل)."
 
 msgid "Automatic credits and sell content; each one also has its own switch."
-msgstr "الإضافات التلقائية للرصيد وبيع المحتوى؛ ولكل منها مفتاحه الخاص."
+msgstr "إضافة رصيد تلقائي وبيع المحتوى؛ ولكل واحدة مفتاح خاص بها."
 
 msgid "Automatic wallet credits. Each action has its own switch (off by default), an amount, a currency and an expiry; each happens once per user (or per product / day) and writes an audit row. Switch them on in the Features panel above (they also need its \"Wallet actions\" master switch)."
-msgstr "إضافات تلقائية للمحفظة. لكل إجراء مبلغ وعملة وانتهاء، ويحدث مرة واحدة لكل مستخدم (أو منتج / يوم) ويُسجَّل في سجل المراجعة. فعّلها من لوحة الميزات بالأعلى (وتحتاج أيضًا مفتاح \"إجراءات المحفظة\" الرئيسي)."
+msgstr "إضافة رصيد تلقائي للمحفظة. لكل إجراء مفتاح خاص (متوقف افتراضيًا) ومبلغ وعملة وانتهاء، ويحدث مرة واحدة لكل مستخدم (أو لكل منتج / يوم) ويُسجَّل في سجل المراجعة. فعّلها من لوحة الميزات بالأعلى (وتحتاج أيضًا تشغيل المفتاح الرئيسي \"إجراءات المحفظة\")."
 
 msgid "Bundles"
-msgstr "الحزم"
+msgstr "الباقات"
 
 msgid "Buy one get one"
 msgstr "اشترِ واحدًا واحصل على آخر"
@@ -1942,7 +1938,7 @@ msgid "Codes are not available right now."
 msgstr "الأكواد غير متاحة حاليًا."
 
 msgid "Codes are switched OFF (Settings > Features). Customers cannot redeem or apply codes and new codes cannot be created. Existing codes are kept; you can still review and disable them."
-msgstr "الأكواد متوقفة (الإعدادات > الميزات). لا يستطيع العملاء استخدام الأكواد ولا يمكن إنشاء أكواد جديدة. الأكواد الحالية محفوظة ويمكنك مراجعتها وتعطيلها."
+msgstr "الأكواد متوقفة (الإعدادات > الميزات). لا يستطيع العملاء شحن الأكواد أو استخدامها، ولا يمكن إنشاء أكواد جديدة. الأكواد الموجودة محفوظة، ويمكنك مراجعتها وتعطيلها."
 
 msgid "Codes are switched off (Settings > Features). No code was created."
 msgstr "الأكواد متوقفة (الإعدادات > الميزات). لم يتم إنشاء أي كود."
@@ -1954,7 +1950,7 @@ msgid "Codes that discount the cart at checkout."
 msgstr "أكواد تخصم من السلة عند الدفع."
 
 msgid "Coupons on top-up"
-msgstr "الكوبونات على الشحن"
+msgstr "الكوبونات على شحن المحفظة"
 
 msgid "Credit a customer for a product review."
 msgstr "أضف رصيدًا للعميل مقابل تقييم منتج."
@@ -1966,7 +1962,7 @@ msgid "Credit every new account once."
 msgstr "أضف رصيدًا لكل حساب جديد مرة واحدة."
 
 msgid "Credit the first page view of each day."
-msgstr "أضف رصيدًا لأول زيارة في كل يوم."
+msgstr "أضف رصيدًا لأول صفحة يفتحها العميل كل يوم."
 
 msgid "Customer top-up"
 msgstr "شحن المحفظة من العميل"
@@ -2002,22 +1998,22 @@ msgid "Let balances move from one customer to another."
 msgstr "اسمح بتحويل الرصيد من عميل إلى آخر."
 
 msgid "Off: coupons and codes are refused on top-ups. On: the wallet is credited the full amount entered."
-msgstr "متوقف: تُرفض الكوبونات والأكواد على الشحن. مفعّل: تُضاف إلى المحفظة القيمة كاملة كما أدخلها العميل."
+msgstr "متوقف: تُرفض الكوبونات والأكواد عند شحن المحفظة. مفعّل: يُضاف إلى المحفظة المبلغ كاملًا كما أُدخل."
 
 msgid "Off: no rule is applied to carts. Rules are kept."
 msgstr "متوقف: لا تُطبَّق أي قاعدة على السلة. القواعد محفوظة."
 
 msgid "Off: the shortcode shows nothing and unlocking is refused. Past unlocks are kept."
-msgstr "متوقف: لا يعرض الشورت كود شيئًا ويُرفض الفتح. عمليات الفتح السابقة محفوظة."
+msgstr "متوقف: الشورت كود لا يعرض شيئًا ولا يُسمح بالفتح. عمليات الفتح السابقة محفوظة."
 
 msgid "Old balances are moved automatically in the background, in small batches. It is safe to repeat. The buttons below only report; they never change a balance."
-msgstr "تُنقل الأرصدة القديمة تلقائيًا في الخلفية على دفعات صغيرة، ولا ضرر من التكرار. الأزرار بالأسفل للتقارير فقط ولا تغيّر أي رصيد."
+msgstr "تُنقل الأرصدة القديمة تلقائيًا في الخلفية على دفعات صغيرة. يمكن تكرار ذلك بأمان. الأزرار بالأسفل تعرض تقارير فقط ولا تغيّر أي رصيد."
 
 msgid "Partial payment toggle"
 msgstr "خيار الدفع الجزئي"
 
 msgid "Percent or fixed amount off matching products."
-msgstr "نسبة أو مبلغ ثابت خصمًا من المنتجات المطابقة."
+msgstr "خصم بنسبة أو بمبلغ ثابت على المنتجات المطابقة."
 
 msgid "Price breaks by item quantity."
 msgstr "شرائح سعرية حسب الكمية."
@@ -2026,13 +2022,13 @@ msgid "Product review reward"
 msgstr "مكافأة تقييم منتج"
 
 msgid "Redeem page, cart discount codes and gift cards. Off keeps existing codes but stops all use."
-msgstr "صفحة استخدام الكود وأكواد خصم السلة وبطاقات الهدايا. الإيقاف يُبقي الأكواد الحالية لكنه يمنع استخدامها."
+msgstr "صفحة شحن الكود، وأكواد خصم السلة، وبطاقات الهدايا. الإيقاف يُبقي الأكواد الحالية لكنه يمنع استخدامها كلها."
 
 msgid "Referral links, cookie and rewards."
-msgstr "روابط الإحالة وملف الارتباط والمكافآت."
+msgstr "روابط الدعوة وملف الكوكي والمكافآت."
 
 msgid "Return cancelled or refunded wallet payments to the wallet."
-msgstr "أعد مدفوعات المحفظة الملغاة أو المستردة إلى المحفظة."
+msgstr "أرجِع مدفوعات المحفظة الملغاة أو المسترجعة إلى المحفظة."
 
 msgid "Sell content shortcode"
 msgstr "شورت كود بيع المحتوى"
@@ -2044,16 +2040,16 @@ msgid "Settings were NOT saved."
 msgstr "لم تُحفظ الإعدادات."
 
 msgid "Shortcode: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]hidden content[/dr-wallet-sell-content]. Customers unlock it once with their wallet balance (scoped credit is not spent). Switch it on in the Features panel above."
-msgstr "الشورت كود: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]المحتوى المخفي[/dr-wallet-sell-content]. يفتحه العميل مرة واحدة من رصيد محفظته (الرصيد المخصص لنطاق معيّن لا يُصرف). فعّله من لوحة الميزات بالأعلى."
+msgstr "الشورت كود: [dr-wallet-sell-content price=\"5\" currency=\"USD\" title=\"...\"]المحتوى المخفي[/dr-wallet-sell-content]. يفتحه العميل مرة واحدة من رصيد محفظته (الرصيد المحدد لمنتجات معيّنة لا يُصرف). فعّله من لوحة الميزات بالأعلى."
 
 msgid "Status:"
 msgstr "الحالة:"
 
 msgid "The \"use my wallet balance\" checkbox that covers part of an order (needs wallet payment)."
-msgstr "خانة \"استخدم رصيد محفظتي\" التي تغطي جزءًا من الطلب (تحتاج الدفع من المحفظة)."
+msgstr "خانة \"استخدم رصيد محفظتي\" التي تدفع جزءًا من الطلب (تحتاج تفعيل الدفع من المحفظة)."
 
 msgid "The My Account top-up page (also needs the top-up gate below)."
-msgstr "صفحة الشحن في حسابي (وتحتاج أيضًا بوابة الشحن بالأسفل)."
+msgstr "صفحة شحن المحفظة في حسابي (وتحتاج أيضًا بوابة الشحن بالأسفل)."
 
 msgid "The cheapest matching item is free."
 msgstr "أرخص منتج مطابق مجاني."
@@ -2062,16 +2058,16 @@ msgid "The sell content action (needs the master switch and the shortcode switch
 msgstr "إجراء بيع المحتوى (يحتاج المفتاح الرئيسي ومفتاح الشورت كود)."
 
 msgid "The signed REST API for the app connector (off by default; routes answer 503 while off)."
-msgstr "واجهة REST الموقّعة لموصّل التطبيق (متوقفة افتراضيًا؛ تردّ المسارات بـ 503 أثناء الإيقاف)."
+msgstr "واجهة REST API الموقّعة لربط التطبيق (متوقفة افتراضيًا؛ المسارات ترد بـ 503 وهي متوقفة)."
 
 msgid "The wallet payment method at checkout."
-msgstr "وسيلة الدفع من المحفظة عند الدفع."
+msgstr "الدفع من المحفظة في صفحة الدفع."
 
 msgid "This code type is switched off (Settings > Features). No code was created."
 msgstr "هذا النوع من الأكواد متوقف (الإعدادات > الميزات). لم يتم إنشاء أي كود."
 
 msgid "Top-up"
-msgstr "الشحن"
+msgstr "شحن المحفظة"
 
 msgid "Turning a feature off stops it completely. Existing data is kept, never deleted."
 msgstr "إيقاف الميزة يوقفها تمامًا. البيانات الحالية تبقى ولا تُحذف."
@@ -2092,10 +2088,10 @@ msgid "running in the background"
 msgstr "يعمل في الخلفية"
 
 msgid "Game product"
-msgstr "منتج اللعبة"
+msgstr "منتج لعبة"
 
 msgid "Variation"
-msgstr "الاختلاف (Variation)"
+msgstr "النسخة (Variation)"
 
 msgid "SKU"
 msgstr "رمز المنتج (SKU)"
@@ -2104,22 +2100,22 @@ msgid "not found"
 msgstr "غير موجود"
 
 msgid "Variation #%1$d (product #%2$d)"
-msgstr "اختلاف رقم %1$d (المنتج رقم %2$d)"
+msgstr "نسخة رقم %1$d (منتج رقم %2$d)"
 
 msgid "Search products or variations…"
-msgstr "ابحث عن منتجات أو اختلافات…"
+msgstr "ابحث عن منتجات أو نسخ…"
 
 msgid "Search categories…"
-msgstr "ابحث عن تصنيفات…"
+msgstr "ابحث في الأقسام…"
 
 msgid "Add another group"
-msgstr "إضافة مجموعة أخرى"
+msgstr "أضف مجموعة أخرى"
 
 msgid "Search by name or SKU, or pick a variation. The order uses the product's own price; the code is a voucher for it."
-msgstr "ابحث بالاسم أو رمز المنتج (SKU)، أو اختر اختلافًا محددًا. الطلب يستخدم سعر المنتج نفسه؛ والكود قسيمة له."
+msgstr "ابحث بالاسم أو SKU، أو اختر نسخة. الطلب يستخدم سعر المنتج نفسه، والكود قسيمة له."
 
 msgid "This product is out of stock. The gift order is still created (the total is 0) and stock is not checked when the code is redeemed."
-msgstr "هذا المنتج غير متوفر في المخزون. سيتم إنشاء طلب الهدية رغم ذلك (الإجمالي 0) ولا يتم فحص المخزون عند استخدام الكود."
+msgstr "هذا المنتج غير متوفر. سيُنشأ طلب الهدية رغم ذلك (الإجمالي 0)، ولن يُفحص المخزون عند شحن الكود."
 
 msgid "The amount added to the customer's wallet."
 msgstr "المبلغ الذي يُضاف إلى محفظة العميل."
@@ -2131,7 +2127,7 @@ msgid "The wallet batch is created in THIS currency (no conversion)."
 msgstr "دفعة المحفظة تُنشأ بهذه العملة (بدون تحويل)."
 
 msgid "Fixed discount: converted to the cart currency at use. Percent discount: used only for the min/max amount rules; leave \"-\" to use the cart currency."
-msgstr "الخصم الثابت: يُحوَّل إلى عملة السلة عند الاستخدام. الخصم بالنسبة: تُستخدم العملة فقط في قواعد الحد الأدنى/الأقصى للمبلغ؛ اترك \"-\" لاستخدام عملة السلة."
+msgstr "الخصم الثابت: يُحوَّل لعملة السلة عند الاستخدام. الخصم بالنسبة: العملة تُستخدم فقط لقواعد الحد الأدنى والأقصى للمبلغ؛ اترك \"-\" لاستخدام عملة السلة."
 
 msgid "The chosen product was not found."
 msgstr "المنتج المختار غير موجود."
@@ -2140,13 +2136,13 @@ msgid "The chosen product is not published."
 msgstr "المنتج المختار غير منشور."
 
 msgid "Choose a specific variation of this product."
-msgstr "اختر اختلافًا محددًا لهذا المنتج."
+msgstr "اختر نسخة محددة من هذا المنتج."
 
 msgid "This product type cannot be used for a gift card."
-msgstr "نوع المنتج هذا لا يصلح لبطاقة هدية."
+msgstr "هذا النوع من المنتجات لا يصلح لبطاقة هدية."
 
 msgid "No variation ticked = the whole product (all its variations)."
-msgstr "بدون تحديد أي اختلاف = المنتج كله (كل اختلافاته)."
+msgstr "لو لم تحدد أي نسخة = المنتج كله (كل نسخه)."
 
 msgid "SKU:"
 msgstr "رمز المنتج (SKU):"
@@ -2155,37 +2151,37 @@ msgid "Out of stock"
 msgstr "غير متوفر"
 
 msgid "Loading variations…"
-msgstr "جارٍ تحميل الاختلافات…"
+msgstr "جارٍ تحميل النسخ…"
 
 msgid "All categories are listed, also those without products. A category covers the products in it."
-msgstr "كل التصنيفات معروضة، حتى التي ليس بها منتجات. التصنيف يشمل المنتجات التي بداخله."
+msgstr "كل الأقسام معروضة، حتى التي ليس بها منتجات. القسم يشمل المنتجات التي فيه."
 
 msgid "Search by name or SKU; variations and out-of-stock products are included. A variable product opens a box with its variations: tick some to limit it to them."
-msgstr "ابحث بالاسم أو برمز المنتج (SKU)؛ الاختلافات والمنتجات غير المتوفرة ضمن النتائج. المنتج المتغير يفتح مربعًا باختلافاته: حدد بعضها لتقصر الاختيار عليها."
+msgstr "ابحث بالاسم أو SKU؛ النتائج تشمل النسخ والمنتجات غير المتوفرة. المنتج المتغير يفتح مربعًا فيه نسخه: حدد بعضها لتقصره عليها."
 
 msgid "Each group has a unique name and its categories, products and variations. Every group listed here applies."
-msgstr "لكل مجموعة اسم لا يتكرر، وتصنيفاتها ومنتجاتها واختلافاتها. كل المجموعات المذكورة هنا تنطبق."
+msgstr "لكل مجموعة اسم لا يتكرر، ولها أقسامها ومنتجاتها ونسخها. كل المجموعات هنا تنطبق."
 
 msgid "Group name (unique)"
 msgstr "اسم المجموعة (لا يتكرر)"
 
 msgid "Products and variations"
-msgstr "المنتجات والاختلافات"
+msgstr "المنتجات والنسخ"
 
 msgid "Choose valid categories or products, or set the scope to any product."
-msgstr "اختر تصنيفات أو منتجات صحيحة، أو اجعل النطاق أي منتج."
+msgstr "اختر أقسامًا أو منتجات صحيحة، أو اجعل النطاق أي منتج."
 
 msgid "Choose at least one category or product, or set the scope to any product."
-msgstr "اختر تصنيفًا أو منتجًا واحدًا على الأقل، أو اجعل النطاق أي منتج."
+msgstr "اختر قسمًا أو منتجًا واحدًا على الأقل، أو اجعل النطاق أي منتج."
 
 msgid "Choose what the balance can pay for."
-msgstr "اختر ما يمكن للرصيد أن يدفع ثمنه."
+msgstr "اختر ما يمكن دفعه بالرصيد."
 
 msgid "Can pay for"
 msgstr "يمكن أن يدفع ثمن"
 
 msgid "Add: the balance can only pay for these categories / products / variations. Deduct: only batches whose scope is fully inside this selection are debited; \"Any product\" debits any batch."
-msgstr "الإضافة: الرصيد يدفع فقط ثمن هذه التصنيفات / المنتجات / الاختلافات. الخصم: يُخصم فقط من الدفعات التي يقع نطاقها بالكامل داخل هذا الاختيار؛ \"أي منتج\" يخصم من أي دفعة."
+msgstr "الإضافة: الرصيد يدفع فقط ثمن هذه الأقسام / المنتجات / النسخ. الخصم: يُخصم فقط من الدفعات التي يقع نطاقها كله داخل هذا الاختيار؛ \"أي منتج\" يخصم من أي دفعة."
 
 msgid "Any product (no scope)"
 msgstr "أي منتج (بدون نطاق)"
@@ -2194,10 +2190,10 @@ msgid "Each product group needs a different name."
 msgstr "كل مجموعة منتجات تحتاج اسمًا مختلفًا."
 
 msgid "Choose at least one category, product or group."
-msgstr "اختر تصنيفًا أو منتجًا أو مجموعة واحدة على الأقل."
+msgstr "اختر قسمًا أو منتجًا أو مجموعة واحدة على الأقل."
 
 msgid "Include: only these count. Exclude: everything except these."
-msgstr "تضمين: هذه فقط تُحتسب. استبعاد: كل شيء ما عدا هذه."
+msgstr "تضمين: هذه فقط تُحسب. استبعاد: كل شيء ما عدا هذه."
 
 msgid "Whole cart (all products)"
 msgstr "السلة كلها (كل المنتجات)"
@@ -2209,7 +2205,7 @@ msgid "Each sample line needs a product, a quantity and a unit price."
 msgstr "كل سطر تجريبي يحتاج منتجًا وكمية وسعر وحدة."
 
 msgid "Lower number runs first: the first non-stackable rule that applies (free shipping included) blocks later non-stackable ones, and each later rule only discounts what is left of a line."
-msgstr "الرقم الأصغر يُنفَّذ أولًا: أول قاعدة غير قابلة للدمج تنطبق (ومنها الشحن المجاني) تمنع القواعد غير القابلة للدمج التي بعدها، وكل قاعدة لاحقة تخصم فقط من المتبقي من سعر السطر."
+msgstr "الرقم الأصغر يعمل أولًا: أول قاعدة غير قابلة للدمج تنطبق (ومنها الشحن المجاني) تمنع القواعد غير القابلة للدمج التي بعدها، وكل قاعدة بعدها تخصم فقط مما تبقى من السطر."
 
 msgid "Times are in the site time zone."
 msgstr "الأوقات بتوقيت الموقع."
@@ -2218,7 +2214,7 @@ msgid "Add another product"
 msgstr "أضف منتجًا آخر"
 
 msgid "Products mode only. Pick each product (or one variation) and how many of it one bundle needs. A variable product counts any of its variations."
-msgstr "لنمط المنتجات فقط. اختر كل منتج (أو اختلافًا واحدًا) وكم قطعة منه تحتاجها الحزمة الواحدة. المنتج المتغير يُحتسب بأي اختلاف منه."
+msgstr "لوضع المنتجات فقط. اختر كل منتج (أو نسخة واحدة) وكم قطعة منه تحتاجها الحزمة الواحدة. المنتج المتغير يُحسب بأي نسخة منه."
 
 msgid "Unit price"
 msgstr "سعر الوحدة"
@@ -2227,13 +2223,13 @@ msgid "Add another line"
 msgstr "أضف سطرًا آخر"
 
 msgid "Pick a product or a variation, its quantity and unit price. Categories are read from the real product."
-msgstr "اختر منتجًا أو اختلافًا وكميته وسعر الوحدة. التصنيفات تُقرأ من المنتج الحقيقي."
+msgstr "اختر منتجًا أو نسخة، وكميته وسعر الوحدة. الأقسام تُقرأ من المنتج الحقيقي."
 
 msgid "%d code(s) changed."
 msgstr "تم تغيير %d كود."
 
 msgid "A gift card has no value to change."
-msgstr "كارت الهدية ليس له قيمة لتغييرها."
+msgstr "بطاقة الهدية ليس لها قيمة لتغييرها."
 
 msgid "Accept this code only in the mobile app. The website refuses it."
 msgstr "اقبل هذا الكود في تطبيق الموبايل فقط. الموقع يرفضه."
@@ -2272,7 +2268,7 @@ msgid "Let customers request a withdrawal (only the customers chosen in the with
 msgstr "السماح للعملاء بطلب السحب (فقط العملاء المختارون في بوابة السحب أدناه)."
 
 msgid "Minimum: %s. The amount is held until the store reviews the request."
-msgstr "الحد الأدنى: %s. يتم حجز المبلغ لحين مراجعة الطلب."
+msgstr "الحد الأدنى: %s. المبلغ يُحجز لحين مراجعة المتجر للطلب."
 
 msgid "Mobile app only"
 msgstr "تطبيق الموبايل فقط"
@@ -2290,10 +2286,10 @@ msgid "My withdrawal requests"
 msgstr "طلبات السحب الخاصة بي"
 
 msgid "Name (for you)"
-msgstr "الاسم (للاستخدام الداخلي)"
+msgstr "الاسم (لك فقط)"
 
 msgid "Name (for you, shown in the list)"
-msgstr "الاسم (للاستخدام الداخلي، يظهر في القائمة)"
+msgstr "الاسم (لك فقط، يظهر في القائمة)"
 
 msgid "Never shown to customers."
 msgstr "لا يظهر للعملاء أبدًا."
@@ -2302,10 +2298,10 @@ msgid "Not enough balance for this withdrawal."
 msgstr "الرصيد غير كافٍ لهذا السحب."
 
 msgid "Off for everyone until you choose. Needs the \"Withdrawals\" feature switch above too."
-msgstr "مغلق للجميع حتى تختار. يحتاج أيضًا مفتاح ميزة \"السحب\" أعلاه."
+msgstr "مغلق للجميع حتى تختار. يحتاج أيضًا تشغيل مفتاح \"السحب\" بالأعلى."
 
 msgid "Redeem wallet codes for a customer (mobile app)"
-msgstr "استبدال أكواد المحفظة لعميل (تطبيق الموبايل)"
+msgstr "شحن أكواد المحفظة لعميل (تطبيق الموبايل)"
 
 msgid "Request a withdrawal"
 msgstr "طلب سحب"
@@ -2317,7 +2313,7 @@ msgid "The code has been used, so its value cannot change."
 msgstr "تم استخدام الكود، لذلك لا يمكن تغيير قيمته."
 
 msgid "The code itself is not stored and cannot be shown again. Type and currency cannot be changed; the value only before the first use."
-msgstr "الكود نفسه غير مخزَّن ولا يمكن عرضه مرة أخرى. لا يمكن تغيير النوع والعملة؛ ويمكن تغيير القيمة قبل أول استخدام فقط."
+msgstr "الكود نفسه غير محفوظ ولا يمكن عرضه مرة أخرى. لا يمكن تغيير النوع والعملة؛ والقيمة تتغير قبل أول استخدام فقط."
 
 msgid "The value cannot change: the code has been used."
 msgstr "لا يمكن تغيير القيمة: تم استخدام الكود."
@@ -2326,7 +2322,7 @@ msgid "The wallet page is not available."
 msgstr "صفحة المحفظة غير متاحة."
 
 msgid "User ids, logins or emails, separated by commas, when the mode is \"Selected customers only\"."
-msgstr "أرقام المستخدمين أو أسماء الدخول أو البريد، مفصولة بفواصل، عندما يكون الوضع \"العملاء المختارون فقط\"."
+msgstr "أرقام المستخدمين (ID) أو أسماء الدخول أو البريد الإلكتروني، مفصولة بفواصل، عندما يكون الوضع \"العملاء المختارون فقط\"."
 
 msgid "Uses: %1$d. Customers: %2$d. Total amount: %3$s."
 msgstr "الاستخدامات: %1$d. العملاء: %2$d. إجمالي المبلغ: %3$s."
@@ -2335,7 +2331,7 @@ msgid "Value (only before the first use)"
 msgstr "القيمة (قبل أول استخدام فقط)"
 
 msgid "Who can request a withdrawal"
-msgstr "مين يقدر يطلب سحب"
+msgstr "من يمكنه طلب السحب"
 
 msgid "Withdrawals are not available for your account."
 msgstr "السحب غير متاح لحسابك."
@@ -2347,7 +2343,7 @@ msgid "Your withdrawal request was sent. The amount is held until it is reviewed
 msgstr "تم إرسال طلب السحب. المبلغ محجوز لحين مراجعته."
 
 msgid "A game option: the buyer gets a gift code to show, or sends it to a registered customer."
-msgstr "خيار للعبة: المشتري يحصل على كود هدية يعرضه، أو يرسله لعميل مسجل."
+msgstr "خيار للعبة: المشتري يحصل على كود هدية يظهر له، أو يرسله لعميل مسجل."
 
 msgid "Buy as a gift"
 msgstr "شراء كهدية"
@@ -2356,16 +2352,16 @@ msgid "Buy as a gift is not available for this product or your account."
 msgstr "شراء كهدية غير متاح لهذا المنتج أو لحسابك."
 
 msgid "Code shown to you"
-msgstr "الكود معروض لك"
+msgstr "الكود يظهر لك"
 
 msgid "Redeem Code"
-msgstr "استبدال كود"
+msgstr "شحن الكود"
 
 msgid "Show me the code"
 msgstr "اعرض لي الكود"
 
 msgid "Show the \"Buy as a gift\" option on this game. Needs the Buy as a gift switch in Dr Wallet settings."
-msgstr "أظهر خيار \"شراء كهدية\" لهذه اللعبة. يحتاج مفتاح \"شراء كهدية\" في إعدادات Dr Wallet."
+msgstr "أظهر خيار \"شراء كهدية\" لهذه اللعبة. يحتاج تشغيل مفتاح \"شراء كهدية\" في إعدادات Dr Wallet."
 
 msgid "Your gift code"
 msgstr "كود الهدية الخاص بك"
@@ -2374,7 +2370,7 @@ msgid "A game gift order was placed for you"
 msgstr "تم إنشاء طلب لعبة هدية لك"
 
 msgid "Buy as a gift: gift order #%d was created for the customer."
-msgstr "شراء كهدية: تم إنشاء طلب الهدية #%d على حساب العميل."
+msgstr "شراء كهدية: تم إنشاء طلب الهدية #%d للعميل."
 
 msgid "Gift order: paid by the buyer."
 msgstr "طلب هدية: مدفوع من المشتري."
@@ -2389,22 +2385,22 @@ msgid "Gift: %1$s x %2$d"
 msgstr "الهدية: %1$s × %2$d"
 
 msgid "Good news! %1$s bought you a gift."
-msgstr "أخبار حلوة! %1$s اشترى لك هدية."
+msgstr "خبر سار! %1$s اشترى لك هدية."
 
 msgid "You can see it in your account: %1$s"
-msgstr "تقدر تتابعه من حسابك: %1$s"
+msgstr "يمكنك رؤيتها في حسابك: %1$s"
 
 msgid "Your order #%1$s is now processing, and we are working on it. We will send you the delivery details on this order."
-msgstr "طلبك #%1$s قيد المعالجة الآن، ونحن نعمل عليه. هنبعتلك تفاصيل التسليم على نفس الطلب."
+msgstr "طلبك #%1$s قيد التنفيذ الآن ونعمل عليه. سنرسل لك تفاصيل التسليم على هذا الطلب."
 
 msgid "Gift code redeemed by the customer."
-msgstr "تم استبدال كود الهدية من العميل."
+msgstr "تم شحن كود الهدية من العميل."
 
 msgid "Give this code to the person who will receive the gift. It works once, on the Redeem Code page. It stays here until it is used."
-msgstr "أعطِ هذا الكود للشخص الذي سيستلم الهدية. يعمل مرة واحدة من صفحة استبدال الكود. يظل معروضًا هنا حتى يُستخدم."
+msgstr "أعطِ هذا الكود للشخص الذي سيستلم الهدية. يعمل مرة واحدة من صفحة شحن الكود. يبقى هنا حتى يُستخدم."
 
 msgid "Your code was accepted. Your order is being processed."
-msgstr "تم قبول الكود. طلبك قيد المعالجة."
+msgstr "تم قبول الكود. طلبك قيد التنفيذ."
 
 msgid "%d gift line(s) added to your cart."
 msgstr "تمت إضافة %d سطر هدية إلى السلة."
@@ -2428,7 +2424,7 @@ msgid "A gift line can hold at most %d units."
 msgstr "الحد الأقصى لسطر الهدية هو %d وحدات."
 
 msgid "A gift must be paid online. Choose another payment method."
-msgstr "الهدية لازم تتدفع أونلاين. اختر طريقة دفع أخرى."
+msgstr "يجب دفع الهدية أونلاين. اختر طريقة دفع أخرى."
 
 msgid "Buy as a gift: %1$d code(s) issued, %2$d gift order(s) created."
 msgstr "شراء كهدية: تم إصدار %1$d كود وإنشاء %2$d طلب هدية."
@@ -2437,13 +2433,13 @@ msgid "Buy as a gift: %1$d unused code(s) of %2$d were disabled. Codes already u
 msgstr "شراء كهدية: تم تعطيل %1$d كود غير مستخدم من أصل %2$d. الأكواد المستخدمة بالفعل لم تتأثر."
 
 msgid "Buy as a gift: gift order #%d was created but could NOT be set to processing or announced. Check it."
-msgstr "شراء كهدية: تم إنشاء طلب الهدية #%d لكن تعذر تحويله إلى قيد المعالجة أو إبلاغ المستلم. راجعه."
+msgstr "شراء كهدية: تم إنشاء طلب الهدية #%d لكن تعذر تحويله إلى قيد التنفيذ أو إرسال الإشعار. راجعه."
 
 msgid "Buy as a gift: issue the gift again"
 msgstr "شراء كهدية: إصدار الهدية مرة أخرى"
 
 msgid "Buy as a gift: issuing FAILED and was undone, so nothing was issued. Fix the cause, then use the order action \"Buy as a gift: issue the gift again\"."
-msgstr "شراء كهدية: فشل الإصدار وتم التراجع عنه، ولم يصدر أي شيء. عالج السبب ثم استخدم إجراء الطلب \"شراء كهدية: إصدار الهدية مرة أخرى\"."
+msgstr "شراء كهدية: فشل الإصدار وتم التراجع عنه، فلم يصدر أي شيء. أصلح السبب، ثم استخدم إجراء الطلب \"شراء كهدية: إصدار الهدية مرة أخرى\"."
 
 msgid "Buy as a gift: nothing was issued. A gift needs a real payment, and this order uses a payment method that collects none (such as cash on delivery)."
 msgstr "شراء كهدية: لم يصدر أي شيء. الهدية تحتاج دفعًا فعليًا، وهذا الطلب يستخدم طريقة دفع لا تحصّل أي مبلغ (مثل الدفع عند الاستلام)."
@@ -2497,7 +2493,7 @@ msgid "This request is already being processed. Please wait a moment."
 msgstr "هذا الطلب قيد التنفيذ بالفعل. انتظر لحظة من فضلك."
 
 msgid "To use it, create an account or log in, then enter the code on the Redeem Code page: %s"
-msgstr "لاستخدامه، أنشئ حسابًا أو سجّل الدخول، ثم أدخل الكود في صفحة استبدال الكود: %s"
+msgstr "لاستخدامه، أنشئ حسابًا أو سجّل الدخول، ثم أدخل الكود في صفحة شحن الكود: %s"
 
 msgid "We also emailed the code to the person you chose."
 msgstr "أرسلنا الكود أيضًا بالبريد الإلكتروني للشخص الذي اخترته."
@@ -2520,13 +2516,13 @@ msgid "Detect payment gateways automatically"
 msgstr "اكتشاف بوابات الدفع تلقائيًا"
 
 msgid "Scan the payment gateways installed on this site and sort them into online payment, manual confirmation and cash on delivery. Check the result in \"Payment gateways\" below: a gateway that is only guessed is not offered for a gift until you confirm it."
-msgstr "فحص بوابات الدفع المثبتة على هذا الموقع وتصنيفها إلى دفع إلكتروني وتأكيد يدوي ودفع عند الاستلام. راجع النتيجة في قسم \"بوابات الدفع\" بالأسفل: البوابة المُخمَّن نوعها لا تُعرض للهدايا حتى تؤكدها."
+msgstr "افحص بوابات الدفع المثبتة على هذا الموقع وقسّمها إلى: دفع إلكتروني، وتأكيد يدوي، ودفع عند الاستلام. راجع النتيجة في \"بوابات الدفع\" بالأسفل: البوابة التي نوعها مجرد تخمين لا تظهر للهدايا حتى تؤكدها."
 
 msgid "Online gateways for top-up automatically"
 msgstr "البوابات الإلكترونية لشحن المحفظة تلقائيًا"
 
 msgid "Offer every enabled gateway you confirmed as online payment for top-up, in addition to the ticked ones (needs automatic gateway detection)."
-msgstr "عرض كل بوابة مفعّلة أكدت أنها دفع إلكتروني لشحن المحفظة، بالإضافة إلى البوابات المحددة (يتطلب الاكتشاف التلقائي للبوابات)."
+msgstr "اعرض لشحن المحفظة كل بوابة مفعّلة أكدت أنها دفع إلكتروني، بالإضافة إلى البوابات المحددة (يحتاج الاكتشاف التلقائي للبوابات)."
 
 msgid "Online payment"
 msgstr "دفع إلكتروني"
@@ -2541,13 +2537,13 @@ msgid "Payment gateways"
 msgstr "بوابات الدفع"
 
 msgid "Found on this site. Used only when \"Detect payment gateways automatically\" is on. A guess is treated like cash on delivery (no credit at Processing, never offered for a gift) until you choose its kind here."
-msgstr "البوابات الموجودة على هذا الموقع. تُستخدم فقط عند تشغيل \"اكتشاف بوابات الدفع تلقائيًا\". التصنيف المُخمَّن يُعامل معاملة الدفع عند الاستلام (لا إضافة رصيد عند قيد المعالجة، ولا تُعرض للهدايا) حتى تختار نوعها هنا."
+msgstr "البوابات الموجودة على هذا الموقع. تُستخدم فقط عند تشغيل \"اكتشاف بوابات الدفع تلقائيًا\". البوابة المُخمَّنة تُعامل مثل الدفع عند الاستلام (لا يُضاف رصيد عند قيد التنفيذ، ولا تظهر للهدايا أبدًا) حتى تختار نوعها هنا."
 
 msgid "not installed"
 msgstr "غير مثبتة"
 
 msgid "guessed, please check"
-msgstr "تخمين، برجاء المراجعة"
+msgstr "تخمين، يرجى المراجعة"
 
 #. translators: %s: detected gateway kind.
 #, php-format
@@ -2557,7 +2553,7 @@ msgstr "تلقائي: %s"
 #. translators: %s: gateway ids.
 #, php-format
 msgid "Please choose the kind of these gateways: %s. Until you do, they are never offered for a gift, never credited at Processing, and never added to top-up automatically."
-msgstr "برجاء اختيار نوع هذه البوابات: %s. حتى تفعل ذلك، لن تُعرض للهدايا، ولن يُضاف الرصيد عند قيد المعالجة، ولن تُضاف لشحن المحفظة تلقائيًا."
+msgstr "يرجى اختيار نوع هذه البوابات: %s. حتى تفعل ذلك، لن تظهر للهدايا أبدًا، ولن يُضاف رصيد عند قيد التنفيذ، ولن تُضاف تلقائيًا لشحن المحفظة."
 
 msgid "Gift"
 msgstr "هدية"
@@ -2568,7 +2564,7 @@ msgid "Sent to: %s"
 msgstr "تُرسل إلى: %s"
 
 msgid "Buy as a gift: waiting for you to confirm the payment. Once the money is received, change the status to Processing by hand, or use the order action \"Buy as a gift: payment received, issue the gift\"."
-msgstr "شراء كهدية: في انتظار تأكيدك للدفع. بعد استلام المبلغ، غيّر الحالة إلى قيد المعالجة يدويًا، أو استخدم إجراء الطلب \"شراء كهدية: تم استلام الدفع، أصدر الهدية\"."
+msgstr "شراء كهدية: في انتظار تأكيدك للدفع. بعد استلام المبلغ، غيّر الحالة إلى قيد التنفيذ يدويًا، أو استخدم إجراء الطلب \"شراء كهدية: تم استلام الدفع، أصدر الهدية\"."
 
 msgid "Buy as a gift: payment received, issue the gift"
 msgstr "شراء كهدية: تم استلام الدفع، أصدر الهدية"
@@ -2595,16 +2591,16 @@ msgid "Gift orders wait for payment"
 msgstr "طلبات الهدايا تنتظر الدفع"
 
 msgid "Any payment method may pay for a gift. An order that is not paid online waits unpaid (Pending payment, or On hold for cash on delivery), with the gift details written on it, and is never cancelled automatically. The gift is issued once you confirm the money: change the status to Processing by hand, or use the order action \"Buy as a gift: payment received, issue the gift\"."
-msgstr "يمكن دفع الهدية بأي وسيلة دفع. الطلب غير المدفوع إلكترونيًا يبقى غير مدفوع (بانتظار الدفع، أو قيد الانتظار للدفع عند الاستلام)، ومكتوب عليه كل بيانات الهدية، ولا يُلغى تلقائيًا أبدًا. تُصدر الهدية بعد أن تؤكد استلام المبلغ: غيّر الحالة إلى قيد المعالجة يدويًا، أو استخدم إجراء الطلب \"شراء كهدية: تم استلام الدفع، أصدر الهدية\"."
+msgstr "يمكن دفع الهدية بأي طريقة دفع. الطلب غير المدفوع إلكترونيًا ينتظر بدون دفع (بانتظار الدفع، أو معلّق للدفع عند الاستلام)، وعليه بيانات الهدية، ولا يُلغى تلقائيًا أبدًا. تصدر الهدية بعد أن تؤكد استلام المبلغ: غيّر الحالة إلى قيد التنفيذ يدويًا، أو استخدم إجراء الطلب \"شراء كهدية: تم استلام الدفع، أصدر الهدية\"."
 
 msgid "Export / import settings"
 msgstr "تصدير / استيراد الإعدادات"
 
 msgid "Download these settings as a file and import them on another site running this plugin."
-msgstr "تنزيل هذه الإعدادات كملف واستيرادها على موقع آخر يعمل عليه هذا البلجن."
+msgstr "نزّل هذه الإعدادات كملف واستوردها على موقع آخر عليه هذا البلجن."
 
 msgid "Copy these settings to another site running this plugin. The file holds the settings only: no balances, codes, rules, API keys or customer lists. An import is checked like a normal save and replaces the settings it carries; payment gateways that do not exist on this site are left out."
-msgstr "انقل هذه الإعدادات إلى موقع آخر يعمل عليه هذا البلجن. الملف يحتوي على الإعدادات فقط: بدون أرصدة أو أكواد أو قواعد أو مفاتيح API أو قوائم عملاء. يُفحص الاستيراد مثل الحفظ العادي ويستبدل الإعدادات الموجودة في الملف؛ وتُستبعد بوابات الدفع غير الموجودة على هذا الموقع."
+msgstr "انسخ هذه الإعدادات إلى موقع آخر عليه هذا البلجن. الملف فيه الإعدادات فقط: بدون أرصدة أو أكواد أو قواعد أو مفاتيح API أو قوائم عملاء. الاستيراد يُفحص مثل الحفظ العادي ويستبدل الإعدادات الموجودة في الملف؛ وبوابات الدفع غير الموجودة على هذا الموقع لا تُستورد."
 
 msgid "Download settings file"
 msgstr "تنزيل ملف الإعدادات"
@@ -2660,7 +2656,7 @@ msgid "Phone digits must be a whole number from 6 to 15."
 msgstr "عدد أرقام التليفون يجب أن يكون رقمًا صحيحًا من 6 إلى 15."
 
 msgid "On this network, old balances are moved on the main site only, so they are never credited twice."
-msgstr "على هذه الشبكة تُنقل الأرصدة القديمة على الموقع الرئيسي فقط، حتى لا تُضاف مرتين أبدًا."
+msgstr "على هذه الشبكة، تُنقل الأرصدة القديمة في الموقع الرئيسي فقط، حتى لا تُضاف مرتين أبدًا."
 
 #. translators: %s: wallet currencies.
 #, php-format
@@ -2692,7 +2688,7 @@ msgstr "غير متاح - التحويل من وإلى هذه العملة مر�
 #. translators: 1: rate, 2: source (FOX or manual value).
 #, php-format
 msgid "in force: %1$s (%2$s)"
-msgstr "المعمول به: %1$s (%2$s)"
+msgstr "المطبق: %1$s (%2$s)"
 
 #. translators: 1: currency, 2: base currency.
 #, php-format
@@ -2719,15 +2715,15 @@ msgid "Invalid withdrawal mode."
 msgstr "وضع السحب غير صالح."
 
 msgid "Gift card"
-msgstr "قسيمة هدية"
+msgstr "بطاقة هدية"
 
 msgid "This top-up order was refunded or cancelled after the wallet was credited. The credit stays in the customer wallet: deduct it in Dr Wallet > Customers if needed."
-msgstr "تم استرجاع أو إلغاء طلب الشحن هذا بعد إضافة الرصيد للمحفظة. الرصيد يبقى في محفظة العميل: اخصمه من Dr Wallet > العملاء إذا لزم الأمر."
+msgstr "تم استرجاع أو إلغاء طلب شحن المحفظة هذا بعد إضافة الرصيد. الرصيد يبقى في محفظة العميل: اخصمه من Dr Wallet > العملاء عند الحاجة."
 
 #. translators: %s: cashback amount and currency.
 #, php-format
 msgid "Cashback of %s was given for this order and stays in the customer wallet: deduct it in Dr Wallet > Customers if needed."
-msgstr "تم منح استرداد نقدي بقيمة %s لهذا الطلب ويبقى في محفظة العميل: اخصمه من Dr Wallet > العملاء إذا لزم الأمر."
+msgstr "تم منح كاش باك بقيمة %s لهذا الطلب، وهو يبقى في محفظة العميل: اخصمه من Dr Wallet > العملاء عند الحاجة."
 
 msgid "Dr Wallet: old wallet balances are not moved yet because their currency is unknown (the shop currency is not a wallet currency). Choose \"Legacy balance currency\" in Dr Wallet > Settings."
 msgstr "Dr Wallet: لم تُنقل أرصدة المحفظة القديمة بعد لأن عملتها غير معروفة (عملة المتجر ليست من عملات المحفظة). اختر \"عملة الرصيد القديم\" من Dr Wallet > الإعدادات."
@@ -2747,39 +2743,39 @@ msgid "Important:"
 msgstr "مهم:"
 
 msgid "Check the email address carefully. You are responsible for it: a gift sent to a wrong address goes to someone else, and once the gift is sent it cannot be refunded or cancelled."
-msgstr "راجع البريد الإلكتروني جيدًا، فأنت المسؤول عنه: الهدية المرسلة لعنوان خاطئ تذهب لشخص آخر، وبعد إرسال الهدية لا يمكن استرداد قيمتها أو إلغاؤها."
+msgstr "راجع البريد الإلكتروني جيدًا، فأنت المسؤول عنه: الهدية المرسلة لعنوان خاطئ تذهب لشخص آخر، وبعد إرسال الهدية لا يمكن استرجاعها أو إلغاؤها."
 
 msgid "I checked the email address and I accept that a sent gift cannot be refunded or cancelled."
-msgstr "راجعت البريد الإلكتروني وأوافق على أن الهدية بعد إرسالها لا يمكن استرداد قيمتها أو إلغاؤها."
+msgstr "راجعت البريد الإلكتروني وأوافق على أن الهدية بعد إرسالها لا يمكن استرجاعها أو إلغاؤها."
 
 msgid "Enter the email address of the person who receives the gift."
 msgstr "أدخل البريد الإلكتروني للشخص الذي سيستلم الهدية."
 
 msgid "Please confirm that you checked the email address: a sent gift cannot be refunded or cancelled."
-msgstr "برجاء تأكيد أنك راجعت البريد الإلكتروني: الهدية بعد إرسالها لا يمكن استرداد قيمتها أو إلغاؤها."
+msgstr "يرجى تأكيد أنك راجعت البريد الإلكتروني: الهدية بعد إرسالها لا يمكن استرجاعها أو إلغاؤها."
 
 msgid "Send gifts by email only"
 msgstr "إرسال الهدايا بالبريد الإلكتروني فقط"
 
 msgid "The buyer can only type an email address (no phone number), sees a warning that a wrong address sends the gift to someone else with no refund or cancellation once it is sent, and must tick a confirmation before adding the gift to the cart."
-msgstr "يكتب المشتري بريدًا إلكترونيًا فقط (بدون رقم تليفون)، ويرى تحذيرًا بأن العنوان الخاطئ يرسل الهدية لشخص آخر بدون استرداد للقيمة أو إلغاء بعد الإرسال، ويجب أن يؤكد ذلك قبل إضافة الهدية إلى السلة."
+msgstr "يكتب المشتري بريدًا إلكترونيًا فقط (بدون رقم هاتف)، ويرى تحذيرًا بأن العنوان الخاطئ يرسل الهدية لشخص آخر، ولا استرجاع ولا إلغاء بعد الإرسال، ويجب أن يضع علامة التأكيد قبل إضافة الهدية إلى السلة."
 
 #. translators: %s: date and time (UTC).
 #, php-format
 msgid "buyer confirmed the email address and the no-refund warning on %s UTC"
-msgstr "أكد المشتري البريد الإلكتروني وتحذير عدم استرداد القيمة في %s بتوقيت UTC"
+msgstr "أكد المشتري البريد الإلكتروني وتحذير عدم الاسترجاع في %s بتوقيت UTC"
 
 msgid "We could not use that email address for the gift. Check it, or choose to see the code yourself."
 msgstr "لم نتمكن من استخدام هذا البريد الإلكتروني للهدية. راجعه، أو اختر أن ترى الكود بنفسك."
 
 msgid "A gift in your cart must be added again: remove it, then send it to an email address and confirm the warning."
-msgstr "يجب إضافة هدية في سلتك من جديد: احذفها، ثم أرسلها إلى بريد إلكتروني وأكد التحذير."
+msgstr "هدية في سلتك يجب إضافتها من جديد: احذفها، ثم أرسلها إلى بريد إلكتروني وأكد التحذير."
 
 msgid "I understand that once I place the order and receive the code, the code or gift cannot be refunded or exchanged in any way."
-msgstr "أُقرّ بأنه بمجرد إتمام الطلب واستلام الكود، لا يمكن استرجاع الكود أو الهدية أو استبدالهما نهائيًا."
+msgstr "أفهم أنه بعد إتمام الطلب واستلام الكود، لا يمكن استرجاع الكود أو الهدية أو استبدالهما بأي شكل."
 
 msgid "Please accept the notice: once the order is placed and the code is received, the code or gift cannot be refunded or exchanged in any way."
-msgstr "برجاء الموافقة على التنبيه: بمجرد إتمام الطلب واستلام الكود، لا يمكن استرجاع الكود أو الهدية أو استبدالهما نهائيًا."
+msgstr "يرجى الموافقة على التنبيه: بعد إتمام الطلب واستلام الكود، لا يمكن استرجاع الكود أو الهدية أو استبدالهما بأي شكل."
 
 msgid "Code product: no refund once paid"
 msgstr "منتج كود: لا استرجاع بعد الدفع"
@@ -2826,7 +2822,7 @@ msgid "Platform cashback"
 msgstr "كاش باك المنصة"
 
 msgid "Lets a connector plugin on this site add cashback sent by an outside platform (for example a reward for an approved review): once per reference, with an expiry date (default: \"Platform cashback life\" below), cancellable for the unspent part, and readable with its remaining amount. It can only pay for purchases: never withdrawn or transferred. Expired cashback is removed on its date with a line in the customer history."
-msgstr "يسمح لبلجن ربط على هذا الموقع بإضافة كاش باك مرسل من منصة خارجية (مثل مكافأة على مراجعة تمت الموافقة عليها): مرة واحدة لكل مرجع، بتاريخ انتهاء (الافتراضي: \"مدة كاش باك المنصة\" بالأسفل)، ويمكن إلغاء الجزء غير المصروف منه، وقراءته بالمبلغ المتبقي. يُستخدم في الشراء فقط: لا يُسحب ولا يُحوَّل أبدًا. الكاش باك المنتهي يُزال في موعده مع سطر في سجل العميل."
+msgstr "يسمح لبلجن ربط على هذا الموقع بإضافة كاش باك من منصة خارجية (مثل مكافأة على مراجعة تمت الموافقة عليها): مرة واحدة لكل مرجع، مع تاريخ انتهاء (الافتراضي: \"مدة كاش باك المنصة\" بالأسفل)، ويمكن إلغاء الجزء غير المصروف منه، ومعرفة المبلغ المتبقي منه. يُستخدم في الشراء فقط: لا يُسحب ولا يُحوَّل أبدًا. الكاش باك المنتهي يُحذف في موعده مع سطر في سجل العميل."
 
 msgid "Cashback can only be spent on purchases: it cannot be withdrawn or transferred."
 msgstr "الكاش باك يُصرف في الشراء فقط: لا يمكن سحبه ولا تحويله."
@@ -2966,7 +2962,7 @@ msgid "Available balance"
 msgstr "الرصيد المتاح"
 
 msgid "Top up"
-msgstr "شحن الرصيد"
+msgstr "شحن المحفظة"
 
 #. translators: %s: date and time.
 #, php-format
@@ -3006,15 +3002,15 @@ msgid "Once you place the order and receive the code, the gift cannot be refunde
 msgstr "بمجرد إتمام الطلب واستلام الكود، لا يمكن استرجاع الهدية أو استبدالها نهائيًا."
 
 msgid "Gift orders ready at payment"
-msgstr "أوردرات الهدايا جاهزة وقت الدفع"
+msgstr "طلبات الهدايا جاهزة عند الدفع"
 
 msgid "When a gift is bought as a code, the game order is created as soon as the gift is paid, so you can prepare it. It shows in no customer account (Pending payment, under the buyer's name with a note) until the code is redeemed; then it moves to the account that redeemed it and goes to Processing. If someone else redeems it, the buyer gets a note that the gift was redeemed. Stock is taken once, by the purchase."
-msgstr "عند شراء هدية ككود، يُنشأ أوردر اللعبة بمجرد دفع الهدية لتتمكن من تجهيزه. لا يظهر في حساب أي عميل (بانتظار الدفع، باسم المشتري مع ملاحظة) حتى يُشحن الكود؛ ثم ينتقل إلى الحساب الذي شحنه ويصبح قيد التنفيذ. إذا شحنه شخص آخر، يصل للمشتري تنبيه بأن الهدية تم شحنها. يُخصم المخزون مرة واحدة فقط مع الشراء."
+msgstr "عند شراء هدية ككود، يُنشأ طلب اللعبة بمجرد دفع الهدية، لتتمكن من تجهيزه. لا يظهر في حساب أي عميل (بانتظار الدفع، باسم المشتري مع ملاحظة) حتى يُشحن الكود؛ ثم ينتقل إلى الحساب الذي شحنه ويصبح قيد التنفيذ. إذا شحنه شخص آخر، يصل للمشتري تنبيه بأن الهدية تم شحنها. يُخصم المخزون مرة واحدة فقط عند الشراء."
 
 #. translators: 1: purchase order number, 2: buyer name.
 #, php-format
 msgid "Gift bought in order #%1$s by %2$s. Waiting for the code to be redeemed; it moves to the account that redeems it."
-msgstr "هدية مشتراة في الطلب #%1$s بواسطة %2$s. بانتظار شحن الكود؛ ينتقل الطلب إلى الحساب الذي يشحنه."
+msgstr "هدية تم شراؤها في الطلب #%1$s بواسطة %2$s. بانتظار شحن الكود؛ ينتقل الطلب إلى الحساب الذي يشحنه."
 
 #. translators: %s: order numbers.
 #, php-format
@@ -3044,7 +3040,7 @@ msgid "Send a completed order as a gift"
 msgstr "إرسال طلب مكتمل كهدية"
 
 msgid "Choose the products and / or categories whose completed orders may be sent. Nothing chosen = every product. An order is offered only when all its products are allowed."
-msgstr "اختر المنتجات و/أو الأقسام التي يمكن إرسال طلباتها المكتملة. عدم اختيار شيء = كل المنتجات. يظهر الخيار للطلب فقط إذا كانت كل منتجاته مسموحة."
+msgstr "اختر المنتجات و/أو الأقسام التي يمكن إرسال طلباتها المكتملة. بدون اختيار = كل المنتجات. يظهر الخيار للطلب فقط إذا كانت كل منتجاته مسموحة."
 
 msgid "Search by name or SKU (3 letters); tick as many as you need."
 msgstr "ابحث بالاسم أو SKU (3 حروف)، واختر ما تحتاجه."
@@ -3056,16 +3052,16 @@ msgid "Waiting period (days)"
 msgstr "مدة الانتظار (بالأيام)"
 
 msgid "An order can be sent only this many days after its owner got it (purchase or gift received). Default 10; 0 = no wait. One order can be exempted from the order screen (Order actions)."
-msgstr "لا يمكن إرسال الطلب إلا بعد مرور هذا العدد من الأيام من حصول مالكه عليه (الشراء أو استلام الهدية). الافتراضي 10؛ 0 = بدون انتظار. يمكن استثناء طلب معيّن من شاشة الطلب (إجراءات الطلب)."
+msgstr "يمكن إرسال الطلب فقط بعد مرور هذا العدد من الأيام من حصول صاحبه عليه (الشراء أو استلام الهدية). الافتراضي 10، و0 = بدون انتظار. يمكن استثناء طلب واحد من شاشة الطلب (إجراءات الطلب)."
 
 msgid "Customers can send a completed order (only the products or categories you choose below) to another account with a one-time code: after a warning and a tick, the code is shown once; whoever redeems it on Redeem Code gets the order, with all its details and its original date, and it leaves the sender's account. The code cannot be cancelled or refunded by the customer. The order screen shows the full ownership history."
-msgstr "يستطيع العملاء إرسال طلب مكتمل (للمنتجات أو الأقسام التي تختارها بالأسفل فقط) إلى حساب آخر بكود يُستخدم مرة واحدة: بعد تحذير وموافقة، يظهر الكود مرة واحدة؛ ومن يشحنه في صفحة شحن الكود يحصل على الطلب بكل تفاصيله وبتاريخه الأصلي، ويختفي من حساب المُرسِل. لا يستطيع العميل إلغاء الكود أو استرجاعه. تعرض شاشة الطلب سجل الملكية كاملًا."
+msgstr "يمكن للعميل إرسال طلب مكتمل (فقط المنتجات أو الأقسام التي تختارها بالأسفل) إلى حساب آخر بكود يُستخدم مرة واحدة: بعد تحذير وعلامة موافقة، يظهر الكود مرة واحدة. من يشحن الكود في صفحة شحن الكود يحصل على الطلب بكل تفاصيله وتاريخه الأصلي، ويخرج الطلب من حساب المُرسِل. لا يستطيع العميل إلغاء الكود أو استرجاعه. شاشة الطلب تعرض سجل الملكية كاملًا."
 
 msgid "Send as a gift"
 msgstr "إرسال كهدية"
 
 msgid "Please tick the box to confirm that you understand the gift code cannot be cancelled or refunded."
-msgstr "برجاء التأشير على المربع لتأكيد أنك تفهم أن كود الهدية لا يمكن إلغاؤه أو استرجاعه."
+msgstr "من فضلك ضع علامة في المربع لتأكيد أنك تعرف أن كود الهدية لا يمكن إلغاؤه أو استرجاعه."
 
 msgid "This order cannot be sent as a gift."
 msgstr "لا يمكن إرسال هذا الطلب كهدية."
@@ -3093,13 +3089,13 @@ msgstr "أرسل هذا الطلب لصديق"
 #. translators: 1: waiting period in days, 2: days left, 3: date and time.
 #, php-format
 msgid "An order can be sent as a gift only %1$d days after you got it. %2$d day(s) left: available from %3$s."
-msgstr "لا يمكن إرسال الطلب كهدية إلا بعد %1$d يوم من حصولك عليه. متبقٍ %2$d يوم: متاح ابتداءً من %3$s."
+msgstr "يمكن إرسال الطلب كهدية فقط بعد %1$d يوم من حصولك عليه. باقي %2$d يوم: متاح من %3$s."
 
 msgid "You will get a gift code that only you know. Whoever redeems it on their account gets this order: it moves to their account with all its details and disappears from yours, and you lose any access to it. The code cannot be cancelled and the order cannot be refunded."
-msgstr "ستحصل على كود هدية لا يعرفه غيرك. من يشحنه على حسابه يحصل على هذا الطلب: ينتقل إلى حسابه بكل تفاصيله ويختفي من حسابك، وتفقد أي وصول أو صلاحية عليه. لا يمكن إلغاء الكود ولا استرجاع الطلب."
+msgstr "ستحصل على كود هدية لا يعرفه غيرك. من يشحنه على حسابه يحصل على هذا الطلب: ينتقل إلى حسابه بكل تفاصيله ويختفي من حسابك، ولن تستطيع الوصول إليه بعد ذلك. لا يمكن إلغاء الكود ولا استرجاع الطلب."
 
 msgid "I understand: the code cannot be cancelled or refunded, and I lose this order once the code is redeemed."
-msgstr "أفهم أن الكود لا يمكن إلغاؤه أو استرجاعه، وأنني أفقد هذا الطلب بمجرد شحن الكود."
+msgstr "فهمت: لا يمكن إلغاء الكود أو استرجاعه، وسأفقد هذا الطلب بمجرد شحن الكود."
 
 msgid "Create gift code"
 msgstr "إنشاء كود الهدية"
@@ -3178,13 +3174,13 @@ msgid "Gift received: order #%s is now in your account."
 msgstr "تم استلام الهدية: الطلب #%s أصبح الآن في حسابك."
 
 msgid "Wallet part NOT returned automatically: this order was sent as a gift to another account. Refund it by hand if needed."
-msgstr "لم يُرجَع جزء المحفظة تلقائيًا: تم إرسال هذا الطلب كهدية إلى حساب آخر. قم بالاسترجاع يدويًا إذا لزم الأمر."
+msgstr "لم يرجع جزء المحفظة تلقائيًا: هذا الطلب أُرسل كهدية إلى حساب آخر. استرجعه يدويًا إذا لزم الأمر."
 
 msgid "Codes for chosen customers"
 msgstr "أكواد لعملاء محددين"
 
 msgid "Create codes gets a customer search: one code that only the chosen customers can use (each up to \"Uses per customer\"), or a separate code for each chosen customer, locked to them, with an optional email to each. Every other customer is refused, on the website and in the app."
-msgstr "تظهر في «إنشاء الأكواد» خانة بحث عن العملاء: كود واحد لا يستخدمه إلا العملاء المختارون (كلٌّ منهم حتى «مرات الاستخدام لكل عميل»)، أو كود منفصل لكل عميل مختار مقفول عليه، مع إمكانية إرسال بريد لكل منهم. أي عميل آخر يُرفض، على الموقع وفي التطبيق."
+msgstr "في «إنشاء الأكواد» تظهر خانة بحث عن العملاء: كود واحد يستخدمه العملاء المختارون فقط (كل عميل حتى «مرات الاستخدام لكل عميل»)، أو كود منفصل لكل عميل مختار ومقفول عليه، مع إمكانية إرسال بريد لكل عميل. أي عميل آخر يُرفض، على الموقع وفي التطبيق."
 
 msgid "Choose at least one customer."
 msgstr "اختر عميلًا واحدًا على الأقل."
@@ -3196,16 +3192,16 @@ msgid "Use either \"Lock to customer\" or the customer list, not both."
 msgstr "استخدم إما «قفل على عميل» أو قائمة العملاء، وليس الاثنين معًا."
 
 msgid "Your code from %s"
-msgstr "الكود الخاص بك من %s"
+msgstr "كودك من %s"
 
 msgid "Hello %s,"
 msgstr "مرحبًا %s،"
 
 msgid "Here is your code: %s"
-msgstr "هذا هو الكود الخاص بك: %s"
+msgstr "هذا كودك: %s"
 
 msgid "Use it from My account > Redeem Code: %s"
-msgstr "استخدمه من حسابي > شحن كود: %s"
+msgstr "استخدمه من حسابي > شحن الكود: %s"
 
 msgid "This code works only on your account. Do not share it."
 msgstr "هذا الكود يعمل على حسابك فقط. لا تشاركه مع أحد."
@@ -3214,7 +3210,7 @@ msgid "Codes for your customers"
 msgstr "أكواد عملائك"
 
 msgid "Emails sent: %1$d. Failed: %2$d."
-msgstr "رسائل أُرسلت: %1$d. فشلت: %2$d."
+msgstr "تم الإرسال: %1$d. فشل: %2$d."
 
 msgid "Download as CSV"
 msgstr "تنزيل كملف CSV"
@@ -3241,13 +3237,13 @@ msgid "A separate code for each chosen customer"
 msgstr "كود منفصل لكل عميل مختار"
 
 msgid "One code: only the chosen customers can use it, each up to \"Uses per customer\" (Max uses still caps the total). A code each: every chosen customer gets their own code, locked to them; \"Number of codes\" is ignored."
-msgstr "كود واحد: لا يستخدمه إلا العملاء المختارون، كلٌّ منهم حتى «مرات الاستخدام لكل عميل» (ويظل «أقصى عدد استخدامات» حدًّا للإجمالي). كود لكل عميل: كل عميل مختار يأخذ كودًا خاصًا به مقفولًا عليه، ويُتجاهل «عدد الأكواد»."
+msgstr "كود واحد: يستخدمه العملاء المختارون فقط، كل عميل حتى «مرات الاستخدام لكل عميل» (و«أقصى عدد استخدامات» يظل حدًا للإجمالي). كود لكل عميل: كل عميل مختار يأخذ كودًا خاصًا به ومقفولًا عليه، ويتم تجاهل «عدد الأكواد»."
 
 msgid "Choose customers"
 msgstr "اختر العملاء"
 
 msgid "Search by name, email or ID (3 letters)"
-msgstr "ابحث بالاسم أو البريد أو الرقم (3 أحرف)"
+msgstr "ابحث بالاسم أو البريد أو ID (3 أحرف)"
 
 msgid "Type 3 letters, then pick as many customers as you need."
 msgstr "اكتب 3 أحرف، ثم اختر العملاء الذين تريدهم."
@@ -3259,10 +3255,10 @@ msgid "Email each customer their own code (in their language). The codes are als
 msgstr "أرسل لكل عميل الكود الخاص به بالبريد (بلغته). وتظهر الأكواد هنا أيضًا مرة واحدة."
 
 msgid "Connector (Social)"
-msgstr "الربط مع Social (الكونكتور)"
+msgstr "الربط (Social)"
 
 msgid "A connector plugin on this site shows the wallet in Social and acts on it through the drwallet_* functions. It runs as a WordPress user that can manage WooCommerce, and names the person in Social who acted; the audit log keeps that name."
-msgstr "بلجن ربط على هذا الموقع يعرض المحفظة في Social ويتعامل معها عبر دوال drwallet_*. يعمل باسم مستخدم ووردبريس يملك صلاحية إدارة ووكومرس، ويذكر الشخص الذي نفّذ العملية في Social؛ ويحتفظ سجل العمليات بهذا الاسم."
+msgstr "بلجن ربط على هذا الموقع يعرض المحفظة في Social ويتحكم فيها عن طريق دوال drwallet_*. يعمل كمستخدم WordPress له صلاحية إدارة WooCommerce، ويذكر اسم الشخص الذي نفّذ العملية في Social، ويحفظ سجل العمليات هذا الاسم."
 
 msgid "Read only"
 msgstr "قراءة فقط"
@@ -3274,19 +3270,19 @@ msgid "Connector access"
 msgstr "صلاحية الربط"
 
 msgid "Read only: Social can see everything but change nothing. Read and control: Social can also credit, debit, create codes, decide withdrawals, change settings and act for customers."
-msgstr "قراءة فقط: يرى Social كل شيء ولا يغيّر شيئًا. قراءة وتحكّم: يستطيع Social أيضًا الإضافة والخصم، وإنشاء الأكواد، والبتّ في طلبات السحب، وتغيير الإعدادات، والتنفيذ نيابةً عن العملاء."
+msgstr "قراءة فقط: Social يرى كل شيء ولا يغيّر شيئًا. قراءة وتحكّم: Social يستطيع أيضًا الإضافة والخصم، وإنشاء الأكواد، وقبول أو رفض طلبات السحب، وتغيير الإعدادات، والتنفيذ نيابةً عن العملاء."
 
 msgid "Customer emails"
 msgstr "رسائل العملاء"
 
 msgid "Social sends the customer messages"
-msgstr "Social هو من يرسل رسائل العملاء"
+msgstr "Social يرسل رسائل العملاء"
 
 msgid "When ticked, the wallet stops its automatic customer emails (expiry notices, gift notices) and Social sends its own messages from the events. Emails you send on purpose (Notify the customer, Email the codes) still go out. A gift code bought for someone without an account is still emailed: it is the only way the code reaches them."
-msgstr "عند التفعيل، توقف المحفظة رسائلها التلقائية للعملاء (تنبيهات الانتهاء وتنبيهات الهدايا) ويرسل Social رسائله من الأحداث. الرسائل التي ترسلها بنفسك (إشعار العميل، إرسال الأكواد بالبريد) تظل تُرسل. وكود الهدية المشترى لشخص بلا حساب يظل يُرسل بالبريد، لأنه الطريقة الوحيدة لوصول الكود إليه."
+msgstr "عند التفعيل، تتوقف رسائل المحفظة التلقائية للعملاء (تنبيهات الانتهاء والهدايا) ويرسل Social رسائله بناءً على الأحداث. الرسائل التي ترسلها بنفسك (إشعار العميل، إرسال الأكواد بالبريد) تظل تُرسل. وكود الهدية المشترى لشخص ليس له حساب يظل يُرسل بالبريد، لأنها الطريقة الوحيدة لوصول الكود إليه."
 
 msgid "A connector plugin on this site can read and, if you allow it below, change everything in the wallet for Social: wallets, history, totals, codes, gifts, withdrawals, rules and settings, and act for customers. The wallet also announces every saved change to it. Off: the connector functions answer feature_disabled and nothing is announced; the site works exactly as before."
-msgstr "بلجن ربط على هذا الموقع يستطيع قراءة كل ما في المحفظة لصالح Social، وتغييره إن سمحت بذلك بالأسفل: المحافظ، والسجل، والإجماليات، والأكواد، والهدايا، والسحب، والقواعد، والإعدادات، والتنفيذ نيابةً عن العملاء. وتُبلغه المحفظة بكل تغيير بعد حفظه. عند الإيقاف: ترد دوال الربط بـ feature_disabled ولا يُبلَّغ بشيء، ويعمل الموقع كما كان تمامًا."
+msgstr "بلجن ربط على هذا الموقع يستطيع قراءة كل شيء في المحفظة لصالح Social، وتغييره إذا سمحت بذلك بالأسفل: المحافظ، والسجل، والإجماليات، والأكواد، والهدايا، والسحب، والقواعد، والإعدادات، والتنفيذ نيابةً عن العملاء. والمحفظة تبلغه بكل تغيير يتم حفظه. عند الإيقاف: دوال الربط ترد بـ feature_disabled ولا يتم إبلاغه بشيء، والموقع يعمل كما كان تمامًا."
 
 msgid "Choose read only or read and control."
 msgstr "اختر قراءة فقط أو قراءة وتحكّم."
@@ -3328,7 +3324,7 @@ msgid "Cashback with this code"
 msgstr "كاش باك مع هذا الكود"
 
 msgid "The order that uses this code also earns cashback, added to the wallet when the order is completed, on what the code covers after its discount. For cashback only, leave the discount Value empty."
-msgstr "الطلب الذي يستخدم هذا الكود يكسب أيضًا كاش باك يُضاف إلى المحفظة عند اكتمال الطلب، على ما يغطيه الكود بعد خصمه. لكاش باك فقط، اترك قيمة الخصم فارغة."
+msgstr "الطلب الذي يستخدم هذا الكود يأخذ أيضًا كاش باك يُضاف إلى المحفظة عند اكتمال الطلب، على ما يغطيه الكود بعد خصمه. لو تريد كاش باك فقط، اترك قيمة الخصم فارغة."
 
 msgid "Percent: 0-100. Fixed: in the code currency (converted to the order currency)."
 msgstr "نسبة: 0-100. مبلغ ثابت: بعملة الكود (يُحوَّل إلى عملة الطلب)."
@@ -3346,7 +3342,7 @@ msgid "After this day the cashback cannot be used, even if its days after the or
 msgstr "بعد هذا اليوم لا يمكن استخدام الكاش باك، حتى لو لم تنته أيامه بعد الطلب. والطلبات التي تكتمل بعده لا تأخذ كاش باك."
 
 msgid "Cashback rule \"%s\": not given, its last day has passed."
-msgstr "قاعدة الكاش باك «%s»: لم يُعطَ الكاش باك، فقد مرّ آخر يوم لها."
+msgstr "قاعدة الكاش باك «%s»: لم يتم إعطاء الكاش باك لأن آخر يوم لها انتهى."
 
 msgid "Cashback to your wallet"
 msgstr "كاش باك إلى محفظتك"
@@ -3355,10 +3351,10 @@ msgid "Added when the order is completed."
 msgstr "يُضاف عند اكتمال الطلب."
 
 msgid "Discount code cashback not given: its last day has passed."
-msgstr "لم يُعطَ كاش باك كود الخصم: مرّ آخر يوم له."
+msgstr "لم يتم إعطاء كاش باك كود الخصم: آخر يوم له انتهى."
 
 msgid "Discount code cashback added to the wallet: %s."
-msgstr "أُضيف كاش باك كود الخصم إلى المحفظة: %s."
+msgstr "تمت إضافة كاش باك كود الخصم إلى المحفظة: %s."
 
 msgid "Give the cashback rule a name."
 msgstr "أعطِ قاعدة الكاش باك اسمًا."
@@ -3373,25 +3369,25 @@ msgid "Amounts must be numbers with at most 2 decimals."
 msgstr "يجب أن تكون المبالغ أرقامًا بخانتين عشريتين على الأكثر."
 
 msgid "Too many cashback rules."
-msgstr "قواعد الكاش باك كثيرة جدًا."
+msgstr "عدد قواعد الكاش باك كبير جدًا."
 
 msgid "The cashback rule was NOT saved."
-msgstr "لم تُحفظ قاعدة الكاش باك."
+msgstr "لم يتم حفظ قاعدة الكاش باك."
 
 msgid "Cashback rule saved."
-msgstr "حُفظت قاعدة الكاش باك."
+msgstr "تم حفظ قاعدة الكاش باك."
 
 msgid "Cashback rule enabled."
-msgstr "فُعّلت قاعدة الكاش باك."
+msgstr "تم تفعيل قاعدة الكاش باك."
 
 msgid "Cashback rule disabled."
-msgstr "أُوقفت قاعدة الكاش باك."
+msgstr "تم إيقاف قاعدة الكاش باك."
 
 msgid "Cashback rule deleted."
-msgstr "حُذفت قاعدة الكاش باك."
+msgstr "تم حذف قاعدة الكاش باك."
 
 msgid "Cashback for chosen products or categories, given when the order is completed. Each product in an order gets the rule that pays the most for it; the general cashback (Settings) pays on everything else. A rule ends at the earlier of its days after the order and its last day."
-msgstr "كاش باك لمنتجات أو أقسام مختارة، يُعطى عند اكتمال الطلب. كل منتج في الطلب يأخذ القاعدة التي تعطيه أكثر؛ والكاش باك العام (الإعدادات) يُحسب على الباقي. وينتهي كاش باك القاعدة عند الأقرب من أيامه بعد الطلب وآخر يوم له."
+msgstr "كاش باك لمنتجات أو أقسام مختارة، يُعطى عند اكتمال الطلب. كل منتج في الطلب يأخذ القاعدة التي تعطيه أكثر، والكاش باك العام (الإعدادات) يُحسب على الباقي. تنتهي القاعدة عند أقرب موعد: أيامها بعد الطلب أو آخر يوم لها."
 
 msgid "Add a cashback rule"
 msgstr "إضافة قاعدة كاش باك"
@@ -3421,7 +3417,7 @@ msgid "This rule gives cashback"
 msgstr "هذه القاعدة تعطي كاش باك"
 
 msgid "Search by name or SKU (3 letters); tick as many as you need. A variable product covers all its variations; pick a variation to cover only it."
-msgstr "ابحث بالاسم أو SKU (3 أحرف)؛ واختر ما تريد. المنتج المتغير يشمل كل خياراته؛ اختر خيارًا بعينه ليشمله وحده."
+msgstr "ابحث بالاسم أو SKU (3 أحرف) واختر ما تحتاجه. المنتج المتغير يشمل كل أنواعه؛ اختر نوعًا واحدًا ليشمله هو فقط."
 
 msgid "Percent of the product price"
 msgstr "نسبة من سعر المنتج"
@@ -3445,7 +3441,7 @@ msgid "Code uses per day, week or month"
 msgstr "عدد مرات استخدام الكود في اليوم أو الأسبوع أو الشهر"
 
 msgid "Create codes gets \"Uses per period\": a code allows that many uses a day, a week or a month (all customers together), stops when they are taken and works again next period, until it expires. Codes issued for a customer (gift codes, order gift codes) are used once and never get it."
-msgstr "يظهر في «إنشاء الأكواد» خيار «مرات الاستخدام في الفترة»: يسمح الكود بهذا العدد من الاستخدامات في اليوم أو الأسبوع أو الشهر (لكل العملاء معًا)، ويتوقف عند اكتمالها ويعود للعمل في الفترة التالية، حتى تنتهي صلاحيته. الأكواد التي تصدر لعميل (أكواد الهدايا وأكواد إهداء الطلبات) تُستخدم مرة واحدة ولا يُطبق عليها هذا الخيار."
+msgstr "في «إنشاء الأكواد» يظهر خيار «مرات الاستخدام في الفترة»: الكود يسمح بهذا العدد من الاستخدامات في اليوم أو الأسبوع أو الشهر (لكل العملاء معًا)، ويتوقف عند انتهائها ويعمل من جديد في الفترة التالية، حتى ينتهي الكود. الأكواد التي تصدر لعميل (أكواد الهدايا وأكواد إهداء الطلبات) تُستخدم مرة واحدة وليس لها هذا الخيار."
 
 msgid "\"Already redeemed\" message"
 msgstr "رسالة «تم شحن الكود من قبل»"
@@ -3484,22 +3480,22 @@ msgid "Per month"
 msgstr "في الشهر"
 
 msgid "All customers together. When the uses of a day, week or month are taken, the code stops and works again when the next period starts, until it expires. Max uses still caps the total. Days follow the site time zone; a week starts on the \"Week starts on\" day of Settings > General."
-msgstr "لكل العملاء معًا. عند اكتمال استخدامات اليوم أو الأسبوع أو الشهر يتوقف الكود ويعود للعمل مع بداية الفترة التالية، حتى تنتهي صلاحيته. ويظل «أقصى عدد استخدامات» حدًّا للإجمالي. الأيام بتوقيت الموقع؛ ويبدأ الأسبوع من يوم «بداية الأسبوع» في الإعدادات > عام."
+msgstr "لكل العملاء معًا. عند انتهاء استخدامات اليوم أو الأسبوع أو الشهر، يتوقف الكود ويعمل من جديد مع بداية الفترة التالية، حتى ينتهي الكود. و«أقصى عدد استخدامات» يظل حدًا للإجمالي. الأيام بتوقيت الموقع، والأسبوع يبدأ من يوم «بداية الأسبوع» في الإعدادات > عام."
 
 msgid "This code has already been redeemed."
 msgstr "تم شحن هذا الكود من قبل."
 
 msgid "This code has reached its limit for now. It works again from %s."
-msgstr "وصل هذا الكود إلى حده في هذه الفترة. يعمل مرة أخرى من %s."
+msgstr "وصل هذا الكود إلى حده الآن. سيعمل مرة أخرى من %s."
 
 msgid "Your wallet is frozen for a review after repeated wrong codes. You cannot use it or its balance until our team reviews it. Contact us; only our team can unfreeze it."
-msgstr "محفظتك موقوفة للمراجعة بعد محاولات متكررة بأكواد خاطئة. لا يمكنك استخدامها أو استخدام رصيدها حتى يراجعها فريقنا. تواصل معنا؛ فريقنا فقط يستطيع رفع الإيقاف."
+msgstr "محفظتك مجمّدة للمراجعة بعد تكرار أكواد خاطئة. لا يمكنك استخدامها أو استخدام رصيدها حتى يراجعها فريقنا. تواصل معنا؛ فريقنا فقط يستطيع فك التجميد."
 
 msgid "Enter a whole number in the allowed range."
 msgstr "أدخل رقمًا صحيحًا ضمن النطاق المسموح."
 
 msgid "Wrong codes per account (1 hour)"
-msgstr "الأكواد الخاطئة لكل حساب (ساعة)"
+msgstr "عدد الأكواد الخاطئة لكل حساب (في ساعة)"
 
 msgid "Default 5: after that many wrong codes in an hour, code redemption stops on the account."
 msgstr "الافتراضي 5: بعد هذا العدد من الأكواد الخاطئة في ساعة، يتوقف شحن الأكواد على الحساب."
@@ -3514,10 +3510,10 @@ msgid "Block when another account is used (hours)"
 msgstr "الحظر عند استخدام حساب آخر (ساعات)"
 
 msgid "Default 24. When a stopped account's connection then tries wrong codes with another account, or one connection tries wrong codes with several accounts, that connection, all those accounts and their other connections are blocked this long; each account sees a warning. Customers who share one connection (family, office, some mobile networks) can be blocked together."
-msgstr "الافتراضي 24. إذا جُرّبت أكواد خاطئة بحساب آخر من نفس اتصال حساب موقوف، أو جُرّبت أكواد خاطئة بعدة حسابات من اتصال واحد، يُحظر هذا الاتصال وكل هذه الحسابات واتصالاتها الأخرى لهذه المدة، ويرى كل حساب تحذيرًا. العملاء الذين يتشاركون اتصالًا واحدًا (عائلة، مكتب، بعض شبكات الموبايل) قد يُحظرون معًا."
+msgstr "الافتراضي 24. إذا جرّب اتصال حساب موقوف أكوادًا خاطئة بحساب آخر، أو جرّب اتصال واحد أكوادًا خاطئة بعدة حسابات، يتم حظر هذا الاتصال وكل هذه الحسابات واتصالاتها الأخرى لهذه المدة، ويظهر تحذير لكل حساب. العملاء الذين يستخدمون نفس الاتصال (عائلة، مكتب، بعض شبكات الموبايل) قد يُحظرون معًا."
 
 msgid "Site alarm after (wrong attempts in 10 minutes, everyone together)"
-msgstr "إنذار الموقع بعد (محاولات خاطئة في 10 دقائق، للجميع معًا)"
+msgstr "إنذار الموقع بعد (عدد المحاولات الخاطئة في 10 دقائق، من الجميع معًا)"
 
 msgid "Default 200. The site admin gets an email (at most once an hour) and the Audit log a line."
 msgstr "الافتراضي 200. يصل بريد لمدير الموقع (مرة في الساعة على الأكثر) ويُضاف سطر في سجل العمليات."
@@ -3529,22 +3525,22 @@ msgid "When the site alarm goes off, pause code redemption for everyone for 15 m
 msgstr "عند انطلاق إنذار الموقع، أوقف شحن الأكواد للجميع 15 دقيقة"
 
 msgid "Off by default: real customers would wait too."
-msgstr "مغلق افتراضيًا: العملاء الحقيقيون سينتظرون أيضًا."
+msgstr "متوقف افتراضيًا: لأن العملاء الحقيقيين سينتظرون أيضًا."
 
 msgid "Stronger protection against guessing codes"
 msgstr "حماية أقوى من تخمين الأكواد"
 
 msgid "5 wrong codes on an account stop code redemption on it for an hour. If the same connection or device then tries with another account, that connection, device and all their accounts are blocked from redeeming for 24 hours, and the wallets of those accounts are frozen (no wallet page, no paying with the balance, no withdrawal) until an admin unfreezes them after a review (Wallets tab). IPv6 counts per network (/64). Many wrong codes on the whole site raise an alarm (email to the admin; optionally a short pause). Every lock is in the Audit log. Codes stay 32 random characters (160 bits): they cannot be guessed; this stops anyone from trying."
-msgstr "5 أكواد خاطئة على حساب توقف شحن الأكواد عليه ساعة. وإذا جرّب نفس الاتصال أو الجهاز بحساب آخر، يُحظر الشحن من هذا الاتصال والجهاز وكل حساباتهما 24 ساعة، وتُوقف محافظ هذه الحسابات (لا صفحة محفظة، ولا دفع بالرصيد، ولا سحب) حتى يرفع المدير الإيقاف بعد المراجعة (تبويب المحافظ). عناوين IPv6 تُحسب لكل شبكة (/64). والأكواد الخاطئة الكثيرة على الموقع كله تطلق إنذارًا (بريد للمدير؛ مع إيقاف قصير اختياري). كل حظر يُسجل في سجل العمليات. والأكواد تظل 32 حرفًا عشوائيًا (160 بت): لا يمكن تخمينها؛ وهذا يمنع أي أحد من المحاولة."
+msgstr "5 أكواد خاطئة على حساب توقف شحن الأكواد عليه لمدة ساعة. وإذا جرّب نفس الاتصال أو الجهاز بحساب آخر، يُحظر الشحن من هذا الاتصال والجهاز وكل حساباتهما لمدة 24 ساعة، وتُجمَّد محافظ هذه الحسابات (لا صفحة محفظة، ولا دفع بالرصيد، ولا سحب) حتى يفك المدير التجميد بعد المراجعة (تبويب المحافظ). عناوين IPv6 تُحسب لكل شبكة (/64). وكثرة الأكواد الخاطئة على الموقع كله تطلق إنذارًا (بريد للمدير، ومعه إيقاف قصير اختياري). كل حظر يُسجَّل في سجل العمليات. الأكواد تظل 32 حرفًا عشوائيًا (160 بت): لا يمكن تخمينها، وهذه الحماية تمنع أي أحد من المحاولة."
 
 msgid "Frozen wallets"
-msgstr "المحافظ الموقوفة"
+msgstr "المحافظ المجمّدة"
 
 msgid "A frozen customer cannot open My wallet, pay with the balance, withdraw, transfer or redeem codes. Wallets are frozen automatically when wrong codes are tried from several accounts on one connection or device, and only an admin can unfreeze them, after a review (see the Audit log for the attempts)."
-msgstr "العميل الموقوف لا يستطيع فتح محفظتي، ولا الدفع بالرصيد، ولا السحب، ولا التحويل، ولا شحن الأكواد. تُوقف المحافظ تلقائيًا عند تجربة أكواد خاطئة من عدة حسابات على اتصال أو جهاز واحد، ولا يرفع الإيقاف إلا المدير بعد المراجعة (المحاولات في سجل العمليات)."
+msgstr "العميل الذي محفظته مجمّدة لا يستطيع فتح محفظتي، ولا الدفع بالرصيد، ولا السحب، ولا التحويل، ولا شحن الأكواد. تُجمَّد المحافظ تلقائيًا عند تجربة أكواد خاطئة من عدة حسابات على نفس الاتصال أو الجهاز، والمدير فقط يستطيع فك تجميدها بعد المراجعة (المحاولات موجودة في سجل العمليات)."
 
 msgid "Frozen at"
-msgstr "وقت الإيقاف"
+msgstr "وقت التجميد"
 
 msgid "Reason"
 msgstr "السبب"
@@ -3553,43 +3549,43 @@ msgid "Wrong codes from several accounts"
 msgstr "أكواد خاطئة من عدة حسابات"
 
 msgid "Frozen by an admin"
-msgstr "أوقفها المدير"
+msgstr "جمّدها المدير"
 
 msgid "Review note (required)"
 msgstr "ملاحظة المراجعة (مطلوبة)"
 
 msgid "Unfreeze after review"
-msgstr "رفع الإيقاف بعد المراجعة"
+msgstr "فك التجميد بعد المراجعة"
 
 msgid "Why (for the Audit log)"
 msgstr "السبب (لسجل العمليات)"
 
 msgid "Freeze a wallet"
-msgstr "إيقاف محفظة"
+msgstr "تجميد محفظة"
 
 msgid "Wallet frozen."
-msgstr "أُوقفت المحفظة."
+msgstr "تم تجميد المحفظة."
 
 msgid "This wallet is already frozen."
-msgstr "هذه المحفظة موقوفة بالفعل."
+msgstr "هذه المحفظة مجمّدة بالفعل."
 
 msgid "Write a review note to unfreeze a wallet."
-msgstr "اكتب ملاحظة المراجعة لرفع إيقاف المحفظة."
+msgstr "اكتب ملاحظة المراجعة لفك تجميد المحفظة."
 
 msgid "Wallet unfrozen."
-msgstr "رُفع إيقاف المحفظة."
+msgstr "تم فك تجميد المحفظة."
 
 msgid "This wallet is not frozen."
-msgstr "هذه المحفظة غير موقوفة."
+msgstr "هذه المحفظة غير مجمّدة."
 
 msgid "Too many wrong codes on your account. Code redemption is stopped on it; try again in %d minutes."
-msgstr "أكواد خاطئة كثيرة على حسابك. توقف شحن الأكواد عليه؛ حاول بعد %d دقيقة."
+msgstr "أكواد خاطئة كثيرة على حسابك. تم إيقاف شحن الأكواد عليه؛ حاول مرة أخرى بعد %d دقيقة."
 
 msgid "Warning: wrong codes were tried from several accounts on the same connection. Code redemption is blocked on this account and connection for %d hours."
 msgstr "تحذير: جُرّبت أكواد خاطئة من عدة حسابات على نفس الاتصال. شحن الأكواد محظور على هذا الحساب والاتصال لمدة %d ساعة."
 
 msgid "Your wallet is frozen for a review after repeated wrong codes. Contact us; only our team can unfreeze it."
-msgstr "محفظتك موقوفة للمراجعة بعد محاولات متكررة بأكواد خاطئة. تواصل معنا؛ فريقنا فقط يستطيع رفع الإيقاف."
+msgstr "محفظتك مجمّدة للمراجعة بعد تكرار أكواد خاطئة. تواصل معنا؛ فريقنا فقط يستطيع فك التجميد."
 
 msgid "Code redemption is paused for a few minutes. Try again in %d minutes."
 msgstr "شحن الأكواد متوقف لدقائق. حاول بعد %d دقيقة."
@@ -3598,7 +3594,7 @@ msgid "[%s] Many wrong code attempts"
 msgstr "[%s] محاولات كثيرة بأكواد خاطئة"
 
 msgid "Dr Wallet saw %1$d wrong code attempts on this site in the last %2$d minutes. Someone may be trying to guess codes."
-msgstr "رصدت Dr Wallet عدد %1$d محاولة بأكواد خاطئة على الموقع في آخر %2$d دقيقة. ربما يحاول أحد تخمين الأكواد."
+msgstr "رصد Dr Wallet %1$d محاولة بأكواد خاطئة على هذا الموقع في آخر %2$d دقيقة. ربما يحاول أحد تخمين الأكواد."
 
 msgid "Code redemption is paused for everyone until %s."
 msgstr "شحن الأكواد متوقف للجميع حتى %s."
@@ -3613,7 +3609,7 @@ msgid "%1$d accounts tried wrong codes from the same connection or device. Their
 msgstr "%1$d حسابات جرّبت أكوادًا خاطئة من نفس الاتصال أو الجهاز. تم تجميد محافظها، ومُنع هذا الاتصال من شحن الأكواد.\n\n%2$s\n\nراجعها من Dr Wallet > المحافظ > المحافظ المجمّدة؛ لا يستطيع فك تجميد المحفظة إلا المدير."
 
 msgid "5 wrong codes on an account stop code redemption on it for an hour. When 3 accounts are stopped like that from the same connection or device within 24 hours, their wallets are frozen (no wallet page, no paying with the balance, no withdrawal) until an admin unfreezes them after a review (Wallets tab), the customers and the admin get an email, and that connection and device cannot redeem codes for 24 hours. IPv6 counts per network (/64). Many wrong codes on the whole site raise an alarm (email to the admin; optionally a short pause). Every lock is in the Audit log. Codes stay 32 random characters (160 bits): they cannot be guessed; this stops anyone from trying."
-msgstr "5 أكواد خاطئة على حساب توقف شحن الأكواد عليه لمدة ساعة. وإذا توقف 3 حسابات بهذا الشكل من نفس الاتصال أو الجهاز خلال 24 ساعة، تُجمَّد محافظها (لا صفحة محفظة، ولا دفع بالرصيد، ولا سحب) حتى يفك المدير التجميد بعد المراجعة (تبويب المحافظ)، ويصل بريد للعملاء وللمدير، ولا يستطيع هذا الاتصال والجهاز شحن الأكواد لمدة 24 ساعة. يُحسب IPv6 لكل شبكة (/64). كثرة الأكواد الخاطئة على الموقع كله تطلق تنبيهًا (بريد للمدير، ومع إيقاف قصير اختياري). كل إيقاف مسجّل في سجل التدقيق. الأكواد 32 حرفًا عشوائيًا (160 بت): لا يمكن تخمينها، وهذا يمنع أي أحد من المحاولة."
+msgstr "5 أكواد خاطئة على حساب توقف شحن الأكواد عليه لمدة ساعة. وإذا توقف 3 حسابات بهذا الشكل من نفس الاتصال أو الجهاز خلال 24 ساعة، تُجمَّد محافظها (لا صفحة محفظة، ولا دفع بالرصيد، ولا سحب) حتى يفك المدير التجميد بعد المراجعة (تبويب المحافظ)، ويصل بريد للعملاء وللمدير، ولا يستطيع هذا الاتصال والجهاز شحن الأكواد لمدة 24 ساعة. عناوين IPv6 تُحسب لكل شبكة (/64). وكثرة الأكواد الخاطئة على الموقع كله تطلق إنذارًا (بريد للمدير، ومعه إيقاف قصير اختياري). كل حظر يُسجَّل في سجل العمليات. الأكواد تظل 32 حرفًا عشوائيًا (160 بت): لا يمكن تخمينها، وهذه الحماية تمنع أي أحد من المحاولة."
 
 msgid "Behind Cloudflare"
 msgstr "خلف Cloudflare"
@@ -3739,13 +3735,13 @@ msgid "Free games per order must be a whole number from 1 to 50."
 msgstr "عدد الألعاب المجانية في الطلب يجب أن يكون رقمًا صحيحًا من 1 إلى 50."
 
 msgid "Free games per order"
-msgstr "الألعاب المجانية في الطلب"
+msgstr "عدد الألعاب المجانية في الطلب"
 
 msgid "Free games"
 msgstr "الألعاب المجانية"
 
 msgid "Games that earn it"
-msgstr "الألعاب التي تمنحه"
+msgstr "الألعاب التي تمنح اللعبة المجانية"
 
 msgid "Games"
 msgstr "الألعاب"
@@ -3814,7 +3810,7 @@ msgid "The customer chooses from a list"
 msgstr "العميل يختار من قائمة"
 
 msgid "The free game costs between this percent less than the bought game and the bought game's price (never more). Example: 20 with a game of 100 gives a free game from 80 to 100."
-msgstr "سعر اللعبة المجانية بين سعر اللعبة المشتراة ناقص هذه النسبة وسعر اللعبة المشتراة (لا يزيد أبدًا). مثال: 20 مع لعبة بـ 100 تعطي لعبة مجانية من 80 إلى 100."
+msgstr "سعر اللعبة المجانية يكون بين سعر اللعبة المشتراة ناقص هذه النسبة وسعر اللعبة المشتراة (لا يزيد عنه أبدًا). مثال: 20 مع لعبة بـ 100 تعطي لعبة مجانية سعرها من 80 إلى 100."
 
 msgid "The free game"
 msgstr "اللعبة المجانية"
@@ -3835,13 +3831,13 @@ msgid "Too many offers."
 msgstr "عدد العروض كبير جدًا."
 
 msgid "up to %d%% cheaper"
-msgstr "أرخص بحد أقصى %d%%"
+msgstr "أرخص حتى %d%%"
 
 msgid "Every visitor reaches this site from the same address (a proxy, or Cloudflare with \"Behind Cloudflare\" off). Until the real visitor address is available, the protection links accounts by device only, not by connection."
 msgstr "كل الزوار يصلون إلى الموقع من نفس العنوان (بروكسي، أو Cloudflare مع إيقاف «خلف Cloudflare»). إلى أن يتوفر العنوان الحقيقي للزائر، تربط الحماية الحسابات بالجهاز فقط، لا بالاتصال."
 
 msgid "Only with: %s"
-msgstr "مع هذه فقط: %s"
+msgstr "فقط مع: %s"
 
 msgid "Part of this order is already paid from your wallet. Pay the rest with another payment method."
 msgstr "جزء من هذا الطلب مدفوع بالفعل من محفظتك. ادفع الباقي بطريقة دفع أخرى."
@@ -3862,7 +3858,7 @@ msgid "%d per customer"
 msgstr "%d لكل عميل"
 
 msgid "A Cashback tab next to Codes: cashback rules with the same filters as codes (products, categories, product groups, order amount and items, first / returning / Nth order, chosen customers, orders per customer and per day / week / month), one or several together. Percent, fixed per order or per unit, a cap, days to use it and a last day. Each product gets the rule that pays the most for it; the general cashback above pays on the rest. Off: only the general cashback, as before."
-msgstr "تبويب «كاش باك» بجانب الأكواد: قواعد كاش باك بنفس فلاتر الأكواد (منتجات، أقسام، مجموعات منتجات، مبلغ الطلب وعدد المنتجات، أول طلب أو عميل قديم أو طلب رقم كذا، عملاء محددين، عدد الطلبات لكل عميل وفي اليوم أو الأسبوع أو الشهر)، فلتر واحد أو أكثر معًا. نسبة، أو مبلغ ثابت للطلب أو للقطعة، مع حد أقصى ومدة صلاحية وآخر يوم. كل منتج يأخذ القاعدة الأعلى له، والكاش باك العام فوق يُحسب على الباقي. عند الإيقاف: الكاش باك العام فقط، كما كان."
+msgstr "تبويب «كاش باك» بجانب الأكواد: قواعد كاش باك بنفس فلاتر الأكواد (منتجات، أقسام، مجموعات منتجات، مبلغ الطلب وعدد المنتجات، أول طلب أو عميل قديم أو طلب رقم كذا، عملاء محددين، عدد الطلبات لكل عميل وفي اليوم أو الأسبوع أو الشهر)، فلتر واحد أو أكثر معًا. نسبة، أو مبلغ ثابت للطلب أو للقطعة، مع حد أقصى ومدة استخدام وآخر يوم. كل منتج يأخذ القاعدة التي تعطيه أكثر، والكاش باك العام بالأعلى يُحسب على الباقي. عند الإيقاف: الكاش باك العام فقط، كما كان."
 
 msgid "After this day the cashback cannot be used. Orders completed later get none from this rule."
 msgstr "بعد هذا اليوم لا يمكن استخدام الكاش باك. الطلبات التي تكتمل بعده لا تأخذ منه شيئًا."
@@ -3919,13 +3915,13 @@ msgid "Fixed amount per order"
 msgstr "مبلغ ثابت للطلب"
 
 msgid "How many orders of one customer can earn this rule."
-msgstr "كم طلبًا للعميل الواحد يأخذ هذه القاعدة."
+msgstr "عدد طلبات العميل الواحد التي تأخذ هذه القاعدة."
 
 msgid "How often"
 msgstr "عدد المرات"
 
 msgid "List at least one ID for the chosen restriction."
-msgstr "اختر عنصرًا واحدًا على الأقل."
+msgstr "اكتب ID واحدًا على الأقل للشرط المختار."
 
 msgid "Maximum amount (0 = none)"
 msgstr "أقصى مبلغ (0 = بدون حد)"
@@ -3991,7 +3987,7 @@ msgid "from %s"
 msgstr "من %s"
 
 msgid "items %1$d-%2$s"
-msgstr "المنتجات %1$d-%2$s"
+msgstr "عدد المنتجات %1$d-%2$s"
 
 msgid "listed orders"
 msgstr "طلبات محددة"
@@ -4021,4 +4017,4 @@ msgid "Arabic / English switch"
 msgstr "التبديل بين العربي والإنجليزي"
 
 msgid "Links at the top of the Dr Wallet screens to show them in Arabic or English. Each admin chooses for themselves; the rest of WordPress and the shop keep the site language. Off: the site language, as before."
-msgstr "روابط أعلى صفحات Dr Wallet لعرضها بالعربي أو بالإنجليزي. كل مدير يختار لنفسه، وباقي ووردبريس والمتجر يبقون بلغة الموقع. عند الإيقاف: لغة الموقع، كما كان."
+msgstr "روابط أعلى صفحات Dr Wallet لعرضها بالعربي أو بالإنجليزي. كل مدير يختار لنفسه، وباقي WordPress والمتجر يظلان بلغة الموقع. عند الإيقاف: لغة الموقع، كما كان."
