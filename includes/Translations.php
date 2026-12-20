@@ -18,12 +18,33 @@ final class Translations {
 	/** @var array<string,string>|null */
 	private static $ar = null;
 
+	/** @var string[] Languages forced while a customer email is written (innermost last). */
+	private static $stack = array();
+
+	/** Write the next strings in this customer's language (their profile language, else the site's), until pop(). */
+	public static function pushUser( int $userId ): void {
+		$loc = $userId > 0 && function_exists( 'get_user_locale' ) ? get_user_locale( $userId ) : ( function_exists( 'get_locale' ) ? get_locale() : 'en_US' );
+		self::$stack[] = 0 === strpos( (string) $loc, 'ar' ) ? 'ar' : 'en';
+	}
+
+	/** Write the next strings in the site's language (an email to someone without an account), until pop(). */
+	public static function pushSite(): void {
+		self::pushUser( 0 );
+	}
+
+	public static function pop(): void {
+		array_pop( self::$stack );
+	}
+
 	public static function register(): void {
 		add_filter( 'gettext', array( __CLASS__, 'gettext' ), 10, 3 );
 	}
 
 	/** 'ar' or 'en' for this string. */
 	public static function lang(): string {
+		if ( ! empty( self::$stack ) ) {
+			return (string) end( self::$stack ); // A customer email: the customer's language, never the admin's choice.
+		}
 		$switched = function_exists( 'is_locale_switched' ) && is_locale_switched(); // e.g. an email in the customer's language.
 		$choice   = $switched ? '' : AdminLanguage::current();
 		if ( '' !== $choice ) {

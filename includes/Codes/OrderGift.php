@@ -424,10 +424,12 @@ final class OrderGift {
 		if ( empty( $old['email'] ) || ! is_email( $old['email'] ) ) {
 			return;
 		}
+		\DrWallet\Translations::pushUser( (int) ( $old['id'] ?? 0 ) );
 		/* translators: %s: order number. */
 		$subject = sprintf( __( 'Your gift (order #%s) was redeemed', 'dr-wallet' ), $order->get_order_number() );
 		/* translators: 1: customer name, 2: order number, 3: site name. */
 		$body = sprintf( __( "Hello %1\$s,\n\nThe gift code of order #%2\$s was redeemed. The order is now in the new owner's account and no longer in yours.\n\n%3\$s", 'dr-wallet' ), $old['name'], $order->get_order_number(), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
+		\DrWallet\Translations::pop();
 		wp_mail( $old['email'], $subject, $body );
 	}
 

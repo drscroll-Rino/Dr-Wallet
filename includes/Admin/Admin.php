@@ -810,11 +810,7 @@ class Admin {
 	private function settings_form_fields(): array {
 		$gate = Settings::topup_gate();
 		$cb   = Settings::cashback();
-		$users = array();
-		foreach ( $gate['users'] as $id ) {
-			$u = get_userdata( $id );
-			$users[] = $u ? $u->user_login : (string) $id;
-		}
+		$users = array_map( 'strval', $gate['users'] ); // Ids: a login with a space or made of digits cannot be misread.
 		$cur = array(
 			'topup_mode'          => $gate['mode'],
 			'topup_users'         => implode( ', ', $users ),
@@ -917,6 +913,9 @@ class Admin {
 		return $form;
 	}
 
+
+	/** Switches that change what the screens show: the page reloads after they are saved. */
+	const RELOAD_SWITCHES = array( 'codes', 'codes_wallet_credit', 'codes_cart_discount', 'codes_gift_cards', 'codes_customers', 'code_period_limit', 'code_cashback', 'code_guard', 'order_gift', 'api', 'discount_rules', 'wallets_filters', 'custom_currencies', 'settings_transfer', 'admin_lang_switch', 'connector', 'topup', 'topup_gateway_charge', 'gateway_autodetect' );
 
 	/** Switches shown on the Settings tab; every other switch sits in the tab it belongs to (one place each). */
 	const SETTINGS_SWITCHES = array( 'wallet_payment', 'partial_payment', 'refunds', 'transfers', 'wallet_page', 'account_design', 'expiry', 'expiry_notice', 'admin_lang_switch', 'topup', 'topup_gateway_charge', 'topup_coupons', 'gateway_autodetect', 'topup_gateways_auto', 'actions', 'act_signup', 'act_review', 'act_visit', 'act_referral', 'act_sell', 'sell_content', 'connector', 'platform_cashback', 'custom_currencies', 'settings_transfer' );
@@ -1218,11 +1217,12 @@ class Admin {
 			echo '<ul class="drw-switches">';
 			foreach ( $items as $it ) {
 				printf(
-					'<li><label><input type="checkbox" name="%1$s" value="1"%2$s /> <strong>%3$s</strong></label><span class="description">%4$s</span></li>',
+					'<li><label><input type="checkbox" name="%1$s" value="1"%2$s%5$s /> <strong>%3$s</strong></label><span class="description">%4$s</span></li>',
 					esc_attr( $it['name'] ),
 					checked( $it['on'], true, false ),
 					esc_html( $it['label'] ),
-					esc_html( $it['help'] )
+					esc_html( $it['help'] ),
+					in_array( $it['key'], self::RELOAD_SWITCHES, true ) ? ' data-drw-reload' : '' // The screen shows or hides parts for it.
 				);
 			}
 			echo '</ul>';
@@ -1415,6 +1415,7 @@ class Admin {
 			return;
 		}
 		set_transient( $guard, 1, DAY_IN_SECONDS );
+		\DrWallet\Translations::pushUser( (int) $d['user_id'] ); // In the customer's language, not the admin's choice.
 		$msg = NotifyMessage::build(
 			NotifyMessage::templates(),
 			array(
@@ -1428,6 +1429,7 @@ class Admin {
 				'balance'       => Plugin::ledger()->balance( $d['user_id'], $d['currency'] )->toDecimalString( 2 ),
 			)
 		);
+		\DrWallet\Translations::pop();
 		if ( ! wp_mail( $user->user_email, $msg['subject'], $msg['body'] ) ) {
 			$this->flash( 'error', __( 'The balance was updated but the email could not be sent.', 'dr-wallet' ) );
 		}
@@ -1498,6 +1500,10 @@ class Admin {
 					continue;
 				}
 				foreach ( $v as $sub => $val ) {
+					if ( in_array( $k, array( 'features', 'rule_types' ), true ) && ! array_key_exists( (string) $sub, $form[ $k ] ) ) {
+						$out['unknown'][ $k . '[' . $sub . ']' ] = 'Unknown setting.'; // A typo is refused, not "saved".
+						continue;
+					}
 					$form[ $k ][ (string) $sub ] = is_scalar( $val ) ? (string) $val : '';
 				}
 				continue;

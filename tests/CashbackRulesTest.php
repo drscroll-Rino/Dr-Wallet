@@ -188,4 +188,33 @@ final class CashbackRulesTest extends TestCase {
 		$all = CashbackRules::validate( array( 'name' => 'Everything', 'value' => '5' ), '2026-01-01' );
 		$this->assertSame( array(), $all['errors'], 'no filter: every order' );
 	}
+
+	public function test_review_fixes_caps_rounding_and_paid_share() {
+		$one = array( self::fl( 1, '100' ) );
+		$a   = self::rule( array( 'id' => 1, 'value' => '20', 'max' => '5' ) );
+		$b   = self::rule( array( 'id' => 2, 'value' => '10' ) );
+		$p   = CashbackRules::plan( $one, array( $a, $b ), self::general( false ), '100', '100', array() );
+		$this->assertSame( array( 2 ), array_keys( $p['rules'] ), '20% capped at 5 loses to 10% = 10' );
+		$this->assertSame( '10.00', $p['rules'][2]->toDecimalString( 2 ) );
+		$three = array( self::fl( 1, '33.33' ), self::fl( 2, '33.33' ), self::fl( 3, '33.34' ) );
+		$fo    = self::rule( array( 'kind' => 'fixed_order', 'value' => '10' ) );
+		$this->assertSame( '10.00', CashbackRules::plan( $three, array( $fo ), self::general( false ), '100', '100', array() )['rules'][1]->toDecimalString( 2 ), 'no lost cent' );
+		$seven = array();
+		for ( $i = 1; $i <= 7; $i++ ) {
+			$seven[] = self::fl( $i, '0.33' );
+		}
+		$this->assertSame( '0.23', CashbackRules::plan( $seven, array( self::rule( array() ) ), self::general( false ), '2.31', '2.31', array() )['rules'][1]->toDecimalString( 2 ), 'rounded once' );
+		// A discount fee: line 100, discount 30, shipping 10, paid 80, "gross" (before the discount) 110.
+		$disc = CashbackRules::plan( $one, array( self::rule( array() ) ), self::general( false ), '80', '110', array() );
+		$this->assertSame( '7.27', $disc['rules'][1]->toDecimalString( 2 ), '10% of the paid share of the line' );
+		$all = CashbackRules::plan( $one, array( self::rule( array( 'value' => '100' ) ) ), self::general( false ), '80', '110', array() );
+		$this->assertLessThanOrEqual( 0, $all['rules'][1]->compare( \DrWallet\Money::fromDecimalString( '80' ) ), 'never more than what was paid' );
+		// Fixed amounts follow the part paid outside the wallet (10% of 350 paid outside).
+		$w = CashbackRules::plan( array( self::fl( 1, '350', 2 ) ), array( self::rule( array( 'kind' => 'fixed_order', 'value' => '10' ) ) ), self::general( false ), '35', '350', array() );
+		$this->assertSame( '1.00', $w['rules'][1]->toDecimalString( 2 ) );
+		$v = CashbackRules::validate( array( 'name' => 'a', 'value' => '5', 'per_customer' => 'abc', 'period' => 'year', 'rules' => array( 'min_amount' => '1,000' ) ), '2026-01-01' );
+		$this->assertContains( 'Amounts must be numbers with at most 2 decimals.', $v['errors'] );
+		$this->assertContains( 'Counts must be whole numbers (0 or more).', $v['errors'] );
+		$this->assertContains( 'Choose a day, a week or a month.', $v['errors'] );
+	}
 }

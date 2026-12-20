@@ -98,6 +98,23 @@ final class CashbackRules {
 		foreach ( Codes\CodeRules::validate( 'cart_discount', Codes\CodeRules::normalize( $r['rules'] ) ) as $m ) {
 			$e[] = $m; // The same checks as the filters of a code.
 		}
+		// A typed filter value that is not understood must not silently turn the filter off.
+		$f = isset( $in['rules'] ) && is_array( $in['rules'] ) ? $in['rules'] : array();
+		foreach ( array( 'min_amount', 'max_amount' ) as $k ) {
+			if ( isset( $f[ $k ] ) && is_scalar( $f[ $k ] ) && '' !== trim( (string) $f[ $k ] ) && null === self::money( (string) $f[ $k ] ) ) {
+				$e[] = 'Amounts must be numbers with at most 2 decimals.';
+			}
+		}
+		$counts = array( $in['per_customer'] ?? '', $in['period_uses'] ?? '', $f['min_items'] ?? '', $f['max_items'] ?? '', $f['nth'] ?? '' );
+		foreach ( $counts as $c ) {
+			if ( is_scalar( $c ) && '' !== trim( (string) $c ) && ! ctype_digit( trim( (string) $c ) ) ) {
+				$e[] = 'Counts must be whole numbers (0 or more).';
+				break;
+			}
+		}
+		if ( isset( $in['period'] ) && '' !== (string) $in['period'] && '' === $r['period'] ) {
+			$e[] = 'Choose a day, a week or a month.';
+		}
 		if ( '' !== $r['period'] && $r['period_uses'] < 1 ) {
 			$e[] = 'Enter how many orders the rule gives cashback to in each period (1 or more).';
 		}
@@ -209,13 +226,15 @@ final class CashbackRules {
 		if ( ! $paidM->isPositive() || ! $grossM->isPositive() ) {
 			return $out;
 		}
-		$lines = array_values( $lines );
-		$bases = array();
+		$lines  = array_values( $lines );
+		$factor = $paidM->compare( $grossM ) >= 0 ? Money::fromUnits( Money::UNIT ) : Money::fromDecimalString( sprintf( '%.8F', $paidM->units() / max( 1, $grossM->units() ) ) );
+		$bases  = array();
 		foreach ( $lines as $k => $l ) {
 			$total       = Money::fromNumeric( (string) $l['total'] );
-			$bases[ $k ] = $total->isPositive() && (int) $l['qty'] > 0 ? self::share( $total, $paidM, $grossM ) : null; // Only the part paid outside the wallet earns cashback.
+			$bases[ $k ] = $total->isPositive() && (int) $l['qty'] > 0 ? self::share( $total, $paidM, $grossM ) : null; // Only what was paid outside the wallet (and after discounts) earns cashback.
 		}
-		// What each rule would pay on each of its lines.
+		$hundred = Money::fromUnits( 100 * Money::UNIT );
+		// What each rule would pay on each of its lines (to choose the best rule per line; its own cap counts).
 		$offer = array();
 		foreach ( $rules as $r ) {
 			$keys = self::eligibleLines( $r, $lines, $ctx );
@@ -223,6 +242,7 @@ final class CashbackRules {
 				continue;
 			}
 			$v       = Money::fromDecimalString( $r['value'] );
+			$max     = Money::fromDecimalString( $r['max'] );
 			$ruleSum = Money::zero();
 			foreach ( $keys as $k ) {
 				$ruleSum = $ruleSum->add( $bases[ $k ] );
@@ -231,15 +251,18 @@ final class CashbackRules {
 				$base = $bases[ $k ];
 				if ( 'percent' === $r['kind'] ) {
 					$a = $base->multiplyRounded( $v, 100 );
-				} elseif ( 'fixed_order' === $r['kind'] ) { // One amount for the order, shared by its lines.
-					$a = $ruleSum->isPositive() ? Money::min( $v->multiplyRounded( Money::fromDecimalString( sprintf( '%.8F', $base->units() / $ruleSum->units() ) ), 1 ), $base ) : Money::zero();
+				} elseif ( 'fixed_order' === $r['kind'] ) { // One amount for the order, compared by each line's share.
+					$a = $ruleSum->isPositive() ? Money::min( $v->multiplyRounded( $factor, 1 )->multiplyRounded( Money::fromDecimalString( sprintf( '%.8F', $base->units() / $ruleSum->units() ) ), 1 ), $base ) : Money::zero();
 				} else {
-					$a = Money::min( $v->multiplyRounded( Money::fromDecimalString( (string) (int) $lines[ $k ]['qty'] ), 1 ), $base );
+					$a = Money::min( $v->multiplyRounded( Money::fromDecimalString( (string) (int) $lines[ $k ]['qty'] ), 1 )->multiplyRounded( $factor, 1 ), $base );
+				}
+				if ( $max->isPositive() ) {
+					$a = Money::min( $a, $max );
 				}
 				$offer[ $k ][] = array( $r, $a );
 			}
 		}
-		$byRule  = array();
+		$won     = array(); // rule id => line keys it pays.
 		$covered = Money::zero();
 		$open    = 0; // Product lines no rule covers.
 		foreach ( $lines as $k => $l ) {
@@ -259,19 +282,38 @@ final class CashbackRules {
 				++$open;
 				continue;
 			}
-			$covered       = $covered->add( $bases[ $k ] );
-			$id            = (int) $best['id'];
-			$byRule[ $id ] = isset( $byRule[ $id ] ) ? $byRule[ $id ]->add( $bestAmount ) : $bestAmount;
+			$covered                       = $covered->add( $bases[ $k ] );
+			$won[ (int) $best['id'] ][]    = $k;
 		}
+		// Each rule's amount, rounded once for all its lines.
+		$byRule = array();
+		$left   = $paidM; // Never more than what was paid.
 		foreach ( $rules as $r ) {
 			$id = (int) $r['id'];
-			if ( ! isset( $byRule[ $id ] ) ) {
+			if ( empty( $won[ $id ] ) ) {
 				continue;
 			}
+			$sum = Money::zero();
+			$qty = 0;
+			foreach ( $won[ $id ] as $k ) {
+				$sum  = $sum->add( $bases[ $k ] );
+				$qty += (int) $lines[ $k ]['qty'];
+			}
+			$v = Money::fromDecimalString( $r['value'] );
+			if ( 'percent' === $r['kind'] ) {
+				$a = $sum->multiplyRounded( $v, 100 );
+			} elseif ( 'fixed_order' === $r['kind'] ) {
+				$a = Money::min( $v->multiplyRounded( $factor, 1 ), $sum );
+			} else {
+				$a = Money::min( $v->multiplyRounded( Money::fromDecimalString( (string) $qty ), 1 )->multiplyRounded( $factor, 1 ), $sum );
+			}
 			$max = Money::fromDecimalString( $r['max'] );
-			$a   = $max->isPositive() ? Money::min( $byRule[ $id ], $max ) : $byRule[ $id ];
+			$a   = $max->isPositive() ? Money::min( $a, $max ) : $a;
+			$a   = Money::min( $a->round2(), $left );
 			if ( $a->isPositive() ) {
-				$out['rules'][ $id ] = $a->round2();
+				$out['rules'][ $id ] = $a;
+				$left               = $left->sub( $a );
+				$byRule[ $id ]      = $a;
 			}
 		}
 		$out['covered'] = $covered;

@@ -363,6 +363,7 @@ class CodesAdmin {
 			return false;
 		}
 		$switched = function_exists( 'switch_to_user_locale' ) ? switch_to_user_locale( $userId ) : false;
+		\DrWallet\Translations::pushUser( $userId );
 		$site     = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$url      = function_exists( 'wc_get_account_endpoint_url' ) ? wc_get_account_endpoint_url( \DrWallet\Codes\Redeem::ENDPOINT ) : home_url( '/' );
 		/* translators: %s: site name. */
@@ -379,6 +380,7 @@ class CodesAdmin {
 			__( 'This code works only on your account. Do not share it.', 'dr-wallet' ),
 		);
 		unset( $spec );
+		\DrWallet\Translations::pop();
 		$ok = (bool) wp_mail( $u->user_email, $subject, implode( "\n", $lines ) );
 		if ( $switched ) {
 			restore_previous_locale();

@@ -324,6 +324,7 @@ final class Plugin {
 		if ( ! $user || ! is_email( $user->user_email ) ) {
 			return false;
 		}
+		Translations::pushUser( (int) $user->ID );
 		$amount  = Money::fromDecimalString( (string) $batch['remaining'] )->toDecimalString( 2 ) . ' ' . $batch['currency'];
 		$when    = get_date_from_gmt( (string) $batch['expires_at'], get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) );
 		/* translators: %s: amount with currency code. */
@@ -336,6 +337,7 @@ final class Plugin {
 			$when,
 			wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES )
 		);
+		Translations::pop();
 		return (bool) wp_mail( $user->user_email, $subject, $body );
 	}
 

@@ -22,8 +22,14 @@ final class AdminLanguage {
 
 	/** The admin's choice, or '' when the site language applies (switch off, not chosen, or not the dashboard). */
 	public static function current(): string {
-		if ( ! self::enabled() || ! is_admin() || wp_doing_ajax() || ! is_user_logged_in() ) {
+		if ( ! self::enabled() || ! is_admin() || ! is_user_logged_in() ) {
 			return '';
+		}
+		if ( wp_doing_ajax() ) { // Only the plugin's own screens' requests (instant save...), never a customer's AJAX.
+			$action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- read only to pick a language.
+			if ( 0 !== strpos( $action, 'dr_wallet_' ) || ! current_user_can( 'manage_woocommerce' ) ) {
+				return '';
+			}
 		}
 		$v = (string) get_user_meta( get_current_user_id(), self::META, true );
 		return in_array( $v, self::LANGS, true ) ? $v : '';
@@ -50,7 +56,7 @@ final class AdminLanguage {
 		$i    = 0;
 		foreach ( array( 'ar' => 'العربية', 'en' => 'English' ) as $code => $label ) {
 			$url  = wp_nonce_url( add_query_arg( array( 'action' => self::ACTION, 'lang' => $code, 'back' => rawurlencode( $back ) ), admin_url( 'admin-post.php' ) ), self::ACTION );
-			$active = $now === $code || ( '' === $now && ( 'ar' === $code ) === is_rtl() );
+			$active = Translations::lang() === $code; // The language the screen is really written in.
 			$out   .= '<a class="button' . ( $active ? ' button-primary' : '' ) . '" href="' . esc_url( $url ) . '" lang="' . esc_attr( $code ) . '"' . ( $active ? ' aria-current="true"' : '' ) . '>' . esc_html( $label ) . '</a>';
 			++$i;
 		}

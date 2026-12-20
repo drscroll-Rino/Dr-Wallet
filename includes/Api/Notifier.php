@@ -19,6 +19,7 @@ final class Notifier {
 		if ( ! $user || ! is_email( $user->user_email ) ) {
 			return;
 		}
+		\DrWallet\Translations::pushUser( (int) $d['user_id'] );
 		$msg = NotifyMessage::build(
 			NotifyMessage::templates(),
 			array(
@@ -32,6 +33,7 @@ final class Notifier {
 				'balance'       => Plugin::ledger()->balance( (int) $d['user_id'], $d['currency'] )->toDecimalString( 2 ),
 			)
 		);
+		\DrWallet\Translations::pop();
 		wp_mail( $user->user_email, $msg['subject'], $msg['body'] );
 	}
 }

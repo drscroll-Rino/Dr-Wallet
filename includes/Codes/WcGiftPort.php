@@ -203,6 +203,7 @@ final class WcGiftPort implements GiftPort {
 		/* translators: %d: order number of the gift order. */
 		$this->order->add_order_note( sprintf( __( 'Buy as a gift: gift order #%d was created for the customer.', 'dr-wallet' ), $orderId ) );
 
+		\DrWallet\Translations::pushUser( (int) $user->ID );
 		/* translators: %1$s: sender name. */
 		$body = sprintf( __( 'Good news! %1$s bought you a gift.', 'dr-wallet' ), $from ) . "\n\n";
 		foreach ( $order->get_items() as $item ) {
@@ -213,8 +214,10 @@ final class WcGiftPort implements GiftPort {
 		$body .= sprintf( __( 'Your order #%1$s is now processing, and we are working on it. We will send you the delivery details on this order.', 'dr-wallet' ), $order->get_order_number() ) . "\n\n"
 			/* translators: %1$s: link to the order. */
 			. sprintf( __( 'You can see it in your account: %1$s', 'dr-wallet' ), $order->get_view_order_url() ) . "\n";
+		$subject = __( 'A game gift order was placed for you', 'dr-wallet' );
+		\DrWallet\Translations::pop();
 		if ( ! \DrWallet\Settings::mute_customer_emails() ) { // Social sends its own message from the events.
-			wp_mail( $user->user_email, __( 'A game gift order was placed for you', 'dr-wallet' ), $body );
+			wp_mail( $user->user_email, $subject, $body );
 		}
 	}
 
@@ -225,6 +228,7 @@ final class WcGiftPort implements GiftPort {
 	 * @param array[] $codes plain, product_id, variation_id.
 	 */
 	private function mailCodes( string $email, array $codes, string $from ): bool {
+		\DrWallet\Translations::pushSite(); // No account: the site's language.
 		$names = array();
 		foreach ( $codes as $code ) {
 			$product = wc_get_product( (int) ( $code['variation_id'] ? $code['variation_id'] : $code['product_id'] ) );
@@ -245,6 +249,8 @@ final class WcGiftPort implements GiftPort {
 		/* translators: %s: link to the Redeem Code page. */
 		$body .= sprintf( __( 'To use it, create an account or log in, then enter the code on the Redeem Code page: %s', 'dr-wallet' ), wc_get_account_endpoint_url( Redeem::ENDPOINT ) ) . "\n"
 			. __( 'Each code works once.', 'dr-wallet' ) . "\n";
-		return (bool) wp_mail( $email, __( 'You received a game gift code', 'dr-wallet' ), $body );
+		$subject = __( 'You received a game gift code', 'dr-wallet' );
+		\DrWallet\Translations::pop();
+		return (bool) wp_mail( $email, $subject, $body );
 	}
 }

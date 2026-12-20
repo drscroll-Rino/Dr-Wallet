@@ -57,6 +57,8 @@ class CashbackRulesAdmin {
 			'Amounts must be numbers with at most 2 decimals.' => __( 'Amounts must be numbers with at most 2 decimals.', 'dr-wallet' ),
 			'Rule not found.'                               => __( 'Rule not found.', 'dr-wallet' ),
 			'Too many cashback rules.'                      => __( 'Too many cashback rules.', 'dr-wallet' ),
+			'Counts must be whole numbers (0 or more).'     => __( 'Counts must be whole numbers (0 or more).', 'dr-wallet' ),
+			'Choose a day, a week or a month.'              => __( 'Choose a day, a week or a month.', 'dr-wallet' ),
 			'List at least one ID for the chosen restriction.' => __( 'List at least one ID for the chosen restriction.', 'dr-wallet' ),
 			'Choose product groups and define them.'        => __( 'Choose product groups and define them.', 'dr-wallet' ),
 			'Enter the order number (1 or more).'           => __( 'Enter the order number (1 or more).', 'dr-wallet' ),
@@ -147,7 +149,7 @@ class CashbackRulesAdmin {
 			'value' => in_array( $r['value'], array( '0', '0.00' ), true ) ? '' : $r['value'], 'max' => $r['max'], 'days' => (string) $r['days'], 'until' => $r['until'],
 			'per_customer' => (string) $r['per_customer'], 'period' => $r['period'], 'period_uses' => $r['period_uses'] > 0 ? (string) $r['period_uses'] : '',
 			'target' => $f['target'], 'apply_to' => $f['apply_to'], 'mode' => $f['mode'],
-			'min_amount' => $f['min_amount'], 'max_amount' => $f['max_amount'], 'min_items' => (string) $f['min_items'], 'max_items' => (string) $f['max_items'],
+			'min_amount' => \DrWallet\Money::fromDecimalString( $f['min_amount'] )->toDecimalString( 2 ), 'max_amount' => \DrWallet\Money::fromDecimalString( $f['max_amount'] )->toDecimalString( 2 ), 'min_items' => (string) $f['min_items'], 'max_items' => (string) $f['max_items'],
 			'order_rule' => 'nth_order' === $f['order_rule'] && 1 === $f['nth'] ? 'first' : $f['order_rule'], 'nth' => (string) $f['nth'], 'ordinals' => implode( ', ', $f['ordinals'] ),
 			'customers' => $f['customers'],
 		);
@@ -247,13 +249,15 @@ class CashbackRulesAdmin {
 			/* translators: 1: include / exclude, 2: number, 3: categories / products / groups. */
 			$out[] = sprintf( __( '%1$s %2$d %3$s', 'dr-wallet' ), 'exclude' === $f['mode'] ? __( 'except', 'dr-wallet' ) : __( 'only', 'dr-wallet' ), count( $f['ids'] ) + count( $f['variations'] ), $what[ $f['apply_to'] ] );
 		}
-		if ( '0.00' !== $f['min_amount'] ) {
+		$min = \DrWallet\Money::fromDecimalString( $f['min_amount'] );
+		$max = \DrWallet\Money::fromDecimalString( $f['max_amount'] );
+		if ( $min->isPositive() ) {
 			/* translators: %s: amount. */
-			$out[] = sprintf( __( 'from %s', 'dr-wallet' ), $f['min_amount'] );
+			$out[] = sprintf( __( 'from %s', 'dr-wallet' ), $min->toDecimalString( 2 ) );
 		}
-		if ( '0.00' !== $f['max_amount'] ) {
+		if ( $max->isPositive() ) {
 			/* translators: %s: amount. */
-			$out[] = sprintf( __( 'up to %s', 'dr-wallet' ), $f['max_amount'] );
+			$out[] = sprintf( __( 'up to %s', 'dr-wallet' ), $max->toDecimalString( 2 ) );
 		}
 		if ( $f['min_items'] > 0 || $f['max_items'] > 0 ) {
 			/* translators: 1: minimum items, 2: maximum items (0 = none). */

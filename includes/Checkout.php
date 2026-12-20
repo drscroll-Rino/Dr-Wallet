@@ -533,11 +533,20 @@ class Checkout {
 				'variation_id' => (int) $item->get_variation_id(),
 				'category_ids' => self::categoriesWithParents( $pid ),
 				'qty'          => (int) $item->get_quantity(),
-				'total'        => (string) $item->get_total(),
+				'total'        => Money::fromNumeric( (string) $item->get_total() )->add( Money::fromNumeric( (string) $item->get_total_tax() ) )->toDecimalString( 8 ), // With its tax, like the order total.
 			);
 		}
-		$paid  = 'dr_wallet' === $order->get_payment_method() ? Money::zero() : Money::fromNumeric( (string) $order->get_total() );
-		$gross = $paid->add( self::walletPart( $order ) );
+		$paid = 'dr_wallet' === $order->get_payment_method() ? Money::zero() : Money::fromNumeric( (string) $order->get_total() );
+		// What the order cost before the wallet part AND the discount fees (a discount code, a discount rule): the lines
+		// earn cashback only on the share that was really paid.
+		$minus = Money::zero();
+		foreach ( $order->get_fees() as $fee ) {
+			$t = Money::fromNumeric( (string) $fee->get_total() )->add( Money::fromNumeric( (string) $fee->get_total_tax() ) );
+			if ( $t->isNegative() ) {
+				$minus = $minus->add( $t->negate() );
+			}
+		}
+		$gross = $paid->add( Money::max( self::walletPart( $order ), $minus ) );
 		$cfg      = Settings::cashback();
 		$created  = $order->get_date_created();
 		$orderUtc = $created ? gmdate( 'Y-m-d H:i:s', $created->getTimestamp() ) : $this->ledger->now();
@@ -560,6 +569,7 @@ class Checkout {
 		);
 		$plan = CashbackRules::plan( $lines, $rules, $cfg + array( 'on' => Features::enabled( 'cashback' ) ), $paid->toDecimalString( 8 ), $gross->toDecimalString( 8 ), $ctx );
 		$given = Money::zero();
+		$whole = true; // Every part credited: only then is the order marked done (the ledger keys make a retry safe).
 		try {
 			if ( $plan['general']->isPositive() ) {
 				$this->ledger->cashback( $order, $plan['general'], $currency, $cfg['expiry_days'] );
@@ -573,10 +583,18 @@ class Checkout {
 				$expires = $ends[ $id ];
 				$this->ledger->orderCashback( $order, 'rule:' . $id, $plan['rules'][ $id ], $currency, $expires, 'Cashback for order #' . (int) $order->get_id() . ' (' . $r['name'] . ')' );
 				$given = $given->add( $plan['rules'][ $id ] );
-				CashbackRuleUses::record( $id, $uid, time() ); // Counts toward its per-customer and per-period caps.
+				if ( '' === (string) $order->get_meta( '_dr_wallet_cbrule_counted_' . $id ) ) { // Counted once per order.
+					CashbackRuleUses::record( $id, $uid, time() );
+					$order->update_meta_data( '_dr_wallet_cbrule_counted_' . $id, 'yes' );
+				}
 			}
 		} catch ( \Throwable $e ) {
+			$whole = false;
 			error_log( 'Dr Wallet: cashback failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		}
+		if ( ! $whole ) {
+			$order->save(); // Keeps the "counted" marks; the order is completed again later to credit the rest.
+			return;
 		}
 		if ( $given->isPositive() ) {
 			$order->update_meta_data( '_dr_wallet_cashback_amount', $given->toDecimalString( 2 ) . ' ' . $currency );
@@ -617,18 +635,25 @@ class Checkout {
 	/** How many paid orders the customer placed before this one (processing, on hold or completed; any storage). */
 	public static function paidOrdersBefore( $order ): int {
 		$created = $order->get_date_created();
-		$q       = wc_get_orders(
+		$ids     = wc_get_orders(
 			array(
 				'customer_id'  => (int) $order->get_user_id(),
-				'status'       => array( 'processing', 'on-hold', 'completed' ),
+				// Refunded counts too: a refund does not make a customer new again.
+				'status'       => array( 'processing', 'on-hold', 'completed', 'refunded' ),
 				'date_created' => '<' . ( $created ? $created->getTimestamp() : time() ),
 				'exclude'      => array( (int) $order->get_id() ),
-				'limit'        => 1,
-				'paginate'     => true,
-				'return'       => 'ids',
+				'limit'        => 200,
+				'return'       => 'objects',
 			)
 		);
-		return is_object( $q ) && isset( $q->total ) ? (int) $q->total : 0;
+		$n = 0;
+		foreach ( (array) $ids as $o ) {
+			// A wallet top-up or a gift received is not a purchase by the customer.
+			if ( is_object( $o ) && ! $o->get_meta( Topup::META ) && ! \DrWallet\Codes\BuyAsGift::isRecipientOrder( $o ) ) {
+				++$n;
+			}
+		}
+		return $n;
 	}
 
 	/** @return int[] The product's categories and all their parents. */

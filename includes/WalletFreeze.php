@@ -68,6 +68,7 @@ final class WalletFreeze {
 			return;
 		}
 		$switched = function_exists( 'switch_to_user_locale' ) ? switch_to_user_locale( $userId ) : false;
+		Translations::pushUser( $userId );
 		$site     = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		if ( $frozen ) {
 			/* translators: %s: site name. */
@@ -80,6 +81,7 @@ final class WalletFreeze {
 			/* translators: 1: customer name, 2: site name. */
 			$body = sprintf( __( "Hello %1\$s,\n\nOur team reviewed your wallet at %2\$s and unfroze it. You can use it and its balance again.", 'dr-wallet' ), $u->display_name, $site );
 		}
+		Translations::pop();
 		wp_mail( $u->user_email, $subject, $body );
 		if ( $switched ) {
 			restore_previous_locale();

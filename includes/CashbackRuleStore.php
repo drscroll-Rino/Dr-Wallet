@@ -20,6 +20,10 @@ final class CashbackRuleStore {
 	public static function save( int $actor, array $in ): array {
 		self::cap( $actor );
 		$today = current_time( 'Y-m-d' );
+		$had   = isset( $in['id'] ) && (int) $in['id'] > 0 ? self::get( (int) $in['id'] ) : null;
+		if ( null !== $had && '' !== $had['until'] && isset( $in['until'] ) && $had['until'] === trim( (string) $in['until'] ) && strcmp( $had['until'], $today ) < 0 ) {
+			$today = $had['until']; // A rule past its last day can still be edited (renamed, disabled...) without moving that day.
+		}
 		$res   = CashbackRules::validate( $in, $today );
 		if ( ! empty( $res['errors'] ) ) {
 			return array( 'rule' => null, 'errors' => $res['errors'] );
