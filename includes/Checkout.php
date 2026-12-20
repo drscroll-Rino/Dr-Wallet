@@ -563,7 +563,7 @@ class Checkout {
 	 * pays the most for it; the general cashback of Settings (when on) pays on the rest. Each rule part ends at the earlier
 	 * of its days after the order and its last day. Once per order and part.
 	 */
-	private function award_rule_cashback( $orderId ): void {
+	private function award_rule_cashback( $orderId, bool $general = true ): void {
 		$order = wc_get_order( $orderId );
 		if ( ! $order || ! self::earnsCashback( $order ) || '' !== (string) $order->get_meta( '_dr_wallet_cashback_amount' ) ) {
 			return; // Once per order: completing it again after the rules changed never pays a line twice.
@@ -617,7 +617,7 @@ class Checkout {
 			'completed_orders' => self::paidOrdersBefore( $order ), // Its place among the customer's orders (first, Nth...).
 			'blocked'          => CashbackRuleUses::blocked( $rules, $uid, time() ),
 		);
-		$plan = CashbackRules::plan( $lines, $rules, $cfg + array( 'on' => Features::enabled( 'cashback' ) ), $paid->toDecimalString( 8 ), $gross->toDecimalString( 8 ), $ctx );
+		$plan = CashbackRules::plan( $lines, $rules, $cfg + array( 'on' => $general && Features::enabled( 'cashback' ) ), $paid->toDecimalString( 8 ), $gross->toDecimalString( 8 ), $ctx );
 		$given = Money::zero();
 		$whole = true; // Every part credited: only then is the order marked done (the ledger keys make a retry safe).
 		try {
@@ -742,11 +742,13 @@ class Checkout {
 		if ( $check && ( ! $check->has_status( 'completed' ) || ( '' !== (string) $check->get_meta( self::META_ALLOC ) && 'yes' !== $check->get_meta( self::META_SPENT ) ) ) ) {
 			return; // The wallet part was not debited (the order went on hold): no cashback until it is.
 		}
-		if ( CashbackRules::active() ) { // Rules work as soon as one is enabled (none: the general cashback only, as before).
-			$this->award_rule_cashback( $orderId ); // Rules for chosen products, the general cashback for the rest.
+		// One offer per order: only the cashback the customer chose (no choice stored: every part, as before).
+		$parts = OfferChoice::cashbackParts( $check ? (string) $check->get_meta( OneOffer::META_PICK ) : '' );
+		if ( CashbackRules::active() && $parts['rules'] ) { // Rules work as soon as one is enabled (none: the general cashback only, as before).
+			$this->award_rule_cashback( $orderId, $parts['general'] ); // Rules for chosen products, the general cashback for the rest.
 			return;
 		}
-		if ( ! Features::enabled( 'cashback' ) ) {
+		if ( ! $parts['general'] || ! Features::enabled( 'cashback' ) ) {
 			return;
 		}
 		$order = wc_get_order( $orderId );

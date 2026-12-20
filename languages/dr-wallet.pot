@@ -4086,3 +4086,35 @@ msgstr ""
 
 msgid "Counts must be whole numbers (0 or more)."
 msgstr ""
+
+msgid "At checkout the customer chooses one discount (discount code, discount rule or coupon) and one cashback (code cashback, cashback rules or general cashback). Offers of the same kind never add up; until the customer chooses, the biggest one is used."
+msgstr ""
+
+msgid "Cashback of the discount code"
+msgstr ""
+
+msgid "Cashback on the order"
+msgstr ""
+
+msgid "Cashback on these products"
+msgstr ""
+
+msgid "Choose one cashback"
+msgstr ""
+
+msgid "Choose one discount"
+msgstr ""
+
+#. translators: %s: coupon code.
+#, php-format
+msgid "Coupon %s"
+msgstr ""
+
+msgid "One offer per order"
+msgstr ""
+
+msgid "Only one discount and one cashback per order. Cashback amounts are estimates; they are counted again when the order is completed."
+msgstr ""
+
+msgid "Only one discount per order: the coupon was removed. You can choose it again at checkout."
+msgstr ""

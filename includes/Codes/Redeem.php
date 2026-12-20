@@ -346,6 +346,7 @@ class Redeem {
 				case 'cart_discount':
 					if ( WC()->session ) {
 						WC()->session->set( self::SESSION_CODE, (int) $row['id'] );
+						\DrWallet\OneOffer::code_applied(); // One offer per order: the code is the customer's discount.
 					}
 					wc_add_notice( __( 'The discount code was saved. It is applied at checkout when your cart qualifies.', 'dr-wallet' ), 'success' );
 					break;
@@ -464,7 +465,14 @@ class Redeem {
 			return;
 		}
 		if ( $res['amount']->isPositive() ) { // A code that only gives cashback adds no fee line.
-			$cart->add_fee( __( 'Discount code', 'dr-wallet' ), -1 * (float) $res['amount']->toDecimalString( 2 ), false );
+			$cart->fees_api()->add_fee(
+				array(
+					'id'      => \DrWallet\OneOffer::CODE_FEE, // Found by "One offer per order".
+					'name'    => __( 'Discount code', 'dr-wallet' ),
+					'amount'  => -1 * (float) $res['amount']->toDecimalString( 2 ),
+					'taxable' => false,
+				)
+			);
 		}
 		$saved = array(
 			'code_id'    => $codeId,
@@ -646,6 +654,9 @@ class Redeem {
 		$d = json_decode( (string) $order->get_meta( self::META ), true );
 		if ( ! is_array( $d ) || empty( $d['cashback']['amount'] ) || 'yes' === $order->get_meta( '_dr_wallet_code_cashback_done' ) || ! \DrWallet\Checkout::earnsCashback( $order ) ) {
 			return;
+		}
+		if ( ! \DrWallet\OfferChoice::cashbackParts( (string) $order->get_meta( \DrWallet\OneOffer::META_PICK ) )['code'] ) {
+			return; // The customer chose another cashback for this order (one offer per order).
 		}
 		$cb       = $d['cashback'];
 		$currency = strtoupper( (string) $cb['currency'] );

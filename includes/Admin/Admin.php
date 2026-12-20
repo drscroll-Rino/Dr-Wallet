@@ -918,7 +918,7 @@ class Admin {
 	const RELOAD_SWITCHES = array( 'codes', 'codes_wallet_credit', 'codes_cart_discount', 'codes_gift_cards', 'codes_customers', 'code_period_limit', 'code_cashback', 'code_guard', 'order_gift', 'api', 'discount_rules', 'wallets_filters', 'custom_currencies', 'settings_transfer', 'admin_lang_switch', 'connector', 'topup', 'topup_gateway_charge', 'gateway_autodetect' );
 
 	/** Switches shown on the Settings tab; every other switch sits in the tab it belongs to (one place each). */
-	const SETTINGS_SWITCHES = array( 'wallet_payment', 'partial_payment', 'refunds', 'transfers', 'wallet_page', 'account_design', 'expiry', 'expiry_notice', 'admin_lang_switch', 'topup', 'topup_gateway_charge', 'topup_coupons', 'gateway_autodetect', 'topup_gateways_auto', 'actions', 'act_signup', 'act_review', 'act_visit', 'act_referral', 'act_sell', 'sell_content', 'connector', 'platform_cashback', 'custom_currencies', 'settings_transfer' );
+	const SETTINGS_SWITCHES = array( 'wallet_payment', 'partial_payment', 'refunds', 'transfers', 'one_offer', 'wallet_page', 'account_design', 'expiry', 'expiry_notice', 'admin_lang_switch', 'topup', 'topup_gateway_charge', 'topup_coupons', 'gateway_autodetect', 'topup_gateways_auto', 'actions', 'act_signup', 'act_review', 'act_visit', 'act_referral', 'act_sell', 'sell_content', 'connector', 'platform_cashback', 'custom_currencies', 'settings_transfer' );
 
 	/** Field helpers of an instant-save section: row, text input, current value, error (none), flag. */
 	private function ui(): array {
@@ -1145,6 +1145,7 @@ class Admin {
 				$f( 'cashback', __( 'Cashback', 'dr-wallet' ), __( 'Credit cashback when an order completes.', 'dr-wallet' ) ),
 				$f( 'refunds', __( 'Refund to wallet', 'dr-wallet' ), __( 'Return cancelled or refunded wallet payments to the wallet.', 'dr-wallet' ) ),
 				$f( 'transfers', __( 'Transfers between customers', 'dr-wallet' ), __( 'Let balances move from one customer to another.', 'dr-wallet' ) ),
+				$f( 'one_offer', __( 'One offer per order', 'dr-wallet' ), __( 'At checkout the customer chooses one discount (discount code, discount rule or coupon) and one cashback (code cashback, cashback rules or general cashback). Offers of the same kind never add up; until the customer chooses, the biggest one is used.', 'dr-wallet' ) ),
 				$f( 'wallet_page', __( 'My wallet page', 'dr-wallet' ), __( 'My Account > My wallet: balances with expiry dates, transactions, withdrawal requests.', 'dr-wallet' ) ),
 				$f( 'account_design', __( 'Designed wallet and redeem pages', 'dr-wallet' ), __( 'My wallet and Redeem a code in My Account get a card design: balance card, cashback and expiry summary, coloured transaction list, and a large code box. Off: plain tables and form. Follows the theme colours (light or dark).', 'dr-wallet' ) ),
 				$f( 'withdrawals', __( 'Withdrawals', 'dr-wallet' ), __( 'Let customers request a withdrawal (only the customers chosen in the withdrawal gate below).', 'dr-wallet' ) ),

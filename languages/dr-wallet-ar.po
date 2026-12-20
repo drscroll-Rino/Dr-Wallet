@@ -4057,3 +4057,35 @@ msgstr "اختر يومًا أو أسبوعًا أو شهرًا."
 
 msgid "Counts must be whole numbers (0 or more)."
 msgstr "الأعداد يجب أن تكون أرقامًا صحيحة (0 أو أكثر)."
+
+msgid "At checkout the customer chooses one discount (discount code, discount rule or coupon) and one cashback (code cashback, cashback rules or general cashback). Offers of the same kind never add up; until the customer chooses, the biggest one is used."
+msgstr "في صفحة الدفع يختار العميل خصمًا واحدًا (كود خصم أو قاعدة خصم أو كوبون) وكاش باك واحدًا (كاش باك الكود أو قواعد الكاش باك أو الكاش باك العام). العروض من نفس النوع لا تُجمع؛ وإلى أن يختار العميل يُطبَّق الأكبر."
+
+msgid "Cashback of the discount code"
+msgstr "كاش باك كود الخصم"
+
+msgid "Cashback on the order"
+msgstr "كاش باك على الطلب"
+
+msgid "Cashback on these products"
+msgstr "كاش باك على هذه المنتجات"
+
+msgid "Choose one cashback"
+msgstr "اختر كاش باك واحدًا"
+
+msgid "Choose one discount"
+msgstr "اختر خصمًا واحدًا"
+
+#. translators: %s: coupon code.
+#, php-format
+msgid "Coupon %s"
+msgstr "كوبون %s"
+
+msgid "One offer per order"
+msgstr "عرض واحد لكل طلب"
+
+msgid "Only one discount and one cashback per order. Cashback amounts are estimates; they are counted again when the order is completed."
+msgstr "خصم واحد وكاش باك واحد فقط لكل طلب. مبالغ الكاش باك تقديرية، وتُحسب من جديد عند اكتمال الطلب."
+
+msgid "Only one discount per order: the coupon was removed. You can choose it again at checkout."
+msgstr "خصم واحد فقط لكل طلب: تمت إزالة الكوبون. يمكنك اختياره مرة أخرى في صفحة الدفع."

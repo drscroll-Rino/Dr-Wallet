@@ -156,7 +156,14 @@ class Hooks {
 				$label .= ' (#' . (int) $a['rule_id'] . ')'; // WooCommerce keys fees by sanitize_title( name ) and drops duplicates.
 			}
 			$used[ sanitize_title( $label ) ] = true;
-			$cart->add_fee( $label, -1 * (float) $a['amount']->toDecimalString( 2 ), false );
+			$cart->fees_api()->add_fee(
+				array(
+					'id'      => \DrWallet\OneOffer::RULE_FEE . (int) $a['rule_id'], // One fee per rule, found by "One offer per order".
+					'name'    => $label,
+					'amount'  => -1 * (float) $a['amount']->toDecimalString( 2 ),
+					'taxable' => false,
+				)
+			);
 		}
 		$rec = $res->orderRecord( $currency );
 		// Remember when the discount depended on the payment method: paying the order later must use the same method.
