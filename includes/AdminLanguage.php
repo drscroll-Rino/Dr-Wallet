@@ -29,29 +29,6 @@ final class AdminLanguage {
 		return in_array( $v, self::LANGS, true ) ? $v : '';
 	}
 
-	/**
-	 * Load the plugin's text in the chosen language (called on init instead of the plain load). Returns false when the
-	 * site language applies.
-	 */
-	public static function load(): bool {
-		$lang = self::current();
-		if ( '' === $lang ) {
-			return false;
-		}
-		unload_textdomain( 'dr-wallet' );
-		if ( 'ar' === $lang ) {
-			// Registered under the locale in force: since WordPress 6.5 translations are looked up in the current locale,
-			// and a file loaded as 'ar' on an English site would never be read (other plugins set the locale back).
-			load_textdomain( 'dr-wallet', DR_WALLET_DIR . 'languages/dr-wallet-ar.mo', determine_locale() );
-		} else {
-			// English: the source text. Marked unloaded so WordPress does not load the site language just in time
-			// (unload_textdomain() only marks a domain that was loaded).
-			$GLOBALS['l10n_unloaded']                = isset( $GLOBALS['l10n_unloaded'] ) ? (array) $GLOBALS['l10n_unloaded'] : array();
-			$GLOBALS['l10n_unloaded']['dr-wallet'] = true;
-		}
-		return true;
-	}
-
 	/** 'rtl' or 'ltr' for the plugin screens when the choice differs from the dashboard's direction, else ''. */
 	public static function dir(): string {
 		$lang = self::current();

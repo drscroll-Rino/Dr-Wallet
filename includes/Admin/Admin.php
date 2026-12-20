@@ -41,6 +41,8 @@ class Admin {
 
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'menu' ) );
+		add_filter( 'custom_menu_order', '__return_true' );
+		add_filter( 'menu_order', array( $this, 'menu_order' ), 20 );
 		// Priority 20: WooCommerce registers wc-enhanced-select (product / category search boxes) on admin_enqueue_scripts
 		// at priority 10, from a hook added on `init`, i.e. after ours; at the same priority ours ran first and found nothing.
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ), 20 );
@@ -58,18 +60,41 @@ class Admin {
 	}
 
 	public function menu(): void {
-		$this->hook = add_submenu_page(
-			'woocommerce',
+		// Its own menu (not inside WooCommerce), placed right under Products by menu_order() below.
+		$this->hook = add_menu_page(
 			__( 'Dr Wallet', 'dr-wallet' ),
 			__( 'Dr Wallet', 'dr-wallet' ),
 			self::CAP,
 			self::SLUG,
-			array( $this, 'render' )
+			array( $this, 'render' ),
+			'dashicons-money-alt',
+			'55.7'
 		);
 		if ( $this->hook ) {
 			add_action( 'load-' . $this->hook, array( $this->codes(), 'on_load' ) );
 			add_action( 'load-' . $this->hook, array( $this->apiKeys(), 'on_load' ) );
 		}
+	}
+
+	/**
+	 * `menu_order`: Dr Wallet right after Products (WooCommerce orders its own menus with this filter at priority 10).
+	 *
+	 * @param string[] $order Menu slugs in order.
+	 */
+	public function menu_order( $order ) {
+		if ( ! is_array( $order ) ) {
+			return $order;
+		}
+		$at = array_search( 'edit.php?post_type=product', $order, true );
+		$me = array_search( self::SLUG, $order, true );
+		if ( false === $at || false === $me ) {
+			return $order;
+		}
+		unset( $order[ $me ] );
+		$order = array_values( $order );
+		$at    = array_search( 'edit.php?post_type=product', $order, true );
+		array_splice( $order, $at + 1, 0, array( self::SLUG ) );
+		return $order;
 	}
 
 	/** @var CodesAdmin|null */

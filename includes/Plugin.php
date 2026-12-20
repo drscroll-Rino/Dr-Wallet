@@ -35,6 +35,7 @@ final class Plugin {
 
 	/** Entry point, hooked on plugins_loaded (priority 20, after WooCommerce and the legacy wallet plugin have loaded). */
 	public static function boot(): void {
+		Translations::register(); // Its own Arabic / English, on any WordPress version.
 		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
 
 		if ( self::legacy_wallet_active() ) {
@@ -84,9 +85,7 @@ final class Plugin {
 	}
 
 	public static function load_textdomain(): void {
-		if ( AdminLanguage::load() ) {
-			return; // The admin chose Arabic or English for the Dr Wallet screens.
-		}
+		// The plugin translates its own strings (Translations); the .mo file is only a fallback for other tools.
 		load_plugin_textdomain( 'dr-wallet', false, dirname( plugin_basename( DR_WALLET_FILE ) ) . '/languages' );
 	}
 
