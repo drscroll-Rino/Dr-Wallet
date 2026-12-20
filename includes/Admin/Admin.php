@@ -250,7 +250,7 @@ class Admin {
 			'Choose an existing customer.'                           => __( 'Choose an existing customer.', 'dr-wallet' ),
 			'Choose add or deduct.'                                  => __( 'Choose add or deduct.', 'dr-wallet' ),
 			/* translators: %s: wallet currencies. */
-			'Currency must be USD or EGP.'                           => sprintf( __( 'Choose one of the wallet currencies: %s', 'dr-wallet' ), implode( ', ', Currency::all() ) ),
+			'Choose one of the wallet currencies.'                           => sprintf( __( 'Choose one of the wallet currencies: %s', 'dr-wallet' ), implode( ', ', Currency::all() ) ),
 			'Add at least one currency.'                             => __( 'Add at least one currency.', 'dr-wallet' ),
 			'Enter an amount greater than 0 (up to 8 decimals).'     => __( 'Enter an amount greater than 0 (up to 8 decimals).', 'dr-wallet' ),
 			'A reason is required.'                                  => __( 'A reason is required.', 'dr-wallet' ),

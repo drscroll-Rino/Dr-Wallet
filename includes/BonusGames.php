@@ -33,6 +33,9 @@ final class BonusGames {
 	private static $cands = array();
 
 	public function register(): void {
+		// Always: an order paid after the last offer was switched off still gets the surprise game it was promised.
+		add_action( 'woocommerce_order_status_processing', array( $this, 'reveal' ), 5, 2 );
+		add_action( 'woocommerce_order_status_completed', array( $this, 'reveal' ), 5, 2 );
 		if ( ! BonusOffers::active() ) {
 			return; // No enabled offer: nothing changes in the shop.
 		}
@@ -45,8 +48,6 @@ final class BonusGames {
 		add_action( 'woocommerce_checkout_order_processed', array( $this, 'on_classic_order' ), 20, 3 );
 		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'add_to_order' ), 20 );
 		// Before wc_maybe_reduce_stock_levels (10): a line added here has its stock reduced with the others.
-		add_action( 'woocommerce_order_status_processing', array( $this, 'reveal' ), 5, 2 );
-		add_action( 'woocommerce_order_status_completed', array( $this, 'reveal' ), 5, 2 );
 		add_filter( 'woocommerce_order_item_get_formatted_meta_data', array( $this, 'show_on_order' ), 10, 2 );
 		add_filter( 'woocommerce_product_add_to_cart_url', array( $this, 'loop_url' ), 10, 2 );
 		add_filter( 'woocommerce_product_add_to_cart_text', array( $this, 'loop_text' ), 10, 2 );

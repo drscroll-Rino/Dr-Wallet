@@ -57,6 +57,17 @@ final class GuessGuardTest extends TestCase {
 		}
 	}
 
+	public function test_a_stop_counts_only_where_it_happened() {
+		$g = $this->guard();
+		foreach ( array( 11, 12, 13 ) as $i => $uid ) {
+			$this->tries( $g, '198.51.100.7', $uid, 1 ); // One wrong code each at a cafe.
+			$this->tries( $g, '203.0.11' . $i . '.5', $uid, 4 ); // Stopped at three different homes.
+			$this->now += 60;
+		}
+		$this->assertSame( array(), $this->frozen );
+		$this->assertTrue( $g->check( '198.51.100.7', 99 )['allowed'] ); // The cafe is not blocked.
+	}
+
 	public function test_both_throttles_share_one_interface() {
 		$this->assertInstanceOf( Throttle::class, $this->guard() );
 		$this->assertInstanceOf( Throttle::class, new AttemptThrottle( 'is_array', 'is_array', 'time' ) );

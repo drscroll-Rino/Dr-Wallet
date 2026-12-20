@@ -36,12 +36,26 @@ final class WcGiftPort implements GiftPort {
 	}
 
 	public function lock(): bool {
+		$fresh = wc_get_order( (int) $this->order->get_id() );
+		$prev  = $fresh ? (int) $fresh->get_meta( BuyAsGift::ORDER_ISSUING_AT ) : 0; // Read before this run writes it.
+		$this->order->update_meta_data( BuyAsGift::ORDER_ISSUING_AT, time() ); // Saved BEFORE taking the key.
+		$this->order->save();
 		$this->key = 'gift:issue:order:' . (int) $this->order->get_id() . ':' . (int) $this->order->get_meta( BuyAsGift::ORDER_ATTEMPT );
 		if ( ! $this->store->reserveOperation( $this->key, 'gift_issue', $this->buyer, gmdate( 'Y-m-d H:i:s' ) ) ) {
-			return false;
+			// Taken, but nothing was ever marked on the order and the run that took it started over 10 minutes ago: it
+			// died between the two steps. A new attempt starts (nothing was created under the old one).
+			$now = wc_get_order( (int) $this->order->get_id() );
+			if ( ! $now || '' !== (string) $now->get_meta( BuyAsGift::ORDER_ISSUED ) || $prev <= 0 || $prev > time() - 600 ) {
+				return false;
+			}
+			$this->order->update_meta_data( BuyAsGift::ORDER_ATTEMPT, (int) $this->order->get_meta( BuyAsGift::ORDER_ATTEMPT ) + 1 );
+			$this->order->save();
+			$this->key = 'gift:issue:order:' . (int) $this->order->get_id() . ':' . (int) $this->order->get_meta( BuyAsGift::ORDER_ATTEMPT );
+			if ( ! $this->store->reserveOperation( $this->key, 'gift_issue', $this->buyer, gmdate( 'Y-m-d H:i:s' ) ) ) {
+				return false;
+			}
 		}
 		$this->order->update_meta_data( BuyAsGift::ORDER_ISSUED, 'issuing' ); // The marker is on the order before anything exists.
-		$this->order->update_meta_data( BuyAsGift::ORDER_ISSUING_AT, time() ); // A crash leaves 'issuing': retry offered later.
 		$this->order->save();
 		return true;
 	}
@@ -96,7 +110,7 @@ final class WcGiftPort implements GiftPort {
 			array(
 				'type'     => 'gift_card_game',
 				'max_uses' => '1',
-				'rules'    => array( 'product_id' => (int) $line['product_id'], 'variation_id' => (int) $line['variation_id'] ),
+				'rules'    => array( 'product_id' => (int) $line['product_id'], 'variation_id' => (int) $line['variation_id'], 'paid_by_order' => (int) $this->order->get_id() ),
 				'notes'    => 'Buy as a gift, order #' . (int) $this->order->get_id(),
 			),
 			gmdate( 'Y-m-d H:i:s' )

@@ -39,7 +39,7 @@ final class AdjustForm {
 
 		$currency = strtoupper( self::s( $in, 'currency' ) );
 		if ( ! Currency::isSupported( $currency ) ) {
-			$err['currency'] = 'Currency must be USD or EGP.';
+			$err['currency'] = 'Choose one of the wallet currencies.';
 		}
 
 		$amount = SettingsValidator::decimal( self::s( $in, 'amount' ) );

@@ -219,7 +219,7 @@ class Redeem {
 			$throttle->recordFailure( null, $uid );
 			return array( 'ok' => false, 'error' => 'invalid_code' );
 		};
-		$gift = OrderGift::redeem( $code, $uid );
+		$gift = OrderGift::redeem( $code, $uid, true );
 		if ( null !== $gift && ! empty( $gift['used'] ) ) {
 			return array( 'ok' => false, 'error' => 'already_redeemed', 'order_id' => (int) $gift['order'] );
 		}
@@ -735,6 +735,9 @@ class Redeem {
 			$order->update_meta_data( self::META_GIFT, (int) $code['id'] );
 			$order->set_payment_method( self::VOUCHER_METHOD );
 			$order->set_payment_method_title( self::voucherTitle() );
+			if ( ! empty( $code['rules']['paid_by_order'] ) && method_exists( $order, 'set_order_stock_reduced' ) ) {
+				$order->set_order_stock_reduced( true ); // A bought gift: the buyer's order already took the stock.
+			}
 			$order->calculate_totals( false );
 			$total = Money::fromNumeric( (string) $order->get_total() );
 			if ( $total->isPositive() ) {

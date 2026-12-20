@@ -185,7 +185,7 @@ class CodeService {
 		if ( 'wallet_credit' === $type ) {
 			$kind = '';
 			if ( ! Currency::isSupported( $currency ) ) {
-				$e[] = 'Currency must be USD or EGP.';
+				$e[] = 'Choose one of the wallet currencies.';
 			}
 		} elseif ( 'cart_discount' === $type ) {
 			if ( $cashbackOnly && ! in_array( $kind, CodeRules::KINDS, true ) ) {
@@ -198,10 +198,10 @@ class CodeService {
 					$e[] = 'A percentage cannot exceed 100.';
 				}
 				if ( '' !== $currency && ! Currency::isSupported( $currency ) ) {
-					$e[] = 'Currency must be USD or EGP.';
+					$e[] = 'Choose one of the wallet currencies.';
 				}
 			} elseif ( ! Currency::isSupported( $currency ) ) {
-				$e[] = 'Currency must be USD or EGP.';
+				$e[] = 'Choose one of the wallet currencies.';
 			}
 		} else {
 			$kind     = '';

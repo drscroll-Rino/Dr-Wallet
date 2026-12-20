@@ -46,7 +46,7 @@ msgstr ""
 msgid "Wallet deduction FAILED - check the customer wallet before shipping."
 msgstr ""
 
-msgid "Wallet refund could NOT be issued automatically (refunds disabled or error). Credit it manually."
+msgid "Wallet refund could NOT be issued automatically (refunds are off, or an error). Set the order status again to retry. Do not credit it by hand, or it is paid twice."
 msgstr ""
 
 msgid "You must be logged in to pay with your wallet."
@@ -4079,4 +4079,10 @@ msgid "Wallets screen"
 msgstr ""
 
 msgid "Withdrawal settings"
+msgstr ""
+
+msgid "Choose a day, a week or a month."
+msgstr ""
+
+msgid "Counts must be whole numbers (0 or more)."
 msgstr ""

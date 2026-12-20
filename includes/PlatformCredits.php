@@ -396,6 +396,7 @@ final class PlatformCredits {
 					'number'     => 2,
 				)
 			);
+			$ids = array_values( array_filter( array_map( 'intval', (array) $ids ), array( __CLASS__, 'member' ) ) ); // Only this site's customers.
 			if ( count( $ids ) > 1 ) {
 				return -1;
 			}

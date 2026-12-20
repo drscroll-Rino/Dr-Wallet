@@ -159,6 +159,25 @@ final class GuessGuard implements Throttle {
 		return 'drw_gg_al_' . self::userHash( $userId );
 	}
 
+	/**
+	 * Storage keys an admin's unfreeze deletes: the account's stop, its failure count, and the blocks and failure counts
+	 * of the connections it tried codes from (so the customer can redeem again at once).
+	 *
+	 * @param callable $load fn(string $key): mixed (what is stored, or false).
+	 * @return string[]
+	 */
+	public static function releaseKeys( int $userId, callable $load ): array {
+		$h    = self::userHash( $userId );
+		$keys = array( 'drw_gg_al_' . $h, 'drw_gg_a_' . $h );
+		$nets = $load( 'drw_gg_ai_' . $h );
+		foreach ( is_array( $nets ) ? array_keys( $nets ) : array() as $net ) {
+			$keys[] = 'drw_gg_il_' . $net;
+			$keys[] = 'drw_gg_i_' . $net;
+			$keys[] = 'drw_gg_it_' . $net;
+		}
+		return $keys;
+	}
+
 	/** Lock of one account, for its own warning: array{kind:string,until:int}|null. */
 	public function accountLock( int $userId ): ?array {
 		$lock = $this->load( 'drw_gg_al_' . self::userHash( $userId ) );
@@ -187,9 +206,9 @@ final class GuessGuard implements Throttle {
 				$until = $now + $this->cfg['account_lock'];
 				$this->put( 'drw_gg_al_' . $ha, array( 'kind' => 'account', 'until' => $until ), $this->cfg['account_lock'] );
 				$this->raise( 'account_lock', array( 'user_id' => $userId, 'until' => $until, 'network' => self::mask( self::network( $ip ) ) ) );
-				// Rule 2: count the stopped accounts of each connection / device this account used.
-				// Each stop keeps its own time: only stops within the last link_window count.
-				foreach ( array_keys( $this->links( 'drw_gg_ai_' . $ha, $now ) ) as $net ) {
+				// Rule 2: count the stop on the connection / device where it happened (not on every place the account was
+				// seen). Each stop keeps its own time: only stops within the last link_window count.
+				foreach ( $conns as $net ) {
 					$mark  = $this->load( 'drw_gg_it_' . $net );
 					$stops = array();
 					foreach ( isset( $mark['stops'] ) && is_array( $mark['stops'] ) ? $mark['stops'] : array() as $uid => $at ) {
@@ -234,6 +253,9 @@ final class GuessGuard implements Throttle {
 			}
 			$users[] = $uid;
 			$this->put( 'drw_gg_al_' . self::userHash( $uid ), array( 'kind' => 'group', 'until' => $until ), $this->cfg['group_lock'] );
+			if ( ! in_array( $uid, array_map( 'intval', $stopped ), true ) ) {
+				continue; // Blocked here, but its other connections (home, work) are not: it was not stopped itself.
+			}
 			foreach ( array_keys( $this->links( 'drw_gg_ai_' . self::userHash( $uid ), $now ) ) as $net ) {
 				$nets[ $net ] = true;
 			}

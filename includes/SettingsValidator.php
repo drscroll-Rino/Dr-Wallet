@@ -409,7 +409,7 @@ final class SettingsValidator {
 		$cur = strtoupper( self::str( $in, $p . '_currency', 'USD' ) );
 		if ( ! in_array( $cur, $codes, true ) ) {
 			if ( ! in_array( $cur, Currency::all(), true ) ) { // A currency removed in this same save just follows the new base.
-				$err[ $p . '_currency' ] = 'Currency must be USD or EGP.';
+				$err[ $p . '_currency' ] = 'Choose one of the wallet currencies.';
 			}
 			$cur                     = (string) reset( $codes );
 		}

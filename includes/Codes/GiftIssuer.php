@@ -51,6 +51,9 @@ final class GiftIssuer {
 			foreach ( $lines as $line ) {
 				$line['qty'] = GiftPolicy::clampQty( isset( $line['qty'] ) ? $line['qty'] : 1 );
 				$action      = GiftPolicy::action( $line['gift'], $buyer );
+				if ( GiftPolicy::ACTION_ORDER === $action && isset( $order['user_exists'] ) && is_callable( $order['user_exists'] ) && ! call_user_func( $order['user_exists'], (int) $line['gift']['to_user'] ) ) {
+					$action = GiftPolicy::ACTION_SHOW; // The chosen account was deleted: the buyer gets the code instead.
+				}
 				if ( GiftPolicy::ACTION_ORDER === $action ) {
 					$perRecipient[ (int) $line['gift']['to_user'] ][] = $line;
 				} else {

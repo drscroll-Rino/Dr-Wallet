@@ -54,6 +54,7 @@ final class Plugin {
 
 		add_filter( 'woocommerce_payment_gateways', array( __CLASS__, 'register_gateway' ) );
 		add_action( Expiry::HOOK, array( __CLASS__, 'run_expiry' ) );
+		add_action( Expiry::HOOK, array( Connector\Connector::class, 'purgeRefs' ) ); // Old connector refs.
 		add_action( self::MIGRATION_HOOK, array( __CLASS__, 'run_migration_batch' ) );
 		self::schedule_migration();
 		self::checkout()->register();

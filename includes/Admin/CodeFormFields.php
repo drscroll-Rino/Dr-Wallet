@@ -15,7 +15,7 @@ final class CodeFormFields {
 	/** Fields every type has. */
 	const COMMON = array( 'count', 'max_uses', 'valid_from', 'valid_until', 'locked_user', 'customers_mode', 'customers', 'customers_email', 'period', 'period_uses', 'app_only', 'name', 'notes' );
 
-	const WALLET = array( 'value', 'currency', 'batch_expiry_days', 'customers_limit' );
+	const WALLET = array( 'value', 'currency', 'batch_expiry_days', 'customers_limit', 'wallet_uses' );
 
 	const DISCOUNT = array(
 		'discount_kind', 'value', 'currency', 'usage_limit_per_user', 'target', 'apply_to', 'mode',

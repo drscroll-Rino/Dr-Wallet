@@ -114,7 +114,7 @@ final class GiftReserve {
 			return null;
 		}
 		$owner = (int) $order->get_user_id();
-		if ( 0 !== $owner && $uid !== $owner ) {
+		if ( ! self::takeClaim( $codeId, $uid ) || ( 0 !== $owner && $uid !== $owner ) ) {
 			// Being claimed by another account right now: refuse rather than make a second order for the same code.
 			throw new \RuntimeException( 'The gift order of this code is being redeemed by another account.' );
 		}
@@ -128,6 +128,36 @@ final class GiftReserve {
 		}
 		$order->save();
 		return $order;
+	}
+
+	/**
+	 * One account at a time may claim a code's prepared order: an atomic row (INSERT IGNORE) holding that account. The
+	 * same account may go on; another account is refused until the claim is done, dropped, or 5 minutes old.
+	 */
+	private static function takeClaim( int $codeId, int $uid ): bool {
+		global $wpdb;
+		$name = 'drw_gift_claim_' . $codeId;
+		$take = static function () use ( $wpdb, $name, $uid ): bool {
+			return 1 === (int) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $name, $uid . ':' . time() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		};
+		if ( $take() ) {
+			return true;
+		}
+		$val = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$at  = explode( ':', $val );
+		if ( (int) $at[0] === $uid ) {
+			return true;
+		}
+		if ( isset( $at[1] ) && (int) $at[1] < time() - 300 && 1 === (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $name, $val ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			return $take();
+		}
+		return false;
+	}
+
+	private static function dropClaim( int $codeId ): void {
+		global $wpdb;
+		$wpdb->delete( $wpdb->options, array( 'option_name' => 'drw_gift_claim_' . $codeId ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		wp_cache_delete( 'drw_gift_claim_' . $codeId, 'options' );
 	}
 
 	/**
@@ -148,6 +178,7 @@ final class GiftReserve {
 		if ( ! $order->get_meta( self::META_FROM ) ) {
 			return;
 		}
+		self::dropClaim( (int) $order->get_meta( Redeem::META_GIFT ) );
 		$buyer = wc_get_order( (int) $order->get_meta( self::META_FROM ) ); // The prepared order carried the buyer's names.
 		$order->set_customer_id( 0 );
 		$order->set_billing_first_name( $buyer ? $buyer->get_billing_first_name() : '' );
@@ -165,6 +196,7 @@ final class GiftReserve {
 			return;
 		}
 		delete_option( self::OPTION . $codeId );
+		self::dropClaim( $codeId );
 		$buyer = (int) $order->get_meta( self::META_BUYER );
 		$user  = get_userdata( $uid );
 		$name  = $user ? $user->display_name : '#' . $uid;

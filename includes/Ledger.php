@@ -598,6 +598,8 @@ class Ledger {
 						'created_at'   => $now,
 						'processed_at' => null,
 						'processed_by' => null,
+						// Where the hold came from, so a rejection gives each part back to its own batch (expiry kept).
+						'hold_batches' => json_encode( $debit['batches'] ),
 					)
 				);
 				$this->audit( $userId, 'withdrawal_requested', $userId, array(
@@ -646,7 +648,13 @@ class Ledger {
 				}
 				$txId   = null;
 				$status = 'approved';
-				if ( 'reject' === $decision ) {
+				$back = 'reject' === $decision ? $this->holdBatches( $row, $userId ) : null;
+				if ( null !== $back ) {
+					// Each part goes back to the batch it was held from: its source, reference and expiry are kept.
+					$status = 'rejected';
+					$txId   = $this->giveBack( $userId, (string) $row['currency'], $back, 'withdrawal_refund', 'Withdrawal rejected - amount returned', $adminId, $now, array( 'kind' => 'withdrawal_return', 'reason' => $note ) + ( null === $label ? array() : array( 'actor' => $label ) ) );
+				} elseif ( 'reject' === $decision ) {
+					// A withdrawal made before the hold was recorded: returned as an ordinary credit (the old behaviour).
 					$status = 'rejected';
 					$credit = $this->doCredit(
 						$this->creditParams(
@@ -1201,6 +1209,94 @@ class Ledger {
 				);
 			}
 		);
+	}
+
+	/**
+	 * The batches a withdrawal hold was taken from, or null (an older withdrawal, or a batch that no longer fits):
+	 * then the rejection returns an ordinary credit, as before.
+	 *
+	 * @return array<int,Money>|null batch id => amount.
+	 */
+	private function holdBatches( array $row, int $userId ): ?array {
+		$parts = isset( $row['hold_batches'] ) ? json_decode( (string) $row['hold_batches'], true ) : null;
+		if ( ! is_array( $parts ) || array() === $parts ) {
+			return null;
+		}
+		$out   = array();
+		$total = Money::zero();
+		foreach ( $parts as $p ) {
+			$id = isset( $p['batch_id'] ) ? (int) $p['batch_id'] : 0;
+			$b  = $id > 0 ? $this->store->getBatch( $id ) : null;
+			if ( null === $b || (int) $b['user_id'] !== $userId || (string) $b['currency'] !== (string) $row['currency'] || 'cancelled' === $b['status'] ) {
+				return null;
+			}
+			$amt        = Money::fromDecimalString( (string) $p['amount'] );
+			$out[ $id ] = isset( $out[ $id ] ) ? $out[ $id ]->add( $amt ) : $amt;
+			$total      = $total->add( $amt );
+		}
+		return 0 === $total->compare( Money::fromDecimalString( (string) $row['amount'] ) ) ? $out : null;
+	}
+
+	/**
+	 * Give amounts back to the batches they came from, inside the open transaction: one credit line in the history, a
+	 * usage row per batch, and each batch keeps its source, reference and expiry. A batch already past its expiry is
+	 * given back and expires at once (two history lines), as a restored order share does.
+	 *
+	 * @param array<int,Money> $parts batch id => amount.
+	 * @param array            $extra kind (usage kind), reason, actor (audit).
+	 */
+	private function giveBack( int $userId, string $currency, array $parts, string $mode, string $details, int $actor, string $now, array $extra ): int {
+		$total = Money::zero();
+		foreach ( $parts as $amt ) {
+			$total = $total->add( $amt );
+		}
+		$tx = $this->store->insertTransaction(
+			array(
+				'user_id'           => $userId,
+				'category'          => 'credit',
+				'amount'            => $total->toDecimalString(),
+				'currency'          => $currency,
+				'mode'              => $mode,
+				'details'           => $details,
+				'created_by'        => $actor,
+				'original_amount'   => $total->toDecimalString(),
+				'original_currency' => $currency,
+				'original_rate'     => '1',
+			)
+		);
+		$audit = array();
+		foreach ( $parts as $batchId => $amt ) {
+			$b = $this->store->getBatch( (int) $batchId );
+			$this->store->insertUsage(
+				array(
+					'batch_id'       => (int) $batchId,
+					'user_id'        => $userId,
+					'amount'         => $amt->toDecimalString(),
+					'order_id'       => null,
+					'transaction_id' => $tx,
+					'kind'           => isset( $extra['kind'] ) ? (string) $extra['kind'] : 'restore',
+					'created_at'     => $now,
+				)
+			);
+			$remaining = Money::fromDecimalString( (string) $b['remaining'] )->add( $amt );
+			if ( null !== $b['expires_at'] && strcmp( (string) $b['expires_at'], $now ) <= 0 ) {
+				$this->store->updateBatch( (int) $batchId, $remaining->toDecimalString(), (string) $b['status'] );
+				$this->expireBatchInTx( array( 'remaining' => $remaining->toDecimalString() ) + $b, $now );
+			} else {
+				$this->store->updateBatch( (int) $batchId, $remaining->toDecimalString(), 'active' );
+			}
+			$audit[] = array(
+				'batch_id' => (int) $batchId,
+				'amount'   => $amt->toDecimalString(),
+			);
+		}
+		$this->audit( $actor, 'returned_to_batches', $userId, array(
+			'currency' => $currency,
+			'amount'   => $total->toDecimalString(),
+			'batches'  => $audit,
+		) + array_intersect_key( $extra, array( 'reason' => 1, 'actor' => 1 ) ), $now );
+		$this->syncMirror( $userId, $now );
+		return $tx;
 	}
 
 	/** History text of a cancelled platform credit. */

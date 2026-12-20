@@ -94,7 +94,11 @@ final class Throttles {
 		$users  = ! empty( $data['user_ids'] ) ? array_map( 'intval', (array) $data['user_ids'] ) : ( ! empty( $data['user_id'] ) ? array( (int) $data['user_id'] ) : array( 0 ) );
 		if ( 'group_lock' === $kind ) { // Caught with several accounts: their wallets wait for an admin's review.
 			foreach ( $users as $uid ) {
-				\DrWallet\WalletFreeze::freeze( $uid, 'guessing', 0, array( 'networks' => (int) $data['networks'], 'accounts' => $users ) );
+				try { // One account that cannot be frozen must not leave the others open.
+					\DrWallet\WalletFreeze::freeze( $uid, 'guessing', 0, array( 'networks' => (int) $data['networks'], 'accounts' => $users ) );
+				} catch ( \Throwable $e ) {
+					error_log( 'Dr Wallet: could not freeze wallet ' . (int) $uid . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+				}
 			}
 			self::mailAdmin(
 				/* translators: %s: site name. */

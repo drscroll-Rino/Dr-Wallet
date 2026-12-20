@@ -74,8 +74,17 @@ $restore  = static function () use ( &$restored, &$users, $orig ) {
 			delete_option( $o );
 		}
 	}
-	global $wpdb;
-	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( \DrWallet\Connector\Connector::REF_OPTION ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	// Only the refs this run made (each is md5(op|ref) and every test ref starts with conntest-<stamp>): real ones stay.
+	foreach ( $GLOBALS['drw_test_refs'] ?? array() as $k ) {
+		delete_option( $k );
+	}
+	foreach ( $GLOBALS['drw_test_offers'] ?? array() as $id ) { // A bonus offer left behind by an exception.
+		try {
+			drwallet_bonus_offer_delete( array( 'id' => $id, 'actor' => array( 'platform' => 'social', 'id' => 'selftest', 'name' => 'Connector self-test' ) ) );
+		} catch ( \Throwable $e ) {
+			echo 'bonus offer ', (int) $id, ' could not be removed: ', esc_html( $e->getMessage() ), PHP_EOL; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+	}
 	echo PHP_EOL, '== Cleanup ==', PHP_EOL;
 	$same = true;
 	foreach ( $orig as $o => $v ) {
@@ -108,6 +117,8 @@ if ( empty( $admins ) ) {
 wp_set_current_user( (int) $admins[0] );
 $setFeat( array( 'actions' => false ) ); // No signup bonus on the test customers.
 $stamp = gmdate( 'YmdHis' ) . wp_rand( 100, 999 );
+// Connector refs this run makes (only these are removed at the end; refs from real calls stay).
+$GLOBALS['drw_test_refs'] = array( \DrWallet\Connector\Connector::REF_OPTION . md5( 'code_create|conntest-' . $stamp . '-code' ) );
 foreach ( array( 'a', 'b' ) as $s ) {
 	$id = wp_insert_user( array( 'user_login' => 'drw_conntest_' . $s . '_' . $stamp, 'user_email' => 'drw_conntest_' . $s . '_' . $stamp . '@example.invalid', 'user_pass' => wp_generate_password( 24 ), 'role' => 'customer' ) );
 	if ( is_wp_error( $id ) ) {
@@ -251,6 +262,8 @@ try {
 	$check( 'withdrawal request for A', ! empty( $wr['ok'] ) && 'pending' === $wr['status'], $wr );
 	$wl = drwallet_withdrawals( array( 'status' => 'pending' ) );
 	$check( 'pending list holds it', ! empty( $wl['ok'] ) && in_array( $wr['id'] ?? 0, array_column( $wl['items'], 'id' ), true ), $wl );
+	$held = drwallet_wallet( $A )['balances'][ $cur ]['balance'] ?? '';
+	$check( 'request: the amount is held', '' !== $before && (float) $before - 2 === (float) $held, array( 'before' => $before, 'held' => $held ) );
 	$wd = drwallet_withdrawal_decide( array( 'id' => $wr['id'] ?? 0, 'decision' => 'reject', 'note' => 'self-test', 'actor' => $actor ) );
 	$after = drwallet_wallet( $A )['balances'][ $cur ]['balance'] ?? '';
 	$check( 'reject: money back', ! empty( $wd['ok'] ) && 'rejected' === $wd['status'] && $before === $after, array( $wd, 'before' => $before, 'after' => $after ) );
@@ -320,6 +333,9 @@ try {
 		$bonus  = new \DrWallet\BonusGames();
 		$bo = drwallet_bonus_offer_save( array( 'name' => 'conntest bonus ' . $stamp, 'products' => array( $buy->get_id() ), 'mode' => 'fixed', 'gift_products' => array( $g1->get_id() ), 'actor' => $actor ) );
 		$check( 'save a fixed bonus offer', ! empty( $bo['ok'] ) && $bo['offer']['id'] > 0, $bo );
+		if ( ! empty( $bo['offer']['id'] ) ) {
+			$GLOBALS['drw_test_offers'] = array( (int) $bo['offer']['id'] ); // Removed at the end if the test stops early.
+		}
 		$bad = drwallet_bonus_offer_save( array( 'name' => 'x', 'products' => array( $buy->get_id() ), 'mode' => 'choose', 'gift_products' => array( $g1->get_id() ), 'actor' => $actor ) );
 		$check( 'choose with one game = invalid_input', 'invalid_input' === ( $bad['error'] ?? '' ), $bad );
 		$check( 'the game has the offer', ( \DrWallet\BonusGames::offerFor( $buy->get_id(), 0 )['id'] ?? 0 ) === ( $bo['offer']['id'] ?? -1 ) );
@@ -373,6 +389,7 @@ try {
 		$check( 'list offers', ! empty( $bl['ok'] ) && in_array( $bo['offer']['id'], array_column( $bl['items'], 'id' ), true ), $bl );
 		$bd = drwallet_bonus_offer_delete( array( 'id' => $bo['offer']['id'], 'actor' => $actor ) );
 		$check( 'delete the offer', ! empty( $bd['ok'] ), $bd );
+		$GLOBALS['drw_test_offers'] = array();
 
 		foreach ( $orders as $oid ) {
 			$o = wc_get_order( $oid );
@@ -393,8 +410,9 @@ try {
 	$check( 'rules list', ! empty( $rl['ok'] ), $rl );
 	$og = drwallet_order_gifts( $A );
 	$check( 'order gifts of a customer', ! empty( $og['ok'] ) && is_array( $og['items'] ), $og );
+	$setFeat( array( 'order_gift' => true ) ); // On, so the refusal is about the order, not the switch.
 	$ns = drwallet_order_gift_send( array( 'user' => $A, 'order_id' => 999999999, 'accept_warning' => true, 'actor' => $actor ) );
-	$check( 'gift of an order that is not theirs = refused', ! empty( $ns['error'] ), $ns );
+	$check( 'gift of an order that is not theirs = not_found', 'not_found' === ( $ns['error'] ?? '' ), $ns );
 } catch ( \Throwable $e ) {
 	$check( 'no exception escaped', false, get_class( $e ) . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() );
 }

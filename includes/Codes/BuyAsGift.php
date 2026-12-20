@@ -646,6 +646,9 @@ final class BuyAsGift {
 					'unpaid'    => self::unpaidGateways(),
 					'lines'     => $lines,
 					'confirmed' => $confirmed,
+					'user_exists' => static function ( int $id ): bool {
+						return false !== get_userdata( $id );
+					},
 				),
 				new WcGiftPort( $order, \DrWallet\Plugin::codes(), \DrWallet\Plugin::store() )
 			);

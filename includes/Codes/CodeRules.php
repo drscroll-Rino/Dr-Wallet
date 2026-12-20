@@ -71,6 +71,8 @@ final class CodeRules {
 			'ordinals'             => self::ints( $get( 'ordinals', array() ) ),
 			'product_id'           => max( 0, (int) $get( 'product_id', 0 ) ),
 			'variation_id'         => max( 0, (int) $get( 'variation_id', 0 ) ),
+			// A gift code bought by a customer: the order it was paid by (that order already took the stock).
+			'paid_by_order'        => max( 0, (int) $get( 'paid_by_order', 0 ) ),
 			'app_only'            => self::flag( $get( 'app_only', false ) ),
 			'customers'            => CodeCustomers::ids( $get( 'customers', array() ) ),
 			// Uses per period, the whole code together (feature `code_period_limit`): '' = no period limit.

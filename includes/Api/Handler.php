@@ -331,6 +331,9 @@ final class Handler {
 		/** @var Ledger $ledger */
 		$ledger = $this->d['ledger'];
 		$opKey  = 'api:' . $key['key_id'] . ':adjust:' . $data['idempotency_key'];
+		if ( strlen( $opKey ) > 191 ) { // The stored key holds 191 characters: a long key is kept as its hash (short keys as before).
+			$opKey = 'api:' . $key['key_id'] . ':adjust:sha1:' . sha1( (string) $data['idempotency_key'] );
+		}
 		$fp     = AdjustRequest::fingerprint( $data );
 		$rid    = bin2hex( random_bytes( 16 ) );
 

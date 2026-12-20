@@ -47,8 +47,8 @@ msgstr "تم إرجاع رصيد المحفظة للعميل."
 msgid "Wallet deduction FAILED - check the customer wallet before shipping."
 msgstr "فشل الخصم من المحفظة - راجع محفظة العميل قبل الشحن."
 
-msgid "Wallet refund could NOT be issued automatically (refunds disabled or error). Credit it manually."
-msgstr "لم يتم استرجاع المبلغ للمحفظة تلقائيًا (الاسترجاع معطّل أو حدث خطأ). أضفه يدويًا."
+msgid "Wallet refund could NOT be issued automatically (refunds are off, or an error). Set the order status again to retry. Do not credit it by hand, or it is paid twice."
+msgstr "لم يتم إرجاع رصيد المحفظة تلقائيًا (الاسترجاع متوقف أو حدث خطأ). غيّر حالة الطلب مرة أخرى لإعادة المحاولة. لا تضفه يدويًا حتى لا يُرجع مرتين."
 
 msgid "You must be logged in to pay with your wallet."
 msgstr "يجب تسجيل الدخول للدفع من المحفظة."
@@ -4051,3 +4051,9 @@ msgstr "شاشة المحافظ"
 
 msgid "Withdrawal settings"
 msgstr "إعدادات السحب"
+
+msgid "Choose a day, a week or a month."
+msgstr "اختر يومًا أو أسبوعًا أو شهرًا."
+
+msgid "Counts must be whole numbers (0 or more)."
+msgstr "الأعداد يجب أن تكون أرقامًا صحيحة (0 أو أكثر)."

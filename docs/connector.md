@@ -59,7 +59,7 @@ Show your own text for each `error` code. The `message` is not translated.
 | Amounts | Decimal **strings** with 2 decimals (`"12.50"`). Send amounts as strings too; floats are refused. |
 | Dates | ISO 8601 UTC (`"2026-12-12T10:00:00Z"`). Send dates with their zone (`Z` or `+02:00`); a date-time without a zone is refused. Rule windows (`starts_at`, `ends_at`) are the exception: they are site time, `"Y-m-d H:i:s"`. |
 | Customers | `user` takes a WordPress user id (`5`), `{"id":5}`, `{"email":"..."}` (account or billing email) or `{"phone":"..."}` (billing phone). More than one match gives `user_not_found`: send the id. |
-| `ref` | 1-100 printable characters, no spaces. A repeat with the same input answers the first result with `duplicate: true` and changes nothing. A repeat with other input gives `ref_conflict`. A call still running gives `busy`. Refs are case-sensitive (`aB3` and `Ab3` are two refs). A ref sent in a wrong format gives `invalid_ref` (the call is never run without it). A first call that stopped half-way (a timeout) gives `ref_stuck` after 10 minutes: check what it did before sending it again with a new ref. |
+| `ref` | 1-100 printable characters, no spaces. A repeat with the same input answers the first result with `duplicate: true` and changes nothing. A repeat with other input gives `ref_conflict`. A call still running gives `busy`. Refs are case-sensitive (`aB3` and `Ab3` are two refs). A ref sent in a wrong format gives `invalid_ref` (the call is never run without it). A first call that stopped half-way (a timeout) gives `ref_stuck` after 10 minutes: check what it did before sending it again with a new ref. A finished ref is kept for 30 days; after that the same ref runs as a new call. |
 | Lists | `cursor` + `limit` (1-100, default 20): send back `next_cursor` to get the next, older, page. `null` means the end. Screen-like lists use `page` + `per_page`. |
 
 Error codes:
@@ -617,7 +617,7 @@ When events fire:
 |---|---|---|
 | `transaction.created` | Any history row | `id, user_id, type, direction, amount, currency, source (credits), note, created_at` |
 | `balance.changed` | After the transactions of one save, once per customer | `user_id, balances {CUR: {balance, cashback, withdrawable}}` |
-| `credit.expiring` | Expiry notice time (Settings: notice hours) | `user_id, credit {id, source, currency, remaining, expires_at, ref, ...}`. Not raised for a platform credit sent with `notify: false`: Social set its expiry and sends its own reminder. |
+| `credit.expiring` | Expiry notice time (Settings: notice hours) | `user_id, credit {id, source, currency, remaining, expires_at, ref, ...}`. Raised once per credit, by the hourly job, when the Balance expiry and Expiry notice switches are on (platform credits: also while Balance expiry is off) and the credit has something left. Not raised for a platform credit sent with `notify: false`: Social set its expiry and sends its own reminder. |
 | `credit.expired` | A credit expired | audit data: `batch_id, currency, expired_amount, expires_at` |
 | `wallet.adjusted` | Manual credit or debit (screen, API or connector) | audit data |
 | `code.created`, `code.updated`, `code.used` | Codes | audit data: `code_id`, ... |

@@ -112,7 +112,7 @@ class Gateway extends \WC_Payment_Gateway {
 			// A top-up paid from the wallet would turn scoped/expiring or other-currency balance into a fresh open batch.
 			return $this->fail( __( 'A wallet top-up cannot be paid with the wallet.', 'dr-wallet' ) );
 		}
-		if ( '' !== (string) $order->get_meta( Checkout::META_ALLOC ) ) {
+		if ( '' !== (string) $order->get_meta( Checkout::META_ALLOC ) && ( 'yes' === $order->get_meta( Checkout::META_PARTIAL ) || 'yes' === $order->get_meta( Checkout::META_SPENT ) ) ) {
 			// The order already has a wallet part (partial payment): a new allocation would replace it and that part would
 			// never be debited. The rest is paid with another method.
 			return $this->fail( __( 'Part of this order is already paid from your wallet. Pay the rest with another payment method.', 'dr-wallet' ) );
@@ -140,6 +140,11 @@ class Gateway extends \WC_Payment_Gateway {
 			$checkout->spend_now( $order );
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: gateway payment failed for order ' . (int) $order_id . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+			if ( 'yes' !== $order->get_meta( Checkout::META_SPENT ) ) {
+				// Nothing was taken: a later payment by another method must not find a wallet part to debit.
+				$order->delete_meta_data( Checkout::META_ALLOC );
+				$order->save();
+			}
 			return $this->fail( __( 'The wallet payment could not be completed. Please try again.', 'dr-wallet' ) );
 		}
 		$order->payment_complete();

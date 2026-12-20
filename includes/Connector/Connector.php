@@ -178,6 +178,26 @@ final class Connector {
 	}
 
 	/** Store a ref's first state atomically (add_option() is not atomic): false when the ref is already there. */
+	/**
+	 * Hourly: remove finished refs older than 30 days (a replay within 30 days still gets the first answer). At most 500
+	 * rows a run.
+	 */
+	public static function purgeRefs(): void {
+		global $wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s LIMIT 2000", $wpdb->esc_like( self::REF_OPTION ) . '%' ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$old  = time() - 30 * DAY_IN_SECONDS;
+		$n    = 0;
+		foreach ( (array) $rows as $r ) {
+			$v = maybe_unserialize( $r['option_value'] );
+			if ( is_array( $v ) && 'done' === ( $v['state'] ?? '' ) && (int) ( $v['at'] ?? 0 ) > 0 && (int) $v['at'] < $old ) {
+				delete_option( (string) $r['option_name'] );
+				if ( ++$n >= 500 ) {
+					break;
+				}
+			}
+		}
+	}
+
 	private static function claimRef( string $key, array $value ): bool {
 		global $wpdb;
 		$ok = 1 === (int) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $key, maybe_serialize( $value ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -264,9 +284,10 @@ final class Connector {
 		$out    = array();
 		foreach ( Currency::all() as $c ) {
 			$out[ $c ] = array(
-				'balance'      => $ledger->balance( $uid, $c, $now )->toDecimalString( 2 ),
-				'cashback'     => $ledger->cashbackBalance( $uid, $c, $now )->toDecimalString( 2 ),
-				'withdrawable' => $ledger->withdrawableBalance( $uid, $c, $now )->toDecimalString( 2 ),
+				// Rounded down: a debit of the balance shown never fails for a fraction of a cent.
+				'balance'      => $ledger->balance( $uid, $c, $now )->floor2()->toDecimalString( 2 ),
+				'cashback'     => $ledger->cashbackBalance( $uid, $c, $now )->floor2()->toDecimalString( 2 ),
+				'withdrawable' => $ledger->withdrawableBalance( $uid, $c, $now )->floor2()->toDecimalString( 2 ),
 			);
 		}
 		return array( 'user_id' => $uid, 'balances' => $out );
@@ -510,21 +531,20 @@ final class Connector {
 					return self::fail( 'invalid_ref', 'ref is required: 1-100 printable characters, no spaces.' );
 				}
 				$currency = self::currency( self::arg( $args, 'currency' ) );
-				$expires  = null;
-				if ( null !== self::arg( $args, 'expires_at' ) ) {
-					$expires = Input::utc( $args['expires_at'] );
-					if ( 'credit' !== $op || null === $expires || strcmp( $expires, Plugin::ledger()->now() ) <= 0 ) {
-						return self::fail( 'invalid_expires_at', 'expires_at is for credits only: a future ISO 8601 date-time with its zone.' );
-					}
-				}
-				$key = 'connector:adjust:' . sha1( $ref ); // Hashed: refs differing only in case are different refs.
-				$fp  = hash( 'sha256', implode( '|', array( $uid, $op, $amount, $currency, (string) $expires ) ) );
+				$expires  = null === self::arg( $args, 'expires_at' ) ? null : Input::utc( $args['expires_at'] );
+				$key      = 'connector:adjust:' . sha1( $ref ); // Hashed: refs differing only in case are different refs.
+				// The same amount however it is written ("10", "10.00"), so a retry is recognised.
+				$fp  = hash( 'sha256', implode( '|', array( $uid, $op, \DrWallet\Money::fromDecimalString( $amount )->toDecimalString( 2 ), $currency, (string) $expires ) ) );
 				$old = Plugin::store()->findOperation( $key );
 				if ( array() === $old ) {
 					return self::fail( 'busy', 'This ref is being processed. Try again in a moment.' );
 				}
 				if ( null !== $old && ( ! isset( $old['_fp'] ) || ! hash_equals( (string) $old['_fp'], $fp ) ) ) {
 					return self::fail( 'ref_conflict', 'This ref was already used for a different adjustment.' );
+				}
+				// Checked after the ref: a late retry answers its first result even when the date has passed since.
+				if ( null === $old && null !== self::arg( $args, 'expires_at' ) && ( 'credit' !== $op || null === $expires || strcmp( $expires, Plugin::ledger()->now() ) <= 0 ) ) {
+					return self::fail( 'invalid_expires_at', 'expires_at is for credits only: a future ISO 8601 date-time with its zone.' );
 				}
 				$text = '' === $reason ? '' : ': ' . $reason;
 				$opts = array(
@@ -909,7 +929,7 @@ final class Connector {
 								'checkout_only'       => 'A discount code is used at checkout on the website.',
 								'internal_error'      => 'The code could not be processed. Try again.',
 							);
-							$extra = array_intersect_key( $r, array_flip( array( 'retry_after', 'available_at', 'order_id' ) ) );
+							$extra = array_intersect_key( $r, array_flip( array( 'retry_after', 'available_at', 'order_id', 'reason' ) ) );
 							return self::fail( $r['error'], isset( $msg[ $r['error'] ] ) ? $msg[ $r['error'] ] : 'Refused.', $extra );
 						}
 						unset( $r['ok'] );

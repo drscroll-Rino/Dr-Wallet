@@ -134,7 +134,7 @@ class CodesAdmin {
 			'Enter a value greater than 0 (up to 8 decimals).'            => __( 'Enter a value greater than 0 (up to 8 decimals).', 'dr-wallet' ),
 			'The value is too large.'                                     => __( 'The value is too large.', 'dr-wallet' ),
 			/* translators: %s: wallet currencies. */
-			'Currency must be USD or EGP.'                                => sprintf( __( 'Choose one of the wallet currencies: %s', 'dr-wallet' ), implode( ', ', Currency::all() ) ),
+			'Choose one of the wallet currencies.'                                => sprintf( __( 'Choose one of the wallet currencies: %s', 'dr-wallet' ), implode( ', ', Currency::all() ) ),
 			'Choose percent or fixed.'                                    => __( 'Choose percent or fixed.', 'dr-wallet' ),
 			'A percentage cannot exceed 100.'                             => __( 'A percentage cannot exceed 100.', 'dr-wallet' ),
 			'Max uses must be a whole number, 0 or more (0 = unlimited).' => __( 'Max uses must be a whole number, 0 or more (0 = unlimited).', 'dr-wallet' ),
@@ -299,6 +299,10 @@ class CodesAdmin {
 					$in['rules']['usage_limit_per_user'] = $this->s( $raw, 'customers_limit', '1' );
 				}
 			}
+		}
+		if ( 'wallet_credit' === $in['type'] && 'shared' !== $who['mode'] ) {
+			// A wallet code is money: one customer may use it once unless the admin allows more.
+			$in['rules']['usage_limit_per_user'] = $this->s( $raw, 'wallet_uses', '1' );
 		}
 		$each  = 'each' === $who['mode'];
 		$count = $this->s( $raw, 'count', '1' );
@@ -930,6 +934,7 @@ JS
 		} );
 		$row( 'batch_expiry_days', __( 'Credit expires after (days, 0 = open)', 'dr-wallet' ), $text( 'batch_expiry_days', '0' ) );
 		$row( 'usage_limit_per_user', __( 'Uses per customer (0 = no limit)', 'dr-wallet' ), $text( 'usage_limit_per_user', '0' ) );
+		$row( 'wallet_uses', __( 'Uses per customer (0 = no limit)', 'dr-wallet' ), $text( 'wallet_uses', '1' ), '', array( 'drw-who' => 'none' ) );
 		$row( 'name', __( 'Name (for you, shown in the list)', 'dr-wallet' ), $text( 'name' ), __( 'Never shown to customers.', 'dr-wallet' ) );
 		$row( 'notes', __( 'Notes', 'dr-wallet' ), function () use ( $v ) {
 			echo '<textarea name="notes" rows="2">' . esc_textarea( $v( 'notes' ) ) . '</textarea>';

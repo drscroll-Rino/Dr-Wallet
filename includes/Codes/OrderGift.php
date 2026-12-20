@@ -306,7 +306,7 @@ final class OrderGift {
 	/**
 	 * @return array{ok:bool,message:string,order:int}|null Null when the text is not an order gift code.
 	 */
-	public static function redeem( string $code, int $uid ): ?array {
+	public static function redeem( string $code, int $uid, bool $sayUsed = false ): ?array {
 		if ( '' === trim( $code ) || ! self::enabled() ) {
 			return null; // Switch off: no order moves (the text is then tried as any other code).
 		}
@@ -318,7 +318,7 @@ final class OrderGift {
 		$orderId = (int) get_option( self::INDEX . $hash, 0 );
 		if ( $orderId <= 0 ) {
 			$used = (int) get_option( self::USED . $hash, 0 );
-			if ( $used > 0 && Features::enabled( 'code_used_notice' ) ) {
+			if ( $used > 0 && ( $sayUsed || Features::enabled( 'code_used_notice' ) ) ) { // The connector is always told.
 				return array( 'ok' => false, 'used' => true, 'message' => __( 'This code has already been redeemed.', 'dr-wallet' ), 'order' => $used );
 			}
 			return null; // Unknown here (or a disabled code): the other code kinds are tried, then "Invalid code".

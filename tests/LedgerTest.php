@@ -331,6 +331,26 @@ class LedgerTest extends TestCase {
 		$this->assertSame( $before, $counts() );
 	}
 
+	public function test_rejected_withdrawal_keeps_the_expiry_of_the_held_credit() {
+		$this->f->credit( 4, 'USD', '30', array( 'expires_at' => '2030-01-10 00:00:00' ) );
+		$r = $this->f->ledger->requestWithdrawal( 4, 'USD', '30', array( 'idempotency_key' => 'wx' ) );
+		$this->f->ledger->decideWithdrawal( $r['withdrawal_id'], 'reject', 1 );
+		$this->assertCount( 1, $this->f->store->batches );
+		$b = array_values( $this->f->store->batches )[0];
+		$this->assertSame( '2030-01-10 00:00:00', $b['expires_at'] );
+		$this->assertSame( 'active', $b['status'] );
+		$this->assertSame( '30.00', $this->bal( 4 ) );
+	}
+
+	public function test_a_withdrawal_without_a_recorded_hold_is_returned_as_before() {
+		$this->f->credit( 4, 'USD', '20' );
+		$r = $this->f->ledger->requestWithdrawal( 4, 'USD', '15', array( 'idempotency_key' => 'wo' ) );
+		$this->f->store->withdrawals[ $r['withdrawal_id'] ]['hold_batches'] = null; // Made before this version.
+		$this->f->ledger->decideWithdrawal( $r['withdrawal_id'], 'reject', 1 );
+		$this->assertSame( '20.00', $this->bal( 4 ) );
+		$this->assertSame( array( 'withdrawal_refund' ), array_values( array_filter( array_column( $this->f->store->batches, 'source' ), function ( $s ) { return 'withdrawal_refund' === $s; } ) ) );
+	}
+
 	public function test_withdrawal_request_holds_funds_and_reject_returns_them() {
 		$this->f->credit( 4, 'USD', '20' );
 		$r = $this->f->ledger->requestWithdrawal( 4, 'USD', '15', array( 'idempotency_key' => 'w1', 'note' => 'PayPal' ) );
@@ -344,13 +364,8 @@ class LedgerTest extends TestCase {
 		$d = $this->f->ledger->decideWithdrawal( $r['withdrawal_id'], 'reject', 1, 'no docs' );
 		$this->assertSame( 'rejected', $d['status'] );
 		$this->assertSame( '20.00', $this->bal( 4 ) );
-		$refund = null;
-		foreach ( $this->f->store->batches as $b ) {
-			if ( 'withdrawal_refund' === $b['source'] ) {
-				$refund = $b;
-			}
-		}
-		$this->assertNotNull( $refund );
+		// Given back to the batch it was held from (no new batch): its source and expiry are kept.
+		$this->assertCount( 1, $this->f->store->batches );
 		$this->assertSame( 1, $this->f->store->withdrawals[ $r['withdrawal_id'] ]['processed_by'] );
 		$actions = array_column( $this->f->store->audit, 'action' );
 		$this->assertContains( 'withdrawal_rejected', $actions );

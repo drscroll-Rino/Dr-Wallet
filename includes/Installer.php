@@ -10,7 +10,7 @@ namespace DrWallet;
 
 final class Installer {
 
-	const DB_VERSION        = '7';
+	const DB_VERSION        = '8';
 	const DB_VERSION_OPTION = 'dr_wallet_db_version';
 
 	/** Sites handled at once on network activation; the rest install themselves on their first page load. */
@@ -232,6 +232,7 @@ final class Installer {
   created_at DATETIME NOT NULL,
   processed_at DATETIME NULL DEFAULT NULL,
   processed_by BIGINT(20) UNSIGNED NULL DEFAULT NULL,
+  hold_batches LONGTEXT NULL,
   PRIMARY KEY  (id),
   KEY user_status (user_id,status)
 ) {$charset};";

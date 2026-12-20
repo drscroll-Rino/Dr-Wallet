@@ -22,6 +22,7 @@ class Checkout {
 	const META_REVERSE_PLAN = '_dr_wallet_reverse_plan'; // The split of a reversal in progress (restore to batch / refund), reused on a retry.
 	const FIELD         = 'dr_wallet_use';
 	const FEE_ID        = 'dr-wallet-balance';
+	const META_PARTIAL  = '_dr_wallet_partial';
 
 	/** @var Ledger */
 	private $ledger;
@@ -196,6 +197,7 @@ class Checkout {
 		$alloc = WC()->session->get( self::SESSION_ALLOC );
 		if ( is_array( $alloc ) && ! empty( $alloc['lines'] ) && get_current_user_id() > 0 ) {
 			$order->update_meta_data( self::META_ALLOC, wp_json_encode( $alloc ) );
+			$order->update_meta_data( self::META_PARTIAL, 'yes' ); // The wallet pays part of it as a discount line.
 		} elseif ( 'yes' !== $order->get_meta( self::META_SPENT ) ) {
 			// A reused order (resumed / Checkout block draft) must not keep an allocation the cart no longer has.
 			$order->delete_meta_data( self::META_ALLOC );
@@ -330,6 +332,12 @@ class Checkout {
 		if ( ! $order || '' === (string) $order->get_meta( self::META_ALLOC ) ) {
 			return;
 		}
+		if ( 'yes' !== $order->get_meta( self::META_SPENT ) && ! $this->wallet_pays( $order ) ) {
+			// Started as a wallet payment that did not go through, then paid another way: the wallet takes nothing.
+			$order->delete_meta_data( self::META_ALLOC );
+			$order->save();
+			return;
+		}
 		if ( 'yes' === $order->get_meta( self::META_SPENT ) ) {
 			if ( 'yes' === $order->get_meta( self::META_REVERSED ) ) {
 				// Returned before this version tracked payment attempts: it cannot be re-debited automatically.
@@ -352,6 +360,24 @@ class Checkout {
 	}
 
 	/**
+	 * Whether the wallet pays this order: the wallet payment method, or a wallet discount line (partial payment). An order
+	 * placed before the partial marker existed counts when it has a negative fee line.
+	 *
+	 * @param \WC_Order $order Order.
+	 */
+	private function wallet_pays( $order ): bool {
+		if ( 'dr_wallet' === (string) $order->get_payment_method() || 'yes' === $order->get_meta( self::META_PARTIAL ) ) {
+			return true;
+		}
+		foreach ( $order->get_items( 'fee' ) as $fee ) {
+			if ( (float) $fee->get_total() < 0 ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Debit the stored allocation (idempotent: key order:{id}:spend). Throws on failure.
 	 *
 	 * @param \WC_Order $order Order.
@@ -365,25 +391,24 @@ class Checkout {
 		if ( $attempt > 0 && (int) $order->get_meta( '_dr_wallet_alloc_attempt' ) !== $attempt ) {
 			// Paid again after the wallet part was returned: the returned money sits in new batches, so the same amount is
 			// allocated again from the wallet as it is now (never more than the order's original wallet part).
-			$orig                  = Allocation::fromArray( $alloc );
-			list( $lines ) = $this->lines_from_order( $order );
-			$items         = Money::zero();
-			foreach ( $lines as $l ) {
-				$items = $items->add( $l['amount'] );
-			}
-			// Non-product part the wallet may pay (shipping, other fees): the order total without the wallet fee, minus items.
-			$extra = Money::max( Money::zero(), Money::fromNumeric( (string) $order->get_total() )->add( $orig->total() )->sub( $items ) );
-			$fresh = $this->allocate( (int) $order->get_user_id(), $orig->orderCurrency(), $lines, $extra, $orig->total() );
-			if ( $fresh->total()->compare( $orig->total() ) < 0 ) {
-				throw new InsufficientBalance( 'The wallet no longer covers the wallet part of this order.' );
-			}
-			$alloc = $fresh->toArray();
-			$order->update_meta_data( self::META_ALLOC, wp_json_encode( $alloc ) );
+			$alloc = $this->reallocate( $order, $alloc );
 			$order->update_meta_data( '_dr_wallet_alloc_attempt', $attempt ); // Saved BEFORE the debit: a replay reuses it.
 			$order->save();
 		}
+		$opts = $attempt > 0 ? array( 'idempotency_key' => 'order:' . (int) $order->get_id() . ':spend:a' . $attempt ) : array();
 		try {
-			$this->ledger->spendForOrder( $order, $alloc, $attempt > 0 ? array( 'idempotency_key' => 'order:' . (int) $order->get_id() . ':spend:a' . $attempt ) : array() );
+			try {
+				$this->ledger->spendForOrder( $order, $alloc, $opts );
+			} catch ( InsufficientBalance $first ) {
+				if ( $attempt > 0 ) {
+					throw $first;
+				}
+				// The stored split went stale before payment (a batch spent by another order, expired, or debited by an
+				// admin): the same amount is taken from the wallet as it is now, or the order stays on hold.
+				$alloc = $this->reallocate( $order, $alloc );
+				$order->save();
+				$this->ledger->spendForOrder( $order, $alloc, $opts );
+			}
 		} catch ( \Throwable $e ) {
 			if ( $attempt > 0 && '' !== (string) $order->get_meta( '_dr_wallet_alloc_attempt' ) ) {
 				// Nothing was debited: the next try allocates again from the wallet as it is then (a frozen wallet, a
@@ -395,6 +420,31 @@ class Checkout {
 		}
 		$order->update_meta_data( self::META_SPENT, 'yes' );
 		$order->save();
+	}
+
+	/**
+	 * A new split of the order's wallet part from the wallet as it is now, never more than the original part; stored on
+	 * the order (not saved). Throws when the wallet no longer covers it.
+	 *
+	 * @param \WC_Order $order Order.
+	 */
+	private function reallocate( $order, array $alloc ): array {
+		$orig          = Allocation::fromArray( $alloc );
+		list( $lines ) = $this->lines_from_order( $order );
+		$items         = Money::zero();
+		foreach ( $lines as $l ) {
+			$items = $items->add( $l['amount'] );
+		}
+		// Non-product part the wallet may pay (shipping, other fees): the order total without the wallet part, minus items.
+		$base  = 'dr_wallet' === (string) $order->get_payment_method() && 'yes' !== $order->get_meta( self::META_PARTIAL ) ? Money::fromNumeric( (string) $order->get_total() ) : Money::fromNumeric( (string) $order->get_total() )->add( $orig->total() );
+		$extra = Money::max( Money::zero(), $base->sub( $items ) );
+		$fresh = $this->allocate( (int) $order->get_user_id(), $orig->orderCurrency(), $lines, $extra, $orig->total() );
+		if ( $fresh->total()->compare( $orig->total() ) < 0 ) {
+			throw new InsufficientBalance( 'The wallet no longer covers the wallet part of this order.' );
+		}
+		$out = $fresh->toArray();
+		$order->update_meta_data( self::META_ALLOC, wp_json_encode( $out ) );
+		return $out;
 	}
 
 	/** @param Money $m Amount. */
@@ -433,15 +483,15 @@ class Checkout {
 			} else {
 				$perCurrency = array();
 				$restore     = array(); // batch id => Money: cashback that goes back to its own batch (source, reference, expiry kept).
-				$keep        = $this->ledger->restoredSources(); // Empty with both cashback switches off: the old behaviour.
+				$keep        = $this->ledger->restoredSources();
 				foreach ( Allocation::fromArray( $alloc )->lines() as $line ) {
-					if ( array() !== $keep ) {
-						$batch = $this->ledger->batch( (int) $line['batch_id'] );
-						if ( null !== $batch && in_array( (string) $batch['source'], $keep, true ) ) {
-							$id             = (int) $line['batch_id'];
-							$restore[ $id ] = isset( $restore[ $id ] ) ? $restore[ $id ]->add( $line['batch_amount'] ) : $line['batch_amount'];
-							continue;
-						}
+					$batch = $this->ledger->batch( (int) $line['batch_id'] );
+					// Purchase-only cashback, and any credit with an expiry date or limited to some products, goes back to
+					// its own batch: returned as open money it would lose its date or its limit.
+					if ( null !== $batch && ( in_array( (string) $batch['source'], $keep, true ) || ! empty( $batch['expires_at'] ) || ! empty( $batch['scope'] ) ) ) {
+						$id             = (int) $line['batch_id'];
+						$restore[ $id ] = isset( $restore[ $id ] ) ? $restore[ $id ]->add( $line['batch_amount'] ) : $line['batch_amount'];
+						continue;
 					}
 					$c                 = $line['currency'];
 					$perCurrency[ $c ] = isset( $perCurrency[ $c ] ) ? $perCurrency[ $c ]->add( $line['batch_amount'] ) : $line['batch_amount'];
@@ -476,7 +526,7 @@ class Checkout {
 			$order->add_order_note( __( 'Wallet balance returned to the customer.', 'dr-wallet' ) );
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: reversal failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
-			$order->add_order_note( __( 'Wallet refund could NOT be issued automatically (refunds disabled or error). Credit it manually.', 'dr-wallet' ) );
+			$order->add_order_note( __( 'Wallet refund could NOT be issued automatically (refunds are off, or an error). Set the order status again to retry. Do not credit it by hand, or it is paid twice.', 'dr-wallet' ) );
 		}
 	}
 

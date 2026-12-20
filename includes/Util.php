@@ -34,8 +34,9 @@ final class Util {
 		}
 		$on     = function_exists( 'get_option' ) && 1 === (int) get_option( 'dr_wallet_behind_cloudflare', 0 );
 		$ranges = function_exists( 'apply_filters' ) ? (array) apply_filters( 'dr_wallet_cloudflare_ranges', CloudflareIp::RANGES ) : CloudflareIp::RANGES;
-		if ( $on && ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) {
-			return false; // The visitor's own address is used.
+		$remote = CloudflareIp::unmap( (string) wp_unslash( $_SERVER['REMOTE_ADDR'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared against ranges only.
+		if ( $on && ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) && CloudflareIp::inAny( $remote, $ranges ) ) {
+			return false; // A real Cloudflare hop: the visitor's own address is used.
 		}
 		return CloudflareIp::shared( (string) wp_unslash( $_SERVER['REMOTE_ADDR'] ), $on, $ranges ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- validated inside.
 	}

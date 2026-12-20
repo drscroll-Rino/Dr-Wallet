@@ -52,7 +52,9 @@ final class WalletFreeze {
 			return false;
 		}
 		delete_user_meta( $userId, self::key() );
-		delete_transient( Codes\GuessGuard::accountLockKey( $userId ) );
+		foreach ( Codes\GuessGuard::releaseKeys( $userId, 'get_transient' ) as $key ) {
+			delete_transient( $key );
+		}
 		self::audit( $by, 'wallet_unfrozen', $userId, array( 'note' => $note ) );
 		self::tell( $userId, false );
 		return true;
