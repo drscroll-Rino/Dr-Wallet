@@ -40,7 +40,9 @@ final class AdminLanguage {
 		}
 		unload_textdomain( 'dr-wallet' );
 		if ( 'ar' === $lang ) {
-			load_textdomain( 'dr-wallet', DR_WALLET_DIR . 'languages/dr-wallet-ar.mo', 'ar' );
+			// Registered under the locale in force: since WordPress 6.5 translations are looked up in the current locale,
+			// and a file loaded as 'ar' on an English site would never be read (other plugins set the locale back).
+			load_textdomain( 'dr-wallet', DR_WALLET_DIR . 'languages/dr-wallet-ar.mo', determine_locale() );
 		} else {
 			// English: the source text. Marked unloaded so WordPress does not load the site language just in time
 			// (unload_textdomain() only marks a domain that was loaded).
