@@ -77,6 +77,12 @@ final class Plugin {
 		}
 	}
 
+	/** Version of an asset file: the plugin version and the file's time, so every update gets a new URL (no stale CDN copy). */
+	public static function assetVersion( string $rel ): string {
+		$t = @filemtime( DR_WALLET_DIR . $rel ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a missing file keeps the plugin version.
+		return DR_WALLET_VERSION . ( $t ? '.' . $t : '' );
+	}
+
 	public static function load_textdomain(): void {
 		if ( AdminLanguage::load() ) {
 			return; // The admin chose Arabic or English for the Dr Wallet screens.

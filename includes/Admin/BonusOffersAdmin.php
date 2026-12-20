@@ -183,7 +183,7 @@ class BonusOffersAdmin {
 			echo '<div class="drw-row"' . ( '' !== $modes ? ' data-drw-modes="' . esc_attr( $modes ) . '"' : '' ) . '><label>' . esc_html( $label ) . '</label><div>' . $html . ( '' !== $help ? '<p class="description">' . esc_html( $help ) . '</p>' : '' ) . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built escaped below.
 		};
 		echo '<div class="drw-card"><h2>' . esc_html( $id > 0 ? __( 'Edit offer', 'dr-wallet' ) : __( 'Add an offer', 'dr-wallet' ) ) . '</h2>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-form" id="drw-bonus-form">';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-form" novalidate id="drw-bonus-form" novalidate>'; // Hidden rows must never block the save; the server checks every field.
 		wp_nonce_field( 'dr_wallet_bonus_save' );
 		echo '<input type="hidden" name="action" value="dr_wallet_bonus_save" /><input type="hidden" name="offer_id" value="' . (int) $id . '" />';
 		$row( __( 'Name', 'dr-wallet' ), '<input type="text" name="name" value="' . esc_attr( $r['name'] ) . '" />', __( 'For you; customers do not see it.', 'dr-wallet' ) );

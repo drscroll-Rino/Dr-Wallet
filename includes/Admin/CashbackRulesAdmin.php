@@ -314,7 +314,7 @@ class CashbackRulesAdmin {
 			echo '<h3 style="margin-top:1.5em">' . esc_html( $title ) . '</h3>';
 		};
 		echo '<div class="drw-card"><h2>' . esc_html( $id > 0 ? __( 'Edit cashback rule', 'dr-wallet' ) : __( 'Add a cashback rule', 'dr-wallet' ) ) . '</h2>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-form" id="drw-cbrule-form">';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-form" novalidate id="drw-cbrule-form" novalidate>'; // Hidden rows must never block the save; the server checks every field.
 		wp_nonce_field( 'dr_wallet_cbrule_save' );
 		echo '<input type="hidden" name="action" value="dr_wallet_cbrule_save" /><input type="hidden" name="rule_id" value="' . (int) $id . '" />';
 		$row( __( 'Name', 'dr-wallet' ), $input( 'name', $get( 'name' ) ), __( 'Customers see it in their wallet history.', 'dr-wallet' ) );
@@ -354,7 +354,7 @@ class CashbackRulesAdmin {
 		$row( __( 'Minimum items (0 = none)', 'dr-wallet' ), $input( 'min_items', $get( 'min_items', '0' ), 'number', ' min="0"' ) );
 		$row( __( 'Maximum items (0 = none)', 'dr-wallet' ), $input( 'max_items', $get( 'max_items', '0' ), 'number', ' min="0"' ) );
 		$row( __( 'Customer\'s order', 'dr-wallet' ), $sel( 'order_rule', array( 'any' => __( 'Any order', 'dr-wallet' ), 'first' => __( 'New customer (first order)', 'dr-wallet' ), 'returning' => __( 'Returning customer (not the first order)', 'dr-wallet' ), 'nth_order' => __( 'Only the customer\'s Nth order', 'dr-wallet' ), 'specific_orders' => __( 'Only the listed order numbers', 'dr-wallet' ) ), $get( 'order_rule', 'any' ), ' id="drw-cb-order"' ), __( 'Counted from the customer\'s paid orders before this one.', 'dr-wallet' ) );
-		$row( __( 'N (Nth order)', 'dr-wallet' ), $input( 'nth', $get( 'nth', '0' ), 'number', ' min="1"' ), '', 'nth_order' );
+		$row( __( 'N (Nth order)', 'dr-wallet' ), $input( 'nth', '0' === $get( 'nth', '0' ) ? '' : $get( 'nth' ), 'number', ' min="1"' ), '', 'nth_order' );
 		$row( __( 'Order numbers', 'dr-wallet' ), $input( 'ordinals', $get( 'ordinals' ) ), __( 'Comma separated, e.g. 1, 3.', 'dr-wallet' ), 'specific_orders' );
 
 		$box( __( 'Which customers', 'dr-wallet' ) );

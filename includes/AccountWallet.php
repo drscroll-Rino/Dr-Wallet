@@ -291,7 +291,7 @@ final class AccountWallet {
 		if ( ! Features::enabled( 'account_design' ) || ! function_exists( 'is_account_page' ) || ! is_account_page() ) {
 			return;
 		}
-		wp_enqueue_style( 'dr-wallet-account', plugins_url( 'assets/account.css', DR_WALLET_FILE ), array(), DR_WALLET_VERSION );
+		wp_enqueue_style( 'dr-wallet-account', plugins_url( 'assets/account.css', DR_WALLET_FILE ), array(), \DrWallet\Plugin::assetVersion( 'assets/account.css' ) );
 		$accent = (string) apply_filters( 'dr_wallet_account_accent', '' ); // e.g. "#7c3aed" to match the theme.
 		if ( 1 === preg_match( '/^#[0-9a-fA-F]{3,8}$/D', $accent ) ) {
 			wp_add_inline_style( 'dr-wallet-account', '.drw-ui{--drw-accent:' . $accent . ';}' );

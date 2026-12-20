@@ -158,7 +158,7 @@ class ApiKeysAdmin {
 		}
 
 		echo '<div class="drw-card"><h2>' . esc_html__( 'Create an API key', 'dr-wallet' ) . '</h2>';
-		echo '<form method="post" class="drw-form" action="' . esc_url( $this->url() ) . '">';
+		echo '<form method="post" class="drw-form" novalidate action="' . esc_url( $this->url() ) . '">';
 		wp_nonce_field( 'dr_wallet_api_key_create' );
 		echo '<input type="hidden" name="dr_wallet_api_key_create" value="1" /><input type="hidden" name="token" value="' . esc_attr( wp_generate_uuid4() ) . '" />';
 		echo '<div class="drw-row"><label>' . esc_html__( 'Label', 'dr-wallet' ) . '</label><div><input type="text" name="label" maxlength="100" /><p class="description">' . esc_html__( 'For example "DrSocial production".', 'dr-wallet' ) . '</p></div></div>';

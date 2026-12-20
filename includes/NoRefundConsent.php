@@ -283,7 +283,7 @@ final class NoRefundConsent {
 			return;
 		}
 		// Draws only inside the Checkout block (on a classic page there is no checkout plugin area).
-		wp_enqueue_script( 'dr-wallet-blocks-consent', plugins_url( 'assets/blocks-consent.js', DR_WALLET_FILE ), array( 'wc-blocks-checkout', 'wp-plugins', 'wp-element' ), DR_WALLET_VERSION, true );
+		wp_enqueue_script( 'dr-wallet-blocks-consent', plugins_url( 'assets/blocks-consent.js', DR_WALLET_FILE ), array( 'wc-blocks-checkout', 'wp-plugins', 'wp-element' ), \DrWallet\Plugin::assetVersion( 'assets/blocks-consent.js' ), true );
 	}
 
 	/**

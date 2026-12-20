@@ -646,7 +646,7 @@ class RulesAdmin {
 		foreach ( $errors as $m ) {
 			echo '<span class="drw-err">' . esc_html( $this->tr( (string) $m ) ) . '</span>';
 		}
-		echo '<form method="post" class="drw-form" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<form method="post" class="drw-form" novalidate action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'dr_wallet_rule_save' );
 		echo '<input type="hidden" name="action" value="dr_wallet_rule_save" /><input type="hidden" name="rule_id" value="' . (int) $id . '" /><input type="hidden" name="type" value="' . esc_attr( $type ) . '" />';
 
@@ -760,7 +760,7 @@ class RulesAdmin {
 				echo '<span class="drw-err">' . esc_html( $this->tr( (string) $m ) ) . '</span>';
 			}
 		}
-		echo '<form method="post" class="drw-form" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<form method="post" class="drw-form" novalidate action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'dr_wallet_rule_test' );
 		echo '<input type="hidden" name="action" value="dr_wallet_rule_test" />';
 		$this->field( __( 'Cart lines', 'dr-wallet' ), $this->productRows( $v, 'test_pid', array( 'test_qty' => array( __( 'Quantity', 'dr-wallet' ), '1' ), 'test_price' => array( __( 'Unit price', 'dr-wallet' ), '' ) ), __( 'Add another line', 'dr-wallet' ), 20 ), __( 'Pick a product or a variation, its quantity and unit price. Categories are read from the real product.', 'dr-wallet' ) );

@@ -710,7 +710,7 @@ JS
 		echo '<p class="description">' . esc_html__( 'The code itself is not stored and cannot be shown again. Type and currency cannot be changed; the value only before the first use.', 'dr-wallet' ) . '</p></div>';
 
 		$enable = 'disabled' === $r['status'];
-		echo '<div class="drw-card"><h2>' . esc_html__( 'Edit', 'dr-wallet' ) . '</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-form">';
+		echo '<div class="drw-card"><h2>' . esc_html__( 'Edit', 'dr-wallet' ) . '</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-form" novalidate>';
 		wp_nonce_field( 'dr_wallet_code_edit_' . $id );
 		echo '<input type="hidden" name="action" value="dr_wallet_code_edit" /><input type="hidden" name="code_id" value="' . (int) $id . '" />';
 		$until = empty( $r['valid_until'] ) ? '' : str_replace( ' ', 'T', $this->local( $r['valid_until'] ) );
@@ -858,7 +858,7 @@ JS
 		$pickState  = PickerInput::state( $old, CodeScopeInput::PREFIX );
 
 		echo '<div class="drw-card"><h2>' . esc_html__( 'Create codes', 'dr-wallet' ) . '</h2>';
-		echo '<form method="post" action="' . esc_url( $this->url( array( 'view' => 'new' ) ) ) . '" class="drw-form" id="drw-code-form">';
+		echo '<form method="post" action="' . esc_url( $this->url( array( 'view' => 'new' ) ) ) . '" class="drw-form" novalidate id="drw-code-form">';
 		wp_nonce_field( 'dr_wallet_code_create' );
 		echo '<input type="hidden" name="dr_wallet_code_create" value="1" /><input type="hidden" name="token" value="' . esc_attr( wp_generate_uuid4() ) . '" />';
 

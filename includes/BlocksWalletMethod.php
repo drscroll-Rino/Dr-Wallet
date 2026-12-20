@@ -29,7 +29,7 @@ final class BlocksWalletMethod extends AbstractPaymentMethodType {
 	}
 
 	public function get_payment_method_script_handles() {
-		wp_register_script( 'dr-wallet-blocks-method', plugins_url( 'assets/blocks-wallet-method.js', DR_WALLET_FILE ), array( 'wc-blocks-registry', 'wc-settings', 'wp-element' ), DR_WALLET_VERSION, true );
+		wp_register_script( 'dr-wallet-blocks-method', plugins_url( 'assets/blocks-wallet-method.js', DR_WALLET_FILE ), array( 'wc-blocks-registry', 'wc-settings', 'wp-element' ), \DrWallet\Plugin::assetVersion( 'assets/blocks-wallet-method.js' ), true );
 		return array( 'dr-wallet-blocks-method' );
 	}
 

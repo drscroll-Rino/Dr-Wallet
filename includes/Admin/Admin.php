@@ -106,15 +106,15 @@ class Admin {
 		if ( $hook !== $this->hook ) {
 			return;
 		}
-		wp_enqueue_style( 'dr-wallet-admin', plugins_url( 'assets/admin.css', DR_WALLET_FILE ), array(), DR_WALLET_VERSION );
+		wp_enqueue_style( 'dr-wallet-admin', plugins_url( 'assets/admin.css', DR_WALLET_FILE ), array(), \DrWallet\Plugin::assetVersion( 'assets/admin.css' ) );
 		$deps = array( 'jquery' );
 		if ( wp_script_is( 'wc-enhanced-select', 'registered' ) ) {
 			wp_enqueue_script( 'wc-enhanced-select' );
 			wp_enqueue_style( 'woocommerce_admin_styles' );
 			$deps[] = 'wc-enhanced-select';
 		}
-		wp_enqueue_script( 'dr-wallet-picker', plugins_url( 'assets/picker.js', DR_WALLET_FILE ), $deps, DR_WALLET_VERSION, true );
-		wp_enqueue_script( 'dr-wallet-instant', plugins_url( 'assets/instant.js', DR_WALLET_FILE ), array( 'jquery' ), DR_WALLET_VERSION, true );
+		wp_enqueue_script( 'dr-wallet-picker', plugins_url( 'assets/picker.js', DR_WALLET_FILE ), $deps, \DrWallet\Plugin::assetVersion( 'assets/picker.js' ), true );
+		wp_enqueue_script( 'dr-wallet-instant', plugins_url( 'assets/instant.js', DR_WALLET_FILE ), array( 'jquery' ), \DrWallet\Plugin::assetVersion( 'assets/instant.js' ), true );
 		wp_localize_script(
 			'dr-wallet-instant',
 			'drwInstant',
@@ -730,7 +730,7 @@ class Admin {
 			return isset( $err[ $k ] ) ? '<span class="drw-err">' . esc_html( $this->tr( $err[ $k ] ) ) . '</span>' : '';
 		};
 		echo '<div class="drw-card"><h2>' . esc_html__( 'Add or deduct balance', 'dr-wallet' ) . '</h2>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-form">';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="drw-form" novalidate>';
 		wp_nonce_field( 'dr_wallet_adjust' );
 		echo '<input type="hidden" name="action" value="dr_wallet_adjust" /><input type="hidden" name="user" value="' . (int) $uid . '" /><input type="hidden" name="token" value="' . esc_attr( wp_generate_uuid4() ) . '" />';
 		echo $e( 'user' ) . $e( 'token' ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in closure.

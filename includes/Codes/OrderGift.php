@@ -174,8 +174,8 @@ final class OrderGift {
 
 	public function assets(): void {
 		if ( self::enabled() && function_exists( 'is_account_page' ) && is_account_page() ) {
-			wp_enqueue_style( 'dr-wallet-account', plugins_url( 'assets/account.css', DR_WALLET_FILE ), array(), DR_WALLET_VERSION );
-			wp_enqueue_script( 'dr-wallet-account', plugins_url( 'assets/account.js', DR_WALLET_FILE ), array(), DR_WALLET_VERSION, true );
+			wp_enqueue_style( 'dr-wallet-account', plugins_url( 'assets/account.css', DR_WALLET_FILE ), array(), \DrWallet\Plugin::assetVersion( 'assets/account.css' ) );
+			wp_enqueue_script( 'dr-wallet-account', plugins_url( 'assets/account.js', DR_WALLET_FILE ), array(), \DrWallet\Plugin::assetVersion( 'assets/account.js' ), true );
 		}
 	}
 

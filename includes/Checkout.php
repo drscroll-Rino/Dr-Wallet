@@ -272,7 +272,7 @@ class Checkout {
 		}
 		// Not gated on has_block(): block themes place the Checkout block in a template, not in the page content. On a
 		// classic checkout page the script loads but draws nothing (no checkout plugin area there).
-		wp_enqueue_script( 'dr-wallet-blocks-toggle', plugins_url( 'assets/blocks-wallet-toggle.js', DR_WALLET_FILE ), array( 'wc-blocks-checkout', 'wp-plugins', 'wp-element' ), DR_WALLET_VERSION, true );
+		wp_enqueue_script( 'dr-wallet-blocks-toggle', plugins_url( 'assets/blocks-wallet-toggle.js', DR_WALLET_FILE ), array( 'wc-blocks-checkout', 'wp-plugins', 'wp-element' ), \DrWallet\Plugin::assetVersion( 'assets/blocks-wallet-toggle.js' ), true );
 	}
 
 	/** @param object $registry Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry. */

@@ -195,7 +195,7 @@ class Hooks {
 		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || is_wc_endpoint_url( 'order-pay' ) || is_wc_endpoint_url( 'order-received' ) || ! Conditions::needs( $this->rules() )['payment'] ) {
 			return;
 		}
-		wp_enqueue_script( 'dr-wallet-blocks-payment-sync', plugins_url( 'assets/blocks-payment-sync.js', DR_WALLET_FILE ), array( 'wc-blocks-checkout', 'wp-data' ), DR_WALLET_VERSION, true );
+		wp_enqueue_script( 'dr-wallet-blocks-payment-sync', plugins_url( 'assets/blocks-payment-sync.js', DR_WALLET_FILE ), array( 'wc-blocks-checkout', 'wp-data' ), \DrWallet\Plugin::assetVersion( 'assets/blocks-payment-sync.js' ), true );
 	}
 
 	/**
