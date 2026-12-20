@@ -34,7 +34,7 @@ final class CashbackRulesTest extends TestCase {
 		$this->assertSame( '10.00', $ok['rule']['value'] );
 		$this->assertSame( 30, $ok['rule']['days'] );
 		$bad = CashbackRules::validate( array( 'name' => '', 'value' => '150', 'until' => '2026-12-01', 'days' => 'x' ), '2026-12-13' );
-		foreach ( array( 'Give the cashback rule a name.', 'Choose at least one product or category.', 'A percentage cannot exceed 100.', 'The last day cannot be in the past.', 'Days must be a whole number from 0 to 3650.' ) as $m ) {
+		foreach ( array( 'Give the cashback rule a name.', 'A percentage cannot exceed 100.', 'The last day cannot be in the past.', 'Days must be a whole number from 0 to 3650.' ) as $m ) {
 			$this->assertContains( $m, $bad['errors'] );
 		}
 		$this->assertContains( 'Enter a valid last day (YYYY-MM-DD).', CashbackRules::validate( array( 'name' => 'a', 'products' => array( 1 ), 'value' => '1', 'until' => '2026-02-30' ), '2026-01-01' )['errors'] );
@@ -143,5 +143,49 @@ final class CashbackRulesTest extends TestCase {
 		$this->assertSame( '5.00', $some['general']->toDecimalString( 2 ), 'a product without a rule: the flat cashback as before' );
 		$pct   = CashbackRules::plan( array( self::line( 1, '100' ) ), array( $rule ), self::general( true, '10' ), '120', '120' );
 		$this->assertSame( '2.00', $pct['general']->toDecimalString( 2 ), 'a percent still pays on shipping / tax' );
+	}
+
+	private static function fl( int $pid, string $total, int $qty = 1, array $cats = array() ): array {
+		return array( 'product_id' => $pid, 'variation_id' => 0, 'category_ids' => $cats, 'qty' => $qty, 'total' => $total );
+	}
+
+	public function test_code_filters_combine() {
+		$lines = array( self::fl( 1, '100', 1, array( 7 ) ), self::fl( 2, '50', 2, array( 8 ) ) );
+		$r     = self::rule( array( 'rules' => array( 'apply_to' => 'categories', 'ids' => array( 7 ), 'target' => 'product', 'min_amount' => '80', 'order_rule' => 'nth_order', 'nth' => 1 ) ) );
+		$first = CashbackRules::plan( $lines, array( $r ), self::general( false ), '150', '150', array( 'completed_orders' => 0, 'user_id' => 5 ) );
+		$this->assertSame( '10.00', $first['rules'][1]->toDecimalString( 2 ), 'category 7, its products >= 80, first order: 10 % of 100' );
+		$second = CashbackRules::plan( $lines, array( $r ), self::general( false ), '150', '150', array( 'completed_orders' => 1, 'user_id' => 5 ) );
+		$this->assertSame( array(), $second['rules'], 'not the first order' );
+		$low = self::rule( array( 'rules' => array( 'apply_to' => 'categories', 'ids' => array( 7 ), 'target' => 'product', 'min_amount' => '120' ) ) );
+		$this->assertSame( array(), CashbackRules::plan( $lines, array( $low ), self::general( false ), '150', '150', array( 'completed_orders' => 0 ) )['rules'], 'matching products below the minimum' );
+		$cart = self::rule( array( 'rules' => array( 'apply_to' => 'categories', 'ids' => array( 7 ), 'target' => 'cart', 'min_amount' => '120' ) ) );
+		$this->assertSame( '10.00', CashbackRules::plan( $lines, array( $cart ), self::general( false ), '150', '150', array( 'completed_orders' => 0 ) )['rules'][1]->toDecimalString( 2 ), 'whole order 150 >= 120; cashback on the category only' );
+		$excl = self::rule( array( 'rules' => array( 'apply_to' => 'categories', 'ids' => array( 7 ), 'mode' => 'exclude' ) ) );
+		$this->assertSame( '5.00', CashbackRules::plan( $lines, array( $excl ), self::general( false ), '150', '150', array( 'completed_orders' => 0 ) )['rules'][1]->toDecimalString( 2 ), 'everything except category 7: 10 % of 50' );
+		$ret = self::rule( array( 'rules' => array( 'order_rule' => 'returning' ) ) );
+		$this->assertSame( array(), CashbackRules::plan( $lines, array( $ret ), self::general( false ), '150', '150', array( 'completed_orders' => 0 ) )['rules'], 'a new customer is not returning' );
+		$this->assertArrayHasKey( 1, CashbackRules::plan( $lines, array( $ret ), self::general( false ), '150', '150', array( 'completed_orders' => 3 ) )['rules'] );
+		$who = self::rule( array( 'rules' => array( 'customers' => array( 9 ) ) ) );
+		$this->assertSame( array(), CashbackRules::plan( $lines, array( $who ), self::general( false ), '150', '150', array( 'completed_orders' => 0, 'user_id' => 5 ) )['rules'], 'not a chosen customer' );
+		$this->assertArrayHasKey( 1, CashbackRules::plan( $lines, array( $who ), self::general( false ), '150', '150', array( 'completed_orders' => 0, 'user_id' => 9 ) )['rules'] );
+		$items = self::rule( array( 'rules' => array( 'min_items' => 4 ) ) );
+		$this->assertSame( array(), CashbackRules::plan( $lines, array( $items ), self::general( false ), '150', '150', array() )['rules'], '3 items < 4' );
+		$this->assertSame( array(), CashbackRules::plan( $lines, array( self::rule( array() ) ), self::general( false ), '150', '150', array( 'blocked' => array( 1 ) ) )['rules'], 'cap reached' );
+	}
+
+	public function test_fixed_per_order_is_shared_and_lines_fall_to_the_next_rule() {
+		$lines = array( self::fl( 1, '100' ), self::fl( 2, '50' ) );
+		$order = self::rule( array( 'kind' => 'fixed_order', 'value' => '15' ) );
+		$plan  = CashbackRules::plan( $lines, array( $order ), self::general( false ), '150', '150', array() );
+		$this->assertSame( '15.00', $plan['rules'][1]->toDecimalString( 2 ), 'one amount for the order' );
+		$first = self::rule( array( 'id' => 2, 'value' => '20', 'rules' => array( 'order_rule' => 'nth_order', 'nth' => 1 ) ) );
+		$both  = CashbackRules::plan( $lines, array( self::rule( array() ), $first ), self::general( false ), '150', '150', array( 'completed_orders' => 4 ) );
+		$this->assertSame( array( 1 ), array_keys( $both['rules'] ), 'the first-order rule does not apply: the other rule pays' );
+		$this->assertSame( '15.00', $both['rules'][1]->toDecimalString( 2 ) );
+		$v = CashbackRules::validate( array( 'name' => 'a', 'value' => '5', 'rules' => array( 'apply_to' => 'categories' ), 'period' => 'day' ), '2026-01-01' );
+		$this->assertContains( 'List at least one ID for the chosen restriction.', $v['errors'] );
+		$this->assertContains( 'Enter how many orders the rule gives cashback to in each period (1 or more).', $v['errors'] );
+		$all = CashbackRules::validate( array( 'name' => 'Everything', 'value' => '5' ), '2026-01-01' );
+		$this->assertSame( array(), $all['errors'], 'no filter: every order' );
 	}
 }

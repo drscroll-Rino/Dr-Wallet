@@ -3851,3 +3851,168 @@ msgstr "اللعبة المجانية المحددة يجب أن تكون لعب
 
 msgid "The legacy currency cannot leave the list until the old balances have moved to the wallet."
 msgstr "لا يمكن حذف العملة القديمة من القائمة حتى تنتقل الأرصدة القديمة إلى المحفظة."
+
+msgid "%1$d %2$s"
+msgstr "%1$d %2$s"
+
+msgid "%1$s %2$d %3$s"
+msgstr "%1$s %2$d %3$s"
+
+msgid "%d per customer"
+msgstr "%d لكل عميل"
+
+msgid "A Cashback tab next to Codes: cashback rules with the same filters as codes (products, categories, product groups, order amount and items, first / returning / Nth order, chosen customers, orders per customer and per day / week / month), one or several together. Percent, fixed per order or per unit, a cap, days to use it and a last day. Each product gets the rule that pays the most for it; the general cashback above pays on the rest. Off: only the general cashback, as before."
+msgstr "تبويب «كاش باك» بجانب الأكواد: قواعد كاش باك بنفس فلاتر الأكواد (منتجات، أقسام، مجموعات منتجات، مبلغ الطلب وعدد المنتجات، أول طلب أو عميل قديم أو طلب رقم كذا، عملاء محددين، عدد الطلبات لكل عميل وفي اليوم أو الأسبوع أو الشهر)، فلتر واحد أو أكثر معًا. نسبة، أو مبلغ ثابت للطلب أو للقطعة، مع حد أقصى ومدة صلاحية وآخر يوم. كل منتج يأخذ القاعدة الأعلى له، والكاش باك العام فوق يُحسب على الباقي. عند الإيقاف: الكاش باك العام فقط، كما كان."
+
+msgid "After this day the cashback cannot be used. Orders completed later get none from this rule."
+msgstr "بعد هذا اليوم لا يمكن استخدام الكاش باك. الطلبات التي تكتمل بعده لا تأخذ منه شيئًا."
+
+msgid "All customers together. When the orders of a day, week or month are reached, the rule stops and starts again in the next period."
+msgstr "لكل العملاء معًا. عندما يكتمل عدد الطلبات في اليوم أو الأسبوع أو الشهر، تتوقف القاعدة وتعمل من جديد في الفترة التالية."
+
+msgid "All except these"
+msgstr "الكل ما عدا هذه"
+
+msgid "All products"
+msgstr "كل المنتجات"
+
+msgid "Amounts and items count"
+msgstr "المبلغ وعدد المنتجات يُحسبان"
+
+msgid "Cap per order (0 = none)"
+msgstr "الحد الأقصى للطلب (0 = بدون حد)"
+
+msgid "Cashback rules with the same filters as codes: products, categories, order amount, number of items, the customer's order (first, returning, Nth), chosen customers and how often. Use one filter or several: all of them must match. Cashback is added when the order is completed. Each product gets the rule that pays the most for it."
+msgstr "قواعد كاش باك بنفس فلاتر الأكواد: المنتجات، الأقسام، مبلغ الطلب، عدد المنتجات، طلب العميل (أول طلب، عميل قديم، طلب رقم كذا)، عملاء محددين، وعدد المرات. استخدم فلترًا واحدًا أو أكثر، ويجب أن تنطبق كلها. يُضاف الكاش باك عند اكتمال الطلب. كل منتج يأخذ القاعدة الأعلى له."
+
+msgid "Cashback tab (rules with filters)"
+msgstr "تبويب الكاش باك (قواعد بفلاتر)"
+
+msgid "Comma separated, e.g. 1, 3."
+msgstr "افصل بفاصلة، مثل 1, 3."
+
+msgid "Counted from the customer's paid orders before this one."
+msgstr "يُحسب من طلبات العميل المدفوعة قبل هذا الطلب."
+
+msgid "Counted from the order date."
+msgstr "تُحسب من تاريخ الطلب."
+
+msgid "Customer's order"
+msgstr "طلب العميل"
+
+msgid "Customers see it in their wallet history."
+msgstr "يظهر للعميل في سجل محفظته."
+
+msgid "Days to use it (0 = no limit)"
+msgstr "أيام الاستخدام (0 = بدون حد)"
+
+msgid "Enter how many orders the rule gives cashback to in each period (1 or more)."
+msgstr "اكتب عدد الطلبات التي تأخذ الكاش باك في كل فترة (1 أو أكثر)."
+
+msgid "Every order"
+msgstr "كل الطلبات"
+
+msgid "Filters"
+msgstr "الفلاتر"
+
+msgid "Fixed amount per order"
+msgstr "مبلغ ثابت للطلب"
+
+msgid "How many orders of one customer can earn this rule."
+msgstr "كم طلبًا للعميل الواحد يأخذ هذه القاعدة."
+
+msgid "How often"
+msgstr "عدد المرات"
+
+msgid "List at least one ID for the chosen restriction."
+msgstr "اختر عنصرًا واحدًا على الأقل."
+
+msgid "Maximum amount (0 = none)"
+msgstr "أقصى مبلغ (0 = بدون حد)"
+
+msgid "Minimum amount (0 = none)"
+msgstr "أقل مبلغ (0 = بدون حد)"
+
+msgid "New customer (first order)"
+msgstr "عميل جديد (أول طلب)"
+
+msgid "Of the chosen products"
+msgstr "على المنتجات المختارة"
+
+msgid "Of the whole order"
+msgstr "على الطلب كله"
+
+msgid "Only these customers (empty = everyone)"
+msgstr "هؤلاء العملاء فقط (فارغ = الكل)"
+
+msgid "Only these"
+msgstr "هذه فقط"
+
+msgid "Orders per customer (0 = no limit)"
+msgstr "عدد الطلبات لكل عميل (0 = بدون حد)"
+
+msgid "Orders per period"
+msgstr "عدد الطلبات في الفترة"
+
+msgid "Orders"
+msgstr "الطلبات"
+
+msgid "Percent of the products"
+msgstr "نسبة من سعر المنتجات"
+
+msgid "Returning customer (not the first order)"
+msgstr "عميل قديم (ليس أول طلب)"
+
+msgid "Search by name or SKU (3 letters) and tick as many as you need."
+msgstr "ابحث بالاسم أو SKU (3 حروف) واختر ما تريد."
+
+msgid "The cashback"
+msgstr "الكاش باك"
+
+msgid "Which customers"
+msgstr "أي عملاء"
+
+msgid "Which orders"
+msgstr "أي طلبات"
+
+msgid "Which products"
+msgstr "أي منتجات"
+
+msgid "categories"
+msgstr "أقسام"
+
+msgid "except"
+msgstr "ما عدا"
+
+msgid "first order"
+msgstr "أول طلب"
+
+msgid "from %s"
+msgstr "من %s"
+
+msgid "items %1$d-%2$s"
+msgstr "المنتجات %1$d-%2$s"
+
+msgid "listed orders"
+msgstr "طلبات محددة"
+
+msgid "only"
+msgstr "فقط"
+
+msgid "order #%d of the customer"
+msgstr "طلب العميل رقم %d"
+
+msgid "per order"
+msgstr "للطلب"
+
+msgid "product groups"
+msgstr "مجموعات منتجات"
+
+msgid "products"
+msgstr "منتجات"
+
+msgid "returning customers"
+msgstr "عملاء قدامى"
+
+msgid "up to %s"
+msgstr "حتى %s"

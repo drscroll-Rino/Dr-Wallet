@@ -552,7 +552,13 @@ class Checkout {
 				$ends[ (int) $r['id'] ] = $expires;
 			}
 		}
-		$plan  = CashbackRules::plan( $lines, $rules, $cfg + array( 'on' => Features::enabled( 'cashback' ) ), $paid->toDecimalString( 8 ), $gross->toDecimalString( 8 ) );
+		$uid  = (int) $order->get_user_id();
+		$ctx  = array(
+			'user_id'          => $uid,
+			'completed_orders' => self::paidOrdersBefore( $order ), // Its place among the customer's orders (first, Nth...).
+			'blocked'          => CashbackRuleUses::blocked( $rules, $uid, time() ),
+		);
+		$plan = CashbackRules::plan( $lines, $rules, $cfg + array( 'on' => Features::enabled( 'cashback' ) ), $paid->toDecimalString( 8 ), $gross->toDecimalString( 8 ), $ctx );
 		$given = Money::zero();
 		try {
 			if ( $plan['general']->isPositive() ) {
@@ -567,6 +573,7 @@ class Checkout {
 				$expires = $ends[ $id ];
 				$this->ledger->orderCashback( $order, 'rule:' . $id, $plan['rules'][ $id ], $currency, $expires, 'Cashback for order #' . (int) $order->get_id() . ' (' . $r['name'] . ')' );
 				$given = $given->add( $plan['rules'][ $id ] );
+				CashbackRuleUses::record( $id, $uid, time() ); // Counts toward its per-customer and per-period caps.
 			}
 		} catch ( \Throwable $e ) {
 			error_log( 'Dr Wallet: cashback failed for order ' . (int) $orderId . ': ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
@@ -605,6 +612,23 @@ class Checkout {
 		}
 		$ratio = Money::fromDecimalString( sprintf( '%.8F', $paid->units() / ( $paid->units() + $wallet->units() ) ) );
 		return $amount->multiplyRounded( $ratio, 1 );
+	}
+
+	/** How many paid orders the customer placed before this one (processing, on hold or completed; any storage). */
+	public static function paidOrdersBefore( $order ): int {
+		$created = $order->get_date_created();
+		$q       = wc_get_orders(
+			array(
+				'customer_id'  => (int) $order->get_user_id(),
+				'status'       => array( 'processing', 'on-hold', 'completed' ),
+				'date_created' => '<' . ( $created ? $created->getTimestamp() : time() ),
+				'exclude'      => array( (int) $order->get_id() ),
+				'limit'        => 1,
+				'paginate'     => true,
+				'return'       => 'ids',
+			)
+		);
+		return is_object( $q ) && isset( $q->total ) ? (int) $q->total : 0;
 	}
 
 	/** @return int[] The product's categories and all their parents. */

@@ -124,7 +124,7 @@ final class DiscountMath {
 	}
 
 	/** @return string|null Failure reason or null. */
-	private static function orderRule( array $rules, array $ctx ): ?string {
+	public static function orderRule( array $rules, array $ctx ): ?string {
 		if ( 'any' === $rules['order_rule'] ) {
 			return null;
 		}
@@ -132,13 +132,16 @@ final class DiscountMath {
 			return 'order_unknown'; // Fail closed.
 		}
 		$ordinal = (int) $ctx['completed_orders'] + 1; // The order being placed is the next one.
+		if ( 'returning' === $rules['order_rule'] ) {
+			return $ordinal > 1 ? null : 'order_not_eligible'; // A customer who already ordered before.
+		}
 		if ( 'nth_order' === $rules['order_rule'] ) {
 			return ( $rules['nth'] > 0 && $ordinal === $rules['nth'] ) ? null : 'order_not_eligible';
 		}
 		return in_array( $ordinal, $rules['ordinals'], true ) ? null : 'order_not_eligible';
 	}
 
-	private static function lineMatches( array $rules, array $line ): bool {
+	public static function lineMatches( array $rules, array $line ): bool {
 		$scope = CodeRules::scope( $rules );
 		if ( null === $scope ) {
 			return true;

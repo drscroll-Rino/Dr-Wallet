@@ -279,8 +279,8 @@ class Admin {
 			'wallets'     => __( 'Wallets', 'dr-wallet' ),
 			'withdrawals' => __( 'Withdrawals', 'dr-wallet' ),
 			'codes'       => __( 'Codes', 'dr-wallet' ),
+			'cashback'    => __( 'Cashback', 'dr-wallet' ), // Next to Codes: the same filters.
 			'rules'       => __( 'Rules', 'dr-wallet' ),
-			'cashback'    => __( 'Cashback rules', 'dr-wallet' ),
 			'bonus'       => __( 'Bonus games', 'dr-wallet' ),
 			'api'         => __( 'API', 'dr-wallet' ),
 			'audit'       => __( 'Audit log', 'dr-wallet' ),
@@ -1056,7 +1056,7 @@ class Admin {
 				$f( 'expiry_notice', __( 'Expiry notice emails', 'dr-wallet' ), __( 'Email customers before a balance expires.', 'dr-wallet' ) ),
 				$f( 'wallets_filters', __( 'Wallets screen: filters and sorting', 'dr-wallet' ), __( 'The Wallets tab gets filters (status, role, balance, deposits and spent ranges, cashback, expiring balance, pending withdrawal, registration and last activity dates), sorting on every column, a page size choice, and Registered / Last activity columns.', 'dr-wallet' ) ),
 				$f( 'bonus_games', __( 'Bonus games (buy a game, get a free game)', 'dr-wallet' ), __( 'A Bonus games tab: choose the games that earn a free game (search, several at once) and how it is given: a fixed game, the customer chooses from a list on the game\'s page, a random game from a list, or a random game close to the bought game\'s price (never above it). The free game is a line at price 0 in the same order; random games are picked after payment. Off: no free games, as before.', 'dr-wallet' ) ),
-				$f( 'cashback_rules', __( 'Cashback rules for products and categories', 'dr-wallet' ), __( 'A Cashback rules tab: choose products and / or categories (search, several at once) and give them their own cashback (percent or fixed per unit, a cap, days after the order and a last day). Each product of an order gets the rule that pays the most for it; the general cashback above pays on the rest. Off: only the general cashback, as before.', 'dr-wallet' ) ),
+				$f( 'cashback_rules', __( 'Cashback tab (rules with filters)', 'dr-wallet' ), __( 'A Cashback tab next to Codes: cashback rules with the same filters as codes (products, categories, product groups, order amount and items, first / returning / Nth order, chosen customers, orders per customer and per day / week / month), one or several together. Percent, fixed per order or per unit, a cap, days to use it and a last day. Each product gets the rule that pays the most for it; the general cashback above pays on the rest. Off: only the general cashback, as before.', 'dr-wallet' ) ),
 				$f( 'code_cashback', __( 'Cashback with a discount code', 'dr-wallet' ), __( 'A discount code can also give cashback on its order: an amount or a percent, a cap, days after the order and a last day after which it cannot be used. A code may give cashback only, with no discount. The cashback is added when the order is completed.', 'dr-wallet' ) ),
 				$f( 'cashback_purchase_only', __( 'Order cashback for purchases only', 'dr-wallet' ), __( 'The cashback this plugin gives on completed orders can only pay for orders on this site: it cannot be withdrawn or transferred to another customer. Platform cashback is always like this.', 'dr-wallet' ) ),
 			),

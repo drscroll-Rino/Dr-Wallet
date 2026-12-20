@@ -1,6 +1,6 @@
 # Dr Wallet connector functions (Social)
 
-Contract version **1.7** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
+Contract version **1.8** (`drwallet_connector_status()['contract']`). For the connector plugin on the **same WordPress
 site**: no HTTP and no API. The connector calls these PHP functions directly and listens to the wallet's WordPress
 actions. Only the connector talks to Social.
 
@@ -379,9 +379,9 @@ waiting time left, or that hold an unused code.
 **`drwallet_order_gift_no_wait( $args )`** is a write. It takes `order_id`, `no_wait` (bool) and `actor`, and answers
 the gift state above. This is the per-order exception from the waiting period.
 
-### Cashback rules for products and categories
+### Cashback rules (the Cashback tab)
 
-Switch "Cashback rules for products and categories". While it is off, the saves answer `feature_disabled` and only the
+Switch "Cashback tab (rules with filters)". While it is off, the saves answer `feature_disabled` and only the
 general cashback is given, as before.
 
 How the cashback of a completed order is counted:
@@ -389,7 +389,9 @@ How the cashback of a completed order is counted:
 - Each product line gets the rule that pays the **most** for it; on a tie, the older rule.
 - The general cashback (Settings) pays on everything no rule covers, including shipping and tax, when it is switched on.
   The same money is never counted twice.
-- A rule pays a percent of the line, or a fixed amount **per unit**. Its `max` caps the rule on one order.
+- A rule applies only when the order passes **all** its filters (`rules`, `per_customer`, `period`); see below.
+- A rule pays a percent of the line, a fixed amount **per unit**, or a fixed amount **per order** shared by its lines.
+  Its `max` caps the rule on one order.
 - Only the part paid outside the wallet earns cashback.
 - Each rule's cashback ends at the **earlier** of `days` after the order and the end of the `until` day. An order
   completed after `until` gets nothing from that rule.
@@ -398,7 +400,7 @@ How the cashback of a completed order is counted:
 
 ```
 {ok, enabled, general {enabled, type, value, max, expiry_days},
- items [{id, name, enabled, products, categories, kind, value, max, days, until}]}
+ items [{id, name, enabled, products, categories, kind, value, max, days, until, rules, per_customer, period, period_uses}]}
 ```
 
 **`drwallet_cashback_rule_save( $args )`** is a write.
@@ -408,10 +410,13 @@ How the cashback of a completed order is counted:
 | `id` | Absent = a new rule |
 | `name` | Rule name |
 | `enabled` | Bool |
-| `products` | Product or variation ids. A variable product covers all its variations. |
+| `products` | Older field (still read): product or variation ids. Prefer `rules`. |
 | `categories` | Category ids; sub-categories are included |
-| `kind` | `percent` or `fixed` |
-| `value` | The percent, or the fixed amount per unit |
+| `kind` | `percent`, `fixed` (per unit) or `fixed_order` (per order) |
+| `value` | The percent, or the fixed amount |
+| `rules` | The filters, the same keys as a code's `rules`: `apply_to` (`all`, `categories`, `products`, `groups`), `mode` (`include`, `exclude`), `ids`, `variations`, `groups`, `target` (`product`: minimum / maximum on the chosen products; `cart`: on the whole order), `min_amount`, `max_amount`, `min_items`, `max_items`, `order_rule` (`any`, `nth_order` with `nth` (1 = new customer), `returning`, `specific_orders` with `ordinals`), `customers` (user ids; empty = everyone). All optional; all must pass. |
+| `per_customer` | Orders of one customer that can earn the rule; 0 = no limit |
+| `period`, `period_uses` | `day`, `week` or `month` and how many orders of everybody earn it in each; `''` = no limit |
 | `max` | Cap on one order; 0 = none |
 | `days` | Days after the order; 0 = no limit |
 | `until` | Last day, site date `Y-m-d`; `''` = none |

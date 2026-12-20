@@ -7,6 +7,13 @@
  * UNIT), max (cap of the rule on one order, 0 = none), days (life from the order date, 0 = none) and until (last day the
  * cashback can be used, site date Y-m-d, '' = none). Both limits apply: the cashback ends at the EARLIER of the two.
  *
+ * Filters (all optional, all must pass, like the filters of a code): `rules` holds the code filters of
+ * Codes\CodeRules - products / categories / groups to include or exclude, minimum and maximum amount and items (on the
+ * matching products or the whole order: target), the customer's order (first, returning, Nth, listed numbers) and chosen
+ * customers. `per_customer` caps how many orders of one customer earn the rule (0 = no cap); `period` + `period_uses`
+ * cap the orders of everybody per day / week / month. The older `products` / `categories` fields still narrow it too.
+ * kind: percent of the line, `fixed` per unit, or `fixed_order` (one amount for the order, shared by its matching lines).
+ *
  * On one order each line gets the rule that pays the MOST for it (ties: the older rule). Lines no rule matches stay with
  * the general cashback of Settings (never both).
  *
@@ -18,6 +25,9 @@ namespace DrWallet;
 final class CashbackRules {
 
 	const OPTION = 'dr_wallet_cashback_rules';
+	const KINDS  = array( 'percent', 'fixed', 'fixed_order' );
+	/** The code filters a cashback rule uses (the rest of CodeRules is for codes only). */
+	const FILTERS = array( 'target', 'apply_to', 'mode', 'ids', 'variations', 'groups', 'min_amount', 'max_amount', 'min_items', 'max_items', 'order_rule', 'nth', 'ordinals', 'customers' );
 	const MAX_RULES = 200;
 
 	/** @return array[] The saved rules, normalised. */
@@ -45,12 +55,22 @@ final class CashbackRules {
 			'enabled'    => self::flag( $get( 'enabled', true ) ),
 			'products'   => self::ints( $get( 'products', array() ) ),
 			'categories' => self::ints( $get( 'categories', array() ) ),
-			'kind'       => 'fixed' === $get( 'kind', 'percent' ) ? 'fixed' : 'percent',
+			'kind'       => in_array( $get( 'kind', 'percent' ), self::KINDS, true ) ? $get( 'kind', 'percent' ) : 'percent',
 			'value'      => self::amount( $get( 'value', '0' ) ),
 			'max'        => self::amount( $get( 'max', '0' ) ),
 			'days'       => max( 0, min( 3650, (int) $get( 'days', 0 ) ) ),
 			'until'      => self::date( $get( 'until', '' ) ),
+			'rules'      => self::filters( $get( 'rules', array() ) ),
+			'per_customer' => max( 0, min( 1000000, (int) $get( 'per_customer', 0 ) ) ),
+			'period'     => in_array( $get( 'period', '' ), Codes\CodePeriod::PERIODS, true ) ? $get( 'period', '' ) : '',
+			'period_uses' => max( 0, min( 1000000, (int) $get( 'period_uses', 0 ) ) ),
 		);
+	}
+
+	/** The code filters of a rule, normalised (only the keys a cashback rule uses). */
+	public static function filters( $raw ): array {
+		$all = Codes\CodeRules::normalize( is_array( $raw ) ? $raw : array() );
+		return array_intersect_key( $all, array_flip( self::FILTERS ) );
 	}
 
 	/**
@@ -65,8 +85,11 @@ final class CashbackRules {
 		if ( '' === $r['name'] ) {
 			$e[] = 'Give the cashback rule a name.';
 		}
-		if ( empty( $r['products'] ) && empty( $r['categories'] ) ) {
-			$e[] = 'Choose at least one product or category.';
+		foreach ( Codes\CodeRules::validate( 'cart_discount', Codes\CodeRules::normalize( $r['rules'] ) ) as $m ) {
+			$e[] = $m; // The same checks as the filters of a code.
+		}
+		if ( '' !== $r['period'] && $r['period_uses'] < 1 ) {
+			$e[] = 'Enter how many orders the rule gives cashback to in each period (1 or more).';
 		}
 		$value = Money::fromDecimalString( $r['value'] );
 		if ( ! $value->isPositive() ) {
@@ -94,15 +117,68 @@ final class CashbackRules {
 	}
 
 	/**
-	 * Does the rule cover this line?
+	 * Does the rule cover this line (its older products / categories fields, then its code filters)?
 	 *
 	 * @param int[] $categoryIds The product's categories and all their ancestors.
 	 */
 	public static function matches( array $rule, int $productId, int $variationId, array $categoryIds ): bool {
-		if ( in_array( $productId, $rule['products'], true ) || ( $variationId > 0 && in_array( $variationId, $rule['products'], true ) ) ) {
-			return true;
+		if ( ! empty( $rule['products'] ) || ! empty( $rule['categories'] ) ) {
+			$hit = in_array( $productId, $rule['products'], true ) || ( $variationId > 0 && in_array( $variationId, $rule['products'], true ) )
+				|| ! empty( array_intersect( array_map( 'intval', $categoryIds ), $rule['categories'] ) );
+			if ( ! $hit ) {
+				return false;
+			}
 		}
-		return ! empty( array_intersect( array_map( 'intval', $categoryIds ), $rule['categories'] ) );
+		$f = isset( $rule['rules'] ) && is_array( $rule['rules'] ) ? Codes\CodeRules::normalize( $rule['rules'] ) : null;
+		return null === $f || Codes\DiscountMath::lineMatches( $f, array( 'product_id' => $productId, 'variation_id' => $variationId, 'category_ids' => $categoryIds ) );
+	}
+
+	/**
+	 * The lines of an order a rule applies to, or null when the order does not pass the rule's filters.
+	 *
+	 * @param array[] $lines As plan().
+	 * @param array   $ctx   completed_orders (the customer's paid orders before this one), user_id, blocked (rule ids
+	 *                       whose per-customer or per-period cap is reached).
+	 * @return int[]|null Keys of $lines.
+	 */
+	public static function eligibleLines( array $rule, array $lines, array $ctx ): ?array {
+		if ( empty( $rule['enabled'] ) || in_array( (int) $rule['id'], array_map( 'intval', (array) ( $ctx['blocked'] ?? array() ) ), true ) ) {
+			return null;
+		}
+		$f = Codes\CodeRules::normalize( isset( $rule['rules'] ) && is_array( $rule['rules'] ) ? $rule['rules'] : array() );
+		if ( ! empty( $f['customers'] ) && ! in_array( (int) ( $ctx['user_id'] ?? 0 ), $f['customers'], true ) ) {
+			return null;
+		}
+		if ( null !== Codes\DiscountMath::orderRule( $f, $ctx ) ) {
+			return null;
+		}
+		$keys  = array();
+		$sum   = Money::zero();
+		$items = 0;
+		foreach ( $lines as $k => $l ) {
+			$total = Money::fromNumeric( (string) $l['total'] );
+			if ( ! $total->isPositive() || (int) $l['qty'] <= 0 ) {
+				continue;
+			}
+			$in = self::matches( $rule, (int) $l['product_id'], (int) $l['variation_id'], (array) $l['category_ids'] );
+			if ( $in ) {
+				$keys[] = $k;
+			}
+			if ( $in || 'product' !== $f['target'] ) { // Minimum / maximum on the matching products, or the whole order.
+				$sum    = $sum->add( $total );
+				$items += (int) $l['qty'];
+			}
+		}
+		if ( empty( $keys ) ) {
+			return null;
+		}
+		$min = Money::fromDecimalString( $f['min_amount'] );
+		$max = Money::fromDecimalString( $f['max_amount'] );
+		if ( ( $min->isPositive() && $sum->compare( $min ) < 0 ) || ( $max->isPositive() && $sum->compare( $max ) > 0 )
+			|| ( $f['min_items'] > 0 && $items < $f['min_items'] ) || ( $f['max_items'] > 0 && $items > $f['max_items'] ) ) {
+			return null;
+		}
+		return $keys;
 	}
 
 	/**
@@ -113,33 +189,57 @@ final class CashbackRules {
 	 * @param array   $general type, value, max of Settings, and on (bool: the general cashback is switched on).
 	 * @param string  $paid    What the customer paid outside the wallet (the order total; 0 when the wallet paid it all).
 	 * @param string  $gross   What the order cost before the wallet part (paid + the wallet's partial payment).
+	 * @param array   $ctx     See eligibleLines().
 	 * @return array{rules:array<int,Money>,general:Money,covered:Money}
 	 */
-	public static function plan( array $lines, array $rules, array $general, string $paid, string $gross ): array {
+	public static function plan( array $lines, array $rules, array $general, string $paid, string $gross, array $ctx = array() ): array {
 		$paidM  = Money::fromNumeric( $paid );
 		$grossM = Money::fromNumeric( $gross );
 		$out    = array( 'rules' => array(), 'general' => Money::zero(), 'covered' => Money::zero() );
 		if ( ! $paidM->isPositive() || ! $grossM->isPositive() ) {
 			return $out;
 		}
+		$lines = array_values( $lines );
+		$bases = array();
+		foreach ( $lines as $k => $l ) {
+			$total       = Money::fromNumeric( (string) $l['total'] );
+			$bases[ $k ] = $total->isPositive() && (int) $l['qty'] > 0 ? self::share( $total, $paidM, $grossM ) : null; // Only the part paid outside the wallet earns cashback.
+		}
+		// What each rule would pay on each of its lines.
+		$offer = array();
+		foreach ( $rules as $r ) {
+			$keys = self::eligibleLines( $r, $lines, $ctx );
+			if ( null === $keys ) {
+				continue;
+			}
+			$v       = Money::fromDecimalString( $r['value'] );
+			$ruleSum = Money::zero();
+			foreach ( $keys as $k ) {
+				$ruleSum = $ruleSum->add( $bases[ $k ] );
+			}
+			foreach ( $keys as $k ) {
+				$base = $bases[ $k ];
+				if ( 'percent' === $r['kind'] ) {
+					$a = $base->multiplyRounded( $v, 100 );
+				} elseif ( 'fixed_order' === $r['kind'] ) { // One amount for the order, shared by its lines.
+					$a = $ruleSum->isPositive() ? Money::min( $v->multiplyRounded( Money::fromDecimalString( sprintf( '%.8F', $base->units() / $ruleSum->units() ) ), 1 ), $base ) : Money::zero();
+				} else {
+					$a = Money::min( $v->multiplyRounded( Money::fromDecimalString( (string) (int) $lines[ $k ]['qty'] ), 1 ), $base );
+				}
+				$offer[ $k ][] = array( $r, $a );
+			}
+		}
 		$byRule  = array();
 		$covered = Money::zero();
 		$open    = 0; // Product lines no rule covers.
-		foreach ( $lines as $l ) {
-			$total = Money::fromNumeric( (string) $l['total'] );
-			$qty   = max( 0, (int) $l['qty'] );
-			if ( ! $total->isPositive() || $qty <= 0 ) {
+		foreach ( $lines as $k => $l ) {
+			if ( null === $bases[ $k ] ) {
 				continue;
 			}
-			$base = self::share( $total, $paidM, $grossM ); // Only the part paid outside the wallet earns cashback.
-			$best = null;
+			$best       = null;
 			$bestAmount = Money::zero();
-			foreach ( $rules as $r ) {
-				if ( empty( $r['enabled'] ) || ! self::matches( $r, (int) $l['product_id'], (int) $l['variation_id'], (array) $l['category_ids'] ) ) {
-					continue;
-				}
-				$v = Money::fromDecimalString( $r['value'] );
-				$a = 'percent' === $r['kind'] ? $base->multiplyRounded( $v, 100 ) : Money::min( $v->multiplyRounded( Money::fromDecimalString( (string) $qty ), 1 ), $base );
+			foreach ( $offer[ $k ] ?? array() as $o ) {
+				list( $r, $a ) = $o;
 				if ( null === $best || $a->compare( $bestAmount ) > 0 || ( 0 === $a->compare( $bestAmount ) && (int) $r['id'] < (int) $best['id'] ) ) {
 					$best       = $r;
 					$bestAmount = $a;
@@ -149,8 +249,8 @@ final class CashbackRules {
 				++$open;
 				continue;
 			}
-			$covered = $covered->add( $base );
-			$id      = (int) $best['id'];
+			$covered       = $covered->add( $bases[ $k ] );
+			$id            = (int) $best['id'];
 			$byRule[ $id ] = isset( $byRule[ $id ] ) ? $byRule[ $id ]->add( $bestAmount ) : $bestAmount;
 		}
 		foreach ( $rules as $r ) {

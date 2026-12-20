@@ -7,7 +7,7 @@
  * `products` the whole products), variations (parent id => variation ids, `products` only: the product restricted to
  * those variations), groups (name => canonical ProductScope {categories, products, variations}; codes made before
  * stored name => product ids, read as {"products":[ids]}), min_amount, max_amount, min_items, max_items,
- * order_rule (any|nth_order|specific_orders), nth, ordinals, product_id + variation_id (gift cards; variation_id 0 = plain
+ * order_rule (any|nth_order|specific_orders|returning), nth, ordinals, product_id + variation_id (gift cards; variation_id 0 = plain
  * product, and codes made before it existed have none), app_only (bool: redeemable only through the mobile app API,
  * never on the website), customers (int[]: only these customers may use the code; empty = anyone).
  *
@@ -28,7 +28,7 @@ final class CodeRules {
 	const TARGETS     = array( 'cart', 'product' );
 	const APPLY_TO    = array( 'all', 'categories', 'products', 'groups' );
 	const MODES       = array( 'include', 'exclude' );
-	const ORDER_RULES = array( 'any', 'nth_order', 'specific_orders' );
+	const ORDER_RULES = array( 'any', 'nth_order', 'specific_orders', 'returning' ); // returning: not the customer's first order.
 
 	/** @return array Fully populated rules (unknown keys dropped, bad values replaced by safe defaults). */
 	public static function normalize( $raw ): array {

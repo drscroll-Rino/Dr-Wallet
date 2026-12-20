@@ -90,7 +90,7 @@ Settings > Features is one grouped panel with every on/off switch (stored in opt
 | `code_period_limit` | off | No per-period limit on codes. On: N uses a day / week / month per code (`includes/Codes/CodePeriod.php`). |
 | `code_used_notice` | off | A used code answers "Invalid code". On: "This code has already been redeemed." |
 | `bonus_games` | off | No free games. On: a Bonus games tab; buy a game, get a free game in the same order: fixed, chosen by the customer, random from a list, or random close in price (`includes/BonusOffers.php`, `includes/BonusGames.php`). |
-| `cashback_rules` | off | Only the general cashback. On: cashback rules for chosen products / categories (`includes/CashbackRules.php`). |
+| `cashback_rules` | off | Only the general cashback. On: a Cashback tab next to Codes; rules with every code filter (products, categories, groups, amount, items, first / returning / Nth order, customers, per customer, per period) (`includes/CashbackRules.php`, `includes/CashbackRuleUses.php`). |
 | `code_cashback` | off | Discount codes give no cashback. On: a discount code can promise cashback on its order. |
 | `connector` | off | No connector functions beyond platform cashback and no `drwallet_event` actions. On: everything for Social through `drwallet_*` functions and events (`docs/connector.md`, `includes/Connector/`). |
 | `codes_customers` | off | No customer choice on Create codes. On: one code for a list of customers, or a separate code for each (`includes/Codes/CodeCustomers.php`). |

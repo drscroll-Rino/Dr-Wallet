@@ -967,7 +967,7 @@ JS
 			$row( 'min_items', __( 'Minimum items (0 = none)', 'dr-wallet' ), $text( 'min_items', '0' ) );
 			$row( 'max_items', __( 'Maximum items (0 = none)', 'dr-wallet' ), $text( 'max_items', '0' ) );
 			$row( 'order_rule', __( 'Order rule', 'dr-wallet' ), function () use ( $sel, $v ) {
-				$sel( 'order_rule', array( 'any' => __( 'Any order', 'dr-wallet' ), 'nth_order' => __( 'Only the customer\'s Nth order', 'dr-wallet' ), 'specific_orders' => __( 'Only the listed order numbers', 'dr-wallet' ) ), $v( 'order_rule', 'any' ) );
+				$sel( 'order_rule', array( 'any' => __( 'Any order', 'dr-wallet' ), 'returning' => __( 'Returning customer (not the first order)', 'dr-wallet' ), 'nth_order' => __( 'Only the customer\'s Nth order', 'dr-wallet' ), 'specific_orders' => __( 'Only the listed order numbers', 'dr-wallet' ) ), $v( 'order_rule', 'any' ) );
 			} );
 			$row( 'nth', __( 'N (Nth order)', 'dr-wallet' ), $text( 'nth', '0' ) );
 			$row( 'ordinals', __( 'Order numbers', 'dr-wallet' ), $text( 'ordinals' ), __( 'Comma separated, e.g. 1, 3. Counted from the customer\'s completed orders (the order being placed is completed + 1).', 'dr-wallet' ) );

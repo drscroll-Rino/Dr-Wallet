@@ -271,6 +271,11 @@ try {
 	$cats = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false, 'number' => 1, 'fields' => 'ids' ) );
 	$cr   = drwallet_cashback_rule_save( array( 'name' => 'conntest ' . $stamp, 'categories' => is_array( $cats ) ? $cats : array(), 'kind' => 'percent', 'value' => '10', 'max' => '50', 'days' => 30, 'until' => gmdate( 'Y-m-d', time() + 90 * DAY_IN_SECONDS ), 'actor' => $actor ) );
 	$check( 'save a cashback rule', ! empty( $cr['ok'] ) && $cr['rule']['id'] > 0, $cr );
+	$crf = drwallet_cashback_rule_save( array( 'name' => 'conntest filters ' . $stamp, 'kind' => 'fixed_order', 'value' => '5', 'per_customer' => 1, 'period' => 'day', 'period_uses' => 10, 'rules' => array( 'apply_to' => 'categories', 'ids' => is_array( $cats ) ? $cats : array(), 'target' => 'cart', 'min_amount' => '20', 'order_rule' => 'nth_order', 'nth' => 1 ), 'actor' => $actor ) );
+	$check( 'a cashback rule with filters (category, minimum, first order, caps)', ! empty( $crf['ok'] ) && 'categories' === $crf['rule']['rules']['apply_to'] && 1 === $crf['rule']['rules']['nth'] && 'day' === $crf['rule']['period'], $crf );
+	if ( ! empty( $crf['rule']['id'] ) ) {
+		drwallet_cashback_rule_delete( array( 'id' => $crf['rule']['id'], 'actor' => $actor ) );
+	}
 	$crBad = drwallet_cashback_rule_save( array( 'name' => '', 'value' => '0', 'actor' => $actor ) );
 	$check( 'invalid rule = invalid_input', 'invalid_input' === ( $crBad['error'] ?? '' ), $crBad );
 	$crl = drwallet_cashback_rules();

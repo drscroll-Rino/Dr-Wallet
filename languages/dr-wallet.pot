@@ -3876,3 +3876,168 @@ msgstr ""
 
 msgid "The legacy currency cannot leave the list until the old balances have moved to the wallet."
 msgstr ""
+
+msgid "%1$d %2$s"
+msgstr ""
+
+msgid "%1$s %2$d %3$s"
+msgstr ""
+
+msgid "%d per customer"
+msgstr ""
+
+msgid "A Cashback tab next to Codes: cashback rules with the same filters as codes (products, categories, product groups, order amount and items, first / returning / Nth order, chosen customers, orders per customer and per day / week / month), one or several together. Percent, fixed per order or per unit, a cap, days to use it and a last day. Each product gets the rule that pays the most for it; the general cashback above pays on the rest. Off: only the general cashback, as before."
+msgstr ""
+
+msgid "After this day the cashback cannot be used. Orders completed later get none from this rule."
+msgstr ""
+
+msgid "All customers together. When the orders of a day, week or month are reached, the rule stops and starts again in the next period."
+msgstr ""
+
+msgid "All except these"
+msgstr ""
+
+msgid "All products"
+msgstr ""
+
+msgid "Amounts and items count"
+msgstr ""
+
+msgid "Cap per order (0 = none)"
+msgstr ""
+
+msgid "Cashback rules with the same filters as codes: products, categories, order amount, number of items, the customer's order (first, returning, Nth), chosen customers and how often. Use one filter or several: all of them must match. Cashback is added when the order is completed. Each product gets the rule that pays the most for it."
+msgstr ""
+
+msgid "Cashback tab (rules with filters)"
+msgstr ""
+
+msgid "Comma separated, e.g. 1, 3."
+msgstr ""
+
+msgid "Counted from the customer's paid orders before this one."
+msgstr ""
+
+msgid "Counted from the order date."
+msgstr ""
+
+msgid "Customer's order"
+msgstr ""
+
+msgid "Customers see it in their wallet history."
+msgstr ""
+
+msgid "Days to use it (0 = no limit)"
+msgstr ""
+
+msgid "Enter how many orders the rule gives cashback to in each period (1 or more)."
+msgstr ""
+
+msgid "Every order"
+msgstr ""
+
+msgid "Filters"
+msgstr ""
+
+msgid "Fixed amount per order"
+msgstr ""
+
+msgid "How many orders of one customer can earn this rule."
+msgstr ""
+
+msgid "How often"
+msgstr ""
+
+msgid "List at least one ID for the chosen restriction."
+msgstr ""
+
+msgid "Maximum amount (0 = none)"
+msgstr ""
+
+msgid "Minimum amount (0 = none)"
+msgstr ""
+
+msgid "New customer (first order)"
+msgstr ""
+
+msgid "Of the chosen products"
+msgstr ""
+
+msgid "Of the whole order"
+msgstr ""
+
+msgid "Only these customers (empty = everyone)"
+msgstr ""
+
+msgid "Only these"
+msgstr ""
+
+msgid "Orders per customer (0 = no limit)"
+msgstr ""
+
+msgid "Orders per period"
+msgstr ""
+
+msgid "Orders"
+msgstr ""
+
+msgid "Percent of the products"
+msgstr ""
+
+msgid "Returning customer (not the first order)"
+msgstr ""
+
+msgid "Search by name or SKU (3 letters) and tick as many as you need."
+msgstr ""
+
+msgid "The cashback"
+msgstr ""
+
+msgid "Which customers"
+msgstr ""
+
+msgid "Which orders"
+msgstr ""
+
+msgid "Which products"
+msgstr ""
+
+msgid "categories"
+msgstr ""
+
+msgid "except"
+msgstr ""
+
+msgid "first order"
+msgstr ""
+
+msgid "from %s"
+msgstr ""
+
+msgid "items %1$d-%2$s"
+msgstr ""
+
+msgid "listed orders"
+msgstr ""
+
+msgid "only"
+msgstr ""
+
+msgid "order #%d of the customer"
+msgstr ""
+
+msgid "per order"
+msgstr ""
+
+msgid "product groups"
+msgstr ""
+
+msgid "products"
+msgstr ""
+
+msgid "returning customers"
+msgstr ""
+
+msgid "up to %s"
+msgstr ""
