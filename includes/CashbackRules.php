@@ -30,6 +30,16 @@ final class CashbackRules {
 	const FILTERS = array( 'target', 'apply_to', 'mode', 'ids', 'variations', 'groups', 'min_amount', 'max_amount', 'min_items', 'max_items', 'order_rule', 'nth', 'ordinals', 'customers' );
 	const MAX_RULES = 200;
 
+	/** At least one enabled rule: the Cashback tab's rules are in use. */
+	public static function active(): bool {
+		foreach ( self::all() as $r ) {
+			if ( $r['enabled'] ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** @return array[] The saved rules, normalised. */
 	public static function all(): array {
 		$v   = function_exists( 'get_option' ) ? get_option( self::OPTION, array() ) : array();

@@ -103,3 +103,9 @@
 .drw-newcode .drw-copy { min-block-size: 46px; padding-inline: 22px; font-size: 14px; }
 .drw-newcode .drw-copy.is-copied { background: #00a32a; border-color: #00a32a; }
 .drw-newcode-warn { margin: 0; color: #996800; font-weight: 600; }
+
+/* Language buttons above the tabs, and the instant-save mark next to a field. */
+.drw-langbar { display: flex; gap: 6px; justify-content: flex-end; margin-block: 8px 0; }
+.drw-saved { display: inline-block; margin-inline-start: 8px; font-size: 12px; color: #008a20; }
+.drw-saved.drw-saved-err { color: #b32d2e; font-weight: 600; }
+.drw-tabcard { border-inline-start: 4px solid var(--drw-accent); }

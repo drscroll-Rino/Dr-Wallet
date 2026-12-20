@@ -381,8 +381,8 @@ the gift state above. This is the per-order exception from the waiting period.
 
 ### Cashback rules (the Cashback tab)
 
-Switch "Cashback tab (rules with filters)". While it is off, the saves answer `feature_disabled` and only the
-general cashback is given, as before.
+No switch: the rules work as soon as one is enabled (`enabled` in `drwallet_cashback_rules()` says so). With no
+enabled rule only the general cashback is given, as before.
 
 How the cashback of a completed order is counted:
 
@@ -434,7 +434,7 @@ The event `cashback_rule.changed` is fired on every save, enable, disable and de
 
 ### Bonus games (buy a game, get a free game)
 
-Switch "Bonus games". An offer says which games earn a free game and how the free game is given. The free game is a
+No switch: offers work as soon as one is enabled. An offer says which games earn a free game and how the free game is given. The free game is a
 line at price 0 in the same order.
 
 | `mode` | The free game |
@@ -458,8 +458,7 @@ line at price 0 in the same order.
 ```
 
 **`drwallet_bonus_offer_save( $args )`** is a write. It takes the fields above and `actor`; no `id` creates an offer.
-`until` is the last day (site date `Y-m-d`, `''` = none). Errors: `invalid_input` (with `errors`), `not_found`,
-`feature_disabled`.
+`until` is the last day (site date `Y-m-d`, `''` = none). Errors: `invalid_input` (with `errors`), `not_found`.
 
 **`drwallet_bonus_offer_status( $args )`** is a write. It takes `id`, `enable` and `actor`.
 

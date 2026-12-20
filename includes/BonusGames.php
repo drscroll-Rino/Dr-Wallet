@@ -33,8 +33,8 @@ final class BonusGames {
 	private static $cands = array();
 
 	public function register(): void {
-		if ( ! Features::enabled( 'bonus_games' ) ) {
-			return;
+		if ( ! BonusOffers::active() ) {
+			return; // No enabled offer: nothing changes in the shop.
 		}
 		add_action( 'woocommerce_before_add_to_cart_button', array( $this, 'product_box' ) );
 		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'validate_add' ), 10, 4 );

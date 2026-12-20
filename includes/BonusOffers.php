@@ -25,6 +25,16 @@ final class BonusOffers {
 	const MAX_GIFTS  = 50;   // Most free games one offer gives on one order.
 	const MODES      = array( 'fixed', 'choose', 'random', 'similar' );
 
+	/** At least one enabled offer: bonus games are in use. */
+	public static function active(): bool {
+		foreach ( self::all() as $o ) {
+			if ( $o['enabled'] ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** @return array[] The saved offers, normalised. */
 	public static function all(): array {
 		$v   = function_exists( 'get_option' ) ? get_option( self::OPTION, array() ) : array();

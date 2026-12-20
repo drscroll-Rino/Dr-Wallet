@@ -4018,3 +4018,36 @@ msgstr "التبديل بين العربي والإنجليزي"
 
 msgid "Links at the top of the Dr Wallet screens to show them in Arabic or English. Each admin chooses for themselves; the rest of WordPress and the shop keep the site language. Off: the site language, as before."
 msgstr "روابط أعلى صفحات Dr Wallet لعرضها بالعربي أو بالإنجليزي. كل مدير يختار لنفسه، وباقي WordPress والمتجر يظلان بلغة الموقع. عند الإيقاف: لغة الموقع، كما كان."
+
+msgid "API settings"
+msgstr "إعدادات API"
+
+msgid "Cashback settings"
+msgstr "إعدادات الكاش باك"
+
+msgid "Code settings"
+msgstr "إعدادات الأكواد"
+
+msgid "Each change is saved at once. Turning a feature off stops it; its data is kept."
+msgstr "كل تغيير يُحفظ فورًا. إيقاف الميزة يوقفها، وبياناتها تبقى محفوظة."
+
+msgid "General cashback (every order)"
+msgstr "الكاش باك العام (كل الطلبات)"
+
+msgid "Not saved"
+msgstr "لم يتم الحفظ"
+
+msgid "Refunds"
+msgstr "الاسترجاع"
+
+msgid "Saved"
+msgstr "تم الحفظ"
+
+msgid "Saving…"
+msgstr "جارٍ الحفظ…"
+
+msgid "Wallets screen"
+msgstr "شاشة المحافظ"
+
+msgid "Withdrawal settings"
+msgstr "إعدادات السحب"

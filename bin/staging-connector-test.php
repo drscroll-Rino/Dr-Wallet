@@ -267,7 +267,7 @@ try {
 	$check( 'unknown field refused', 'invalid_input' === ( $u3['error'] ?? '' ), $u3 );
 
 	$section( 'Cashback rules and code cashback' );
-	$setFeat( array( 'cashback_rules' => true, 'code_cashback' => true ) );
+	$setFeat( array( 'code_cashback' => true ) );
 	$cats = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false, 'number' => 1, 'fields' => 'ids' ) );
 	$cr   = drwallet_cashback_rule_save( array( 'name' => 'conntest ' . $stamp, 'categories' => is_array( $cats ) ? $cats : array(), 'kind' => 'percent', 'value' => '10', 'max' => '50', 'days' => 30, 'until' => gmdate( 'Y-m-d', time() + 90 * DAY_IN_SECONDS ), 'actor' => $actor ) );
 	$check( 'save a cashback rule', ! empty( $cr['ok'] ) && $cr['rule']['id'] > 0, $cr );
@@ -291,7 +291,6 @@ try {
 	}
 
 	$section( 'Bonus games (real orders, emails muted)' );
-	$setFeat( array( 'bonus_games' => true ) );
 	$prods = array();
 	foreach ( wc_get_products( array( 'status' => 'publish', 'type' => 'simple', 'stock_status' => 'instock', 'limit' => 30, 'orderby' => 'ID', 'order' => 'DESC' ) ) as $p ) {
 		if ( $p->is_purchasable() && (float) $p->get_price() > 0 && ( ! $p->managing_stock() || (int) $p->get_stock_quantity() >= 3 ) ) {

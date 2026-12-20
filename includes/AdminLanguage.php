@@ -66,14 +66,16 @@ final class AdminLanguage {
 			return '';
 		}
 		$now  = self::current();
-		$out  = '<span class="drw-lang" style="float:inline-end;font-size:13px;font-weight:400;margin-top:6px">';
+		$out  = '<div class="drw-langbar" role="navigation" aria-label="Language">';
 		$back = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : admin_url( 'admin.php?page=dr-wallet' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$i    = 0;
 		foreach ( array( 'ar' => 'العربية', 'en' => 'English' ) as $code => $label ) {
 			$url  = wp_nonce_url( add_query_arg( array( 'action' => self::ACTION, 'lang' => $code, 'back' => rawurlencode( $back ) ), admin_url( 'admin-post.php' ) ), self::ACTION );
-			$out .= ( $i++ ? ' | ' : '' ) . ( $now === $code ? '<strong>' . esc_html( $label ) . '</strong>' : '<a href="' . esc_url( $url ) . '" lang="' . esc_attr( $code ) . '">' . esc_html( $label ) . '</a>' );
+			$active = $now === $code || ( '' === $now && ( 'ar' === $code ) === is_rtl() );
+			$out   .= '<a class="button' . ( $active ? ' button-primary' : '' ) . '" href="' . esc_url( $url ) . '" lang="' . esc_attr( $code ) . '"' . ( $active ? ' aria-current="true"' : '' ) . '>' . esc_html( $label ) . '</a>';
+			++$i;
 		}
-		return $out . '</span>';
+		return $out . '</div>';
 	}
 
 	public static function register(): void {

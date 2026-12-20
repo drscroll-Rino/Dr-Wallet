@@ -4047,3 +4047,36 @@ msgstr ""
 
 msgid "Links at the top of the Dr Wallet screens to show them in Arabic or English. Each admin chooses for themselves; the rest of WordPress and the shop keep the site language. Off: the site language, as before."
 msgstr ""
+
+msgid "API settings"
+msgstr ""
+
+msgid "Cashback settings"
+msgstr ""
+
+msgid "Code settings"
+msgstr ""
+
+msgid "Each change is saved at once. Turning a feature off stops it; its data is kept."
+msgstr ""
+
+msgid "General cashback (every order)"
+msgstr ""
+
+msgid "Not saved"
+msgstr ""
+
+msgid "Refunds"
+msgstr ""
+
+msgid "Saved"
+msgstr ""
+
+msgid "Saving…"
+msgstr ""
+
+msgid "Wallets screen"
+msgstr ""
+
+msgid "Withdrawal settings"
+msgstr ""

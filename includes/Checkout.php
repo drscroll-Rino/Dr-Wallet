@@ -667,7 +667,7 @@ class Checkout {
 		if ( $check && ( ! $check->has_status( 'completed' ) || ( '' !== (string) $check->get_meta( self::META_ALLOC ) && 'yes' !== $check->get_meta( self::META_SPENT ) ) ) ) {
 			return; // The wallet part was not debited (the order went on hold): no cashback until it is.
 		}
-		if ( Features::enabled( 'cashback_rules' ) ) {
+		if ( CashbackRules::active() ) { // Rules work as soon as one is enabled (none: the general cashback only, as before).
 			$this->award_rule_cashback( $orderId ); // Rules for chosen products, the general cashback for the rest.
 			return;
 		}
